@@ -1,0 +1,15 @@
+{
+  "name": "loom",
+  "version": "0.1.0",
+  "description": "Loom - 온보딩 기반 의상 추천 + AI 가상 착장",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "prepare": "husky",
+    "notify": "node scripts/notify.cjs"
+  },
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "husky": "^9.1.7"
+  }
+}
