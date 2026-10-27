@@ -156,7 +156,7 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 | `Situation` | `DAILY` `WORK` `FORMAL` `DATE` `EXERCISE` `TRAVEL` | 온보딩 점수 키 · 추천 태그 (#28) |
 | `AgeGroup` | `TEENS` `TWENTIES` `THIRTIES` `FORTIES` `FIFTIES` `SIXTIES_PLUS` | 10대 ~ 60대 이상 |
 | `Gender` | `MALE` `FEMALE` | #43 |
-| `BodyType` | `SLIM` `REGULAR` `OVER` | 사용자 체형 자가 선택 (#43) |
+| `FitPreference` | `SLIM` `REGULAR` `OVER` | 선호 핏 (#43 → #48). 체형 아님 |
 | `PersonalColor` | `SPRING_BRIGHT` `SPRING_WARM` `SPRING_LIGHT` `SUMMER_LIGHT` `SUMMER_COOL` `SUMMER_MUTE` `AUTUMN_MUTE` `AUTUMN_WARM` `AUTUMN_DARK` `WINTER_DARK` `WINTER_COOL` `WINTER_BRIGHT` | 12톤 (#37). 한글: 봄 브라이트 · 봄 웜 · 봄 라이트 · 여름 라이트 · 여름 쿨 · 여름 뮤트 · 가을 뮤트 · 가을 웜 · 가을 다크 · 겨울 다크 · 겨울 쿨 · 겨울 브라이트 |
 | `Feedback` | `LIKE` `DISLIKE` | REC-03 |
 | `JobStatus` | `PENDING` `RUNNING` `DONE` `FAILED` | COLOR |

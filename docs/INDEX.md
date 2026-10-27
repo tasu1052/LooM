@@ -43,6 +43,13 @@
 |---|---|
 | [design/erd.md](design/erd.md) | 테이블 · 관계 |
 
+## 계획
+
+| 문서 | 내용 |
+|---|---|
+| [plans/schedule.md](plans/schedule.md) | 11/18 발표까지 주차별 일정 · 담당 · 마일스톤 · 리스크 |
+| [plans/jira-draft.md](plans/jira-draft.md) | Jira 일감 색인 (-29 ~ -70), 주차 · 담당 · SP |
+
 ## 규칙
 
 | 문서 | 내용 |

@@ -40,7 +40,7 @@
 
 | # | 날짜 | 결정 | 비고 | 영향 |
 |---|---|---|---|---|
-| 19 | 10-26 | 온보딩 항목: 연령대 · 성별 · 키 · 몸무게 · 체형 · 선호 스타일 · 자주 입는 상황 · 퍼스널 컬러 | 일단 전부 받음 | USER-02 · [spec/02](spec/02-onboarding.md) |
+| 19 | 10-26 | 온보딩 항목: 연령대 · 성별 · 키 · 몸무게 · 선호 핏(#48) · 선호 스타일 · 자주 입는 상황 · 퍼스널 컬러 | 일단 전부 받음 | USER-02 · [spec/02](spec/02-onboarding.md) |
 | 20 | 10-26 | Enum: `Style` FORMAL_CLASSIC · CASUAL_DAILY · STREET_HIPHOP · AMEKAJI_GORPCORE / `Situation` DAILY · WORK · FORMAL · DATE · EXERCISE · TRAVEL / `AgeGroup` TEENS · TWENTIES · THIRTIES · FORTIES · FIFTIES · SIXTIES_PLUS | | [API.md 4장](API.md) |
 | 21 | 10-26 | **스타일 · 상황은 체크박스가 아니라 사진 고르기.** 여러 스타일 사진 중 더 좋은 쪽을 고르게 해 스타일별 · 상황별 **점수**를 만든다 | 기획 변경 | USER-02 · 추천 입력 |
 | 22 | 10-26 | 온보딩 스킵 없음. 미완료면 추천 진입 불가 | | FE 가드 |
@@ -89,11 +89,13 @@
 
 | # | 날짜 | 결정 | 비고 | 영향 |
 |---|---|---|---|---|
-| 43 | 10-26 | `Gender` MALE · FEMALE / `BodyType` SLIM · REGULAR · OVER (사용자 체형, 자가 선택) | | [API.md 4장](API.md) · USER-02 |
+| 43 | 10-26 | `Gender` MALE · FEMALE / ~~`BodyType` SLIM · REGULAR · OVER (체형)~~ | 체형 부분 변경됨 → #48 | [API.md 4장](API.md) · USER-02 |
 | 44 | 10-26 | 단계별 추천 후보 **8개** | | REC-01 |
 | 45 | 10-26 | 상의 · 하의 필수, 아우터 · 신발 · 모자 단계는 건너뛰기 가능 | | REC · 세트 구성 |
 | 46 | 10-26 | 뒷 단계 추천은 **앞 단계에서 고른 단품 기반** | 조합 적합도. 산식은 AI 측 | REC-01 요청에 `chosenItemIds` |
 | 47 | 10-26 | 착장 세션 = 사용자가 [캠] + 코디 선택 → **30초 영상** → 종료. 다시 누르면 새 세션 | 동시 세션은 사용자당 1개로 둠 | TRYON-01/04 |
+| 48 | 10-26 | SLIM · REGULAR · OVER 는 체형이 아니라 **선호 핏** `FitPreference`. 체형은 받지 않음 (키 · 몸무게로 충분) | 기존 Jira -21 · 에픽 -3 의 "핏" 과 일치 | API.md 4장 · USER-02 · erd |
+| 49 | 10-26 | Jira 유형은 `작업` 만. 라벨은 플랫폼 + `loom` + `loom-<domain>` | | create-jira 스킬 |
 
 ## 추후 (범위 밖, 나중에 다시 논의)
 

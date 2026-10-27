@@ -48,16 +48,17 @@ npm install
 ## 2. 브랜치 이름
 
 ```
-[<플랫폼>/]<type>/<설명(kebab-case, 영문 또는 한글)>-<지라 키>
+[<플랫폼>/]<type>/<설명(영문 kebab-case)>-<지라 키>
 ```
 
 ```
 feat/email-verification-S15P31A104-12
-be/fix/인증코드-만료-S15P31A104-30
+be/fix/verification-code-expiry-S15P31A104-30
 ```
 
 - 플랫폼(선택): `fe`, `be`, `ai`
 - type(필수): 위 표의 type과 동일
+- 설명: **영문 소문자 · 숫자 · 하이픈만**. 한글 금지
 - 보호 브랜치: `master`, `dev`, `dev-fe`, `dev-be`, `dev-ai`, `release/*` — 지라 키 불필요
 - `claude/*` 는 Claude Code 앱 작업 브랜치. 검사 제외, MR 전에 규칙 브랜치로 옮긴다
 

@@ -55,13 +55,13 @@ Run several variations. Report candidates before drafting.
 
 Do not create `[FE/BE]` issues. Each split issue carries its own completion criteria and names siblings under `[참고]` / `[연관 일감]`. If a contract must be agreed first, create the contract-owning issue first.
 
-Labels: platform (`fe`/`be`/`ai`/`infra`), type (`story`/`task`/`bug`), and `loom`. Existing recommendation tickets use `loom-recommendation`; reuse an existing domain label when the epic already has one, otherwise add `loom-<domain>`.
+Labels: platform (`fe`/`be`/`ai`/`infra`) + `loom` + `loom-<domain>` (`auth` · `user` · `rec` · `closet` · `outfit` · `color` · `tryon` · `common`). Decided #49. (Legacy tickets carry `loom-recommendation`; leave them.)
 
 ## 4. Select Type and Priority
 
 | Intent | Preferred type |
 | --- | --- |
-| New user-visible or API behavior | `스토리` for a user story, else `작업` |
+| New user-visible or API behavior | `작업` (team decision #49: no 스토리) |
 | Incorrect existing behavior | `버그` |
 | Refactor, test, docs, tooling | `작업` |
 

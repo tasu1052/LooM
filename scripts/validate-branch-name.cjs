@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 커밋 시점의 브랜치 이름이 [<플랫폼>/]<커밋타입>/<설명>-<지라 키> 규칙을 따르는지 검사한다.
+// 커밋 시점의 브랜치 이름이 [<플랫폼>/]<커밋타입>/<설명(영문 kebab-case)>-<지라 키> 규칙을 따르는지 검사한다.
 // 규칙 문서: .gitlab/CONTRIBUTING.md
 
 const { execSync } = require('child_process');
@@ -15,17 +15,17 @@ if (PROTECTED_BRANCHES.includes(branch) || branch.startsWith('release/') || bran
   process.exit(0);
 }
 
-// [fe|be|ai/](선택) + 커밋타입(commit-types.cjs와 동일) + /설명(영문 또는 한글)-지라키
+// [fe|be|ai/](선택) + 커밋타입(commit-types.cjs와 동일) + /설명(영문 소문자·숫자·하이픈만)-지라키
 const pattern = new RegExp(
-  `^(?:(?:${PLATFORMS.join('|')})/)?(?:${TYPES.join('|')})/[a-z0-9가-힣-]+-[A-Z][A-Z0-9]*-\\d+$`
+  `^(?:(?:${PLATFORMS.join('|')})/)?(?:${TYPES.join('|')})/[a-z0-9-]+-[A-Z][A-Z0-9]*-\\d+$`
 );
 
 if (!pattern.test(branch)) {
   console.error('');
   console.error(`❌ 브랜치 이름 규칙 위반: "${branch}"`);
   console.error('');
-  console.error('  형식: [<플랫폼>/]<커밋타입>/<설명(kebab-case, 영문 또는 한글)>-<지라 키>');
-  console.error('  예시: feat/login-page-S15P31A104-123, ai/fix/버그-수정-S15P31A104-45');
+  console.error('  형식: [<플랫폼>/]<커밋타입>/<설명(영문 kebab-case)>-<지라 키>');
+  console.error('  예시: feat/login-page-S15P31A104-123, ai/fix/null-check-S15P31A104-45');
   console.error('');
   console.error(`  허용 플랫폼(선택): ${PLATFORMS.join(', ')}`);
   console.error(`  허용 커밋타입: ${TYPES.join(', ')}`);

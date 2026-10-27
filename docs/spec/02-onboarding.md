@@ -10,7 +10,7 @@ API: USER-02 온보딩 저장, COLOR-01 ~ 03 · 상세 명세 `api/user.md` · �
 
 ```
 첫 로그인 (onboardingCompleted=false)
-→ ① 기본 정보: 연령대 · 성별 · 키 · 몸무게 · 체형
+→ ① 기본 정보: 연령대 · 성별 · 키 · 몸무게 · 선호 핏
 → ② 스타일 사진 고르기 → Style · Situation 점수
 → ③ 퍼스널 컬러 진단 (웹캠/사진 → COLOR-01/02 → 결과 확인 → COLOR-03)
 → [완료] USER-02 저장 → 추천 홈
@@ -28,7 +28,7 @@ API: USER-02 온보딩 저장, COLOR-01 ~ 03 · 상세 명세 `api/user.md` · �
 | 성별 | `Gender` | MALE · FEMALE (#43) | |
 | 키 | Integer (cm) | 범위 검증 **TBD** (초안 100~250) | |
 | 몸무게 | Integer (kg) | 범위 검증 **TBD** (초안 30~200) | |
-| 체형 | `BodyType` | SLIM · REGULAR · OVER, 자가 선택 (#43) | 착장 · 추천 입력 |
+| 선호 핏 | `FitPreference` | SLIM · REGULAR · OVER (#48) | 추천 입력 (기존 -21 핏 25%) |
 
 ## ② 스타일 사진 고르기 (#21)
 

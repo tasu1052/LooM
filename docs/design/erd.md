@@ -6,7 +6,7 @@ Jira S15P31A104-14 "ERD 설계" 완료 상태. **확정 ERD 를 여기에 옮긴
 
 | 테이블 | 핵심 컬럼 | 비고 |
 |---|---|---|
-| `users` | id · email(unique) · password_hash · nickname · age_group · gender · height_cm · weight_kg · body_type · personal_color · personal_color_confidence · onboarding_completed_at · deleted_at | #19 #37 #11 |
+| `users` | id · email(unique) · password_hash · nickname · age_group · gender · height_cm · weight_kg · fit_preference · personal_color · personal_color_confidence · onboarding_completed_at · deleted_at | #19 #37 #11 |
 | `user_style_scores` | user_id · style(`Style`) · score | 온보딩 사진 고르기 결과 (#21) |
 | `user_situation_scores` | user_id · situation(`Situation`) · score | 같음 |
 | `onboarding_choices` | user_id · shown_photo_ids · chosen_photo_ids | N 중 M 선택 원시 기록. 구조는 구현 때 (추후) |
