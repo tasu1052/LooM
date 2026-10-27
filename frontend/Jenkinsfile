@@ -1,0 +1,169 @@
+// loom-frontend 파이프라인 — FE-main에 머지되면 frontend/를 빌드해 Amplify에 배포합니다.
+//
+//   npm ci → lint → build → dist zip → Amplify create-deployment → zip 업로드 → start-deployment → 완료 대기
+//
+// 변경 감지: 이 작업의 마지막 성공 빌드 이후 frontend/ 아래가 바뀌었을 때만 배포합니다.
+//
+// Jenkins 설정(Credential, 작업, GitLab webhook): loom-ansible/docs/JENKINS.md
+
+pipeline {
+    agent any
+
+    options {
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '30'))
+        timeout(time: 30, unit: 'MINUTES')
+    }
+
+    parameters {
+        booleanParam(name: 'FORCE_DEPLOY', defaultValue: false,
+                     description: 'frontend/ 변경이 없어도 배포')
+    }
+
+    environment {
+        DEPLOY_BRANCH  = 'FE-main'
+        AWS_REGION     = 'ap-northeast-2'
+        AMPLIFY_APP_ID = 'd17pnnfi7zqb6s'   // loom-terraform 출력 amplify_app_id
+        AMPLIFY_BRANCH = 'main'             // Amplify 쪽 브랜치 이름 (Git 브랜치와 무관)
+        // 빌드 시점에 번들에 들어가는 값. 프론트에서 import.meta.env.VITE_* 를 쓰기 시작하면 여기에 추가
+        // VITE_API_BASE_URL = 'https://api.example.com'
+    }
+
+    stages {
+        stage('Prepare') {
+            steps {
+                script {
+                    def branch = (env.GIT_BRANCH ?: '').replaceFirst(/^origin\//, '')
+                    if (branch != env.DEPLOY_BRANCH) {
+                        error("${env.DEPLOY_BRANCH} 브랜치만 배포합니다 (현재: ${branch})")
+                    }
+
+                    env.TAG = env.GIT_COMMIT.take(7)
+                    boolean deploy
+                    if (params.FORCE_DEPLOY) {
+                        deploy = true
+                    } else {
+                        def files = changedFiles()
+                        if (files == null) {
+                            echo '비교할 이전 성공 빌드가 없어 배포합니다'
+                            deploy = true
+                        } else {
+                            echo "변경 파일 (${env.GIT_PREVIOUS_SUCCESSFUL_COMMIT.take(7)}..${env.TAG}):\n${files.join('\n')}"
+                            deploy = anyUnder(files, 'frontend/')
+                        }
+                    }
+                    env.DEPLOY_FRONTEND = deploy.toString()
+                    currentBuild.description = "${env.TAG} · deploy=${deploy}"
+                    echo "frontend 배포: ${deploy}"
+                }
+            }
+        }
+
+        stage('Install') {
+            when { environment name: 'DEPLOY_FRONTEND', value: 'true' }
+            steps {
+                dir('frontend') {
+                    sh 'node --version && npm ci --no-audit --no-fund'
+                }
+            }
+        }
+
+        stage('Lint') {
+            when { environment name: 'DEPLOY_FRONTEND', value: 'true' }
+            steps {
+                dir('frontend') {
+                    sh 'npm run lint'
+                }
+            }
+        }
+
+        stage('Build') {
+            when { environment name: 'DEPLOY_FRONTEND', value: 'true' }
+            steps {
+                dir('frontend') {
+                    sh 'npm run build && test -f dist/index.html'
+                }
+                // dist 안의 파일이 zip 최상위에 와야 Amplify가 index.html을 찾습니다
+                sh 'rm -f frontend.zip && cd frontend/dist && zip -qr ../../frontend.zip .'
+            }
+        }
+
+        stage('Deploy to Amplify') {
+            when { environment name: 'DEPLOY_FRONTEND', value: 'true' }
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'aws-loom-ci',
+                        usernameVariable: 'AWS_ACCESS_KEY_ID', passwordVariable: 'AWS_SECRET_ACCESS_KEY')]) {
+                    // shebang으로 실행하면 Jenkins 기본 -x(명령 출력)가 빠져 presigned 업로드 URL이 로그에 남지 않습니다
+                    sh '''#!/bin/bash
+                        set -euo pipefail
+                        amp() { aws amplify "$@" --region "$AWS_REGION" --app-id "$AMPLIFY_APP_ID" --branch-name "$AMPLIFY_BRANCH"; }
+
+                        # 실패 시 set -e로 바로 중단되도록 변수에 먼저 받습니다 (프로세스 치환은 실패를 놓침)
+                        CREATED=$(amp create-deployment --query '[jobId, zipUploadUrl]' --output text)
+                        read -r JOB_ID UPLOAD_URL <<< "$CREATED"
+                        echo "Amplify job: $JOB_ID"
+
+                        curl -sS -f -o /dev/null -X PUT -H 'Content-Type: application/zip' --data-binary @frontend.zip "$UPLOAD_URL"
+                        amp start-deployment --job-id "$JOB_ID" > /dev/null
+
+                        for _ in $(seq 1 60); do
+                            STATUS=$(amp get-job --job-id "$JOB_ID" --query 'job.summary.status' --output text)
+                            echo "status: $STATUS"
+                            case "$STATUS" in
+                                SUCCEED) exit 0 ;;
+                                FAILED|CANCELLED) echo "Amplify 배포 실패 (job $JOB_ID). 콘솔에서 로그를 확인하세요." >&2; exit 1 ;;
+                            esac
+                            sleep 10
+                        done
+                        echo "10분 안에 배포가 끝나지 않았습니다 (job $JOB_ID)" >&2
+                        exit 1
+                    '''
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            script {
+                if (env.DEPLOY_FRONTEND == 'true') {
+                    notifyMattermost("✅ **loom-frontend 배포 완료** ${deployedSummary()}")
+                }
+            }
+        }
+        failure {
+            notifyMattermost("❌ **loom-frontend 배포 실패** ${deployedSummary()}")
+        }
+    }
+}
+
+// 마지막 성공 빌드 이후 변경 파일 목록. 비교할 커밋이 없으면 null(=배포)
+def changedFiles() {
+    def prev = env.GIT_PREVIOUS_SUCCESSFUL_COMMIT
+    if (!prev || sh(script: "git cat-file -e ${prev}^{commit}", returnStatus: true) != 0) {
+        return null
+    }
+    return sh(script: "git diff --name-only ${prev} ${env.GIT_COMMIT}", returnStdout: true).trim().tokenize('\n')
+}
+
+@NonCPS
+boolean anyUnder(List files, String prefix) {
+    return files.any { it.startsWith(prefix) }
+}
+
+def deployedSummary() {
+    def author = sh(script: 'git log -1 --format=%an', returnStdout: true).trim()
+    return "· `${env.TAG ?: '-'}` · ${author} · [#${env.BUILD_NUMBER}](${env.BUILD_URL})"
+}
+
+// Credential 'mattermost-webhook'(Secret text)이 없으면 알림만 건너뜁니다
+def notifyMattermost(String text) {
+    try {
+        writeFile file: '.mm-payload.json', text: groovy.json.JsonOutput.toJson([username: 'Jenkins', text: text])
+        withCredentials([string(credentialsId: 'mattermost-webhook', variable: 'MM_WEBHOOK')]) {
+            sh 'curl -sS -f -o /dev/null -X POST -H "Content-Type: application/json" --data @.mm-payload.json "$MM_WEBHOOK"'
+        }
+    } catch (err) {
+        echo "Mattermost 알림 생략: ${err.message}"
+    }
+}
