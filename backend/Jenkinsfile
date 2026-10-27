@@ -1,0 +1,240 @@
+// loom-backend 파이프라인 — BE-main에 머지되면 backend/, backend_ai/ 중 바뀐 쪽만 빌드·배포합니다.
+//
+//   test → docker build(커밋 해시 태그) → ECR push → 같은 EC2에서 컨테이너 교체 → 성공 시 latest 태그 이동
+//
+// 변경 감지: 서버에서 지금 실행 중인 컨테이너가 어느 커밋으로 빌드됐는지(이미지 라벨)를 읽고,
+// 그 커밋 이후 backend/ 또는 backend_ai/가 바뀐 서비스만 배포합니다.
+// 서비스마다 "실제로 떠 있는 버전"과 비교하므로 실패·부분 배포·수동 실행이 섞여도 누락되지 않습니다.
+//
+// Jenkins 설정(Credential, 작업, GitLab webhook): loom-ansible/docs/JENKINS.md
+
+pipeline {
+    agent any
+
+    options {
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '30'))
+        timeout(time: 40, unit: 'MINUTES')
+    }
+
+    parameters {
+        choice(name: 'DEPLOY_TARGET', choices: ['auto', 'backend', 'ai', 'all'],
+               description: 'auto: 서버에 떠 있는 버전 이후 바뀐 서비스만 배포')
+        string(name: 'IMAGE_TAG', defaultValue: '',
+               description: '비우면 이번 커밋을 빌드합니다. 커밋 해시(7자리)를 넣으면 빌드 없이 ECR의 그 이미지로 재배포(롤백)합니다.')
+    }
+
+    environment {
+        DEPLOY_BRANCH = 'BE-main'
+        AWS_REGION    = 'ap-northeast-2'
+        ECR_REGISTRY  = '304976281002.dkr.ecr.ap-northeast-2.amazonaws.com'
+        ECR_REPO      = "${ECR_REGISTRY}/loom-backend"
+        AI_ECR_REPO   = "${ECR_REGISTRY}/loom-ai"
+        // loom-ansible group_vars의 app_name / ai_name
+        APP_CONTAINER = 'loom-backend'
+        AI_CONTAINER  = 'loom-ai'
+    }
+
+    stages {
+        stage('Prepare') {
+            steps {
+                script {
+                    def branch = (env.GIT_BRANCH ?: '').replaceFirst(/^origin\//, '')
+                    if (branch != env.DEPLOY_BRANCH) {
+                        error("${env.DEPLOY_BRANCH} 브랜치만 배포합니다 (현재: ${branch})")
+                    }
+
+                    // 첫 빌드에는 params가 아직 등록되지 않아 null일 수 있음
+                    def target = params.DEPLOY_TARGET ?: 'auto'
+                    def manualTag = (params.IMAGE_TAG ?: '').trim()
+
+                    env.REDEPLOY = manualTag ? 'true' : 'false'
+                    env.TAG = manualTag ?: env.GIT_COMMIT.take(7)
+
+                    boolean backend
+                    boolean ai
+                    if (target == 'auto') {
+                        if (manualTag) {
+                            error('IMAGE_TAG로 재배포할 때는 DEPLOY_TARGET을 backend / ai / all 중 하나로 지정하세요')
+                        }
+                        backend = changedSinceDeployed(env.APP_CONTAINER, 'backend/')
+                        ai = changedSinceDeployed(env.AI_CONTAINER, 'backend_ai/')
+                    } else {
+                        backend = target in ['backend', 'all']
+                        ai = target in ['ai', 'all']
+                    }
+
+                    env.DEPLOY_BACKEND = backend.toString()
+                    env.DEPLOY_AI = ai.toString()
+                    currentBuild.description = "${env.TAG} · backend=${backend} ai=${ai}" +
+                        (manualTag ? ' (재배포)' : '')
+                    echo "배포 대상 → backend: ${backend}, ai: ${ai}, 태그: ${env.TAG}"
+                }
+            }
+        }
+
+        stage('ECR Login') {
+            when {
+                anyOf {
+                    environment name: 'DEPLOY_BACKEND', value: 'true'
+                    environment name: 'DEPLOY_AI', value: 'true'
+                }
+            }
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'aws-loom-ci',
+                        usernameVariable: 'AWS_ACCESS_KEY_ID', passwordVariable: 'AWS_SECRET_ACCESS_KEY')]) {
+                    sh 'aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "$ECR_REGISTRY"'
+                }
+            }
+        }
+
+        stage('Backend') {
+            when { environment name: 'DEPLOY_BACKEND', value: 'true' }
+            stages {
+                stage('Backend: Test') {
+                    when { environment name: 'REDEPLOY', value: 'false' }
+                    steps {
+                        dir('backend') {
+                            // local 프로필의 compose.yaml로 테스트용 PostgreSQL이 자동 기동됩니다
+                            sh 'chmod +x gradlew && ./gradlew test --no-daemon'
+                        }
+                    }
+                    post {
+                        always {
+                            junit allowEmptyResults: true, testResults: 'backend/build/test-results/test/*.xml'
+                            sh 'docker compose -f backend/compose.yaml down -v || true'
+                        }
+                    }
+                }
+                stage('Backend: Build & Push') {
+                    when { environment name: 'REDEPLOY', value: 'false' }
+                    steps {
+                        sh '''
+                            docker build --provenance=false --sbom=false \
+                              --label org.opencontainers.image.revision="$GIT_COMMIT" --label loom.component=backend \
+                              -t "$ECR_REPO:$TAG" backend
+                            docker push "$ECR_REPO:$TAG"
+                        '''
+                    }
+                }
+                stage('Backend: Pull') {
+                    when { environment name: 'REDEPLOY', value: 'true' }
+                    steps {
+                        sh 'docker pull "$ECR_REPO:$TAG"'
+                    }
+                }
+                stage('Backend: Deploy') {
+                    steps {
+                        sh 'sudo -n /usr/local/bin/loom-deploy app "$TAG"'
+                        // 배포에 성공한 이미지만 latest로 (Ansible 재실행 시에도 같은 이미지가 뜨도록)
+                        sh 'docker tag "$ECR_REPO:$TAG" "$ECR_REPO:latest" && docker push "$ECR_REPO:latest"'
+                    }
+                }
+            }
+        }
+
+        stage('AI') {
+            when { environment name: 'DEPLOY_AI', value: 'true' }
+            stages {
+                stage('AI: Test') {
+                    when { environment name: 'REDEPLOY', value: 'false' }
+                    steps {
+                        // 호스트에 Python을 설치하지 않고 컨테이너에서 실행. 소스는 읽기 전용으로 마운트
+                        sh '''
+                            docker run --rm \
+                              -v "$WORKSPACE/backend_ai:/src:ro" -w /src \
+                              -e PYTHONDONTWRITEBYTECODE=1 -e PIP_DISABLE_PIP_VERSION_CHECK=1 \
+                              python:3.12-slim \
+                              sh -c 'pip install -q --root-user-action=ignore -r requirements.txt && python -m pytest -q -p no:cacheprovider'
+                        '''
+                    }
+                }
+                stage('AI: Build & Push') {
+                    when { environment name: 'REDEPLOY', value: 'false' }
+                    steps {
+                        sh '''
+                            docker build --provenance=false --sbom=false \
+                              --label org.opencontainers.image.revision="$GIT_COMMIT" --label loom.component=ai \
+                              -t "$AI_ECR_REPO:$TAG" backend_ai
+                            docker push "$AI_ECR_REPO:$TAG"
+                        '''
+                    }
+                }
+                stage('AI: Pull') {
+                    when { environment name: 'REDEPLOY', value: 'true' }
+                    steps {
+                        sh 'docker pull "$AI_ECR_REPO:$TAG"'
+                    }
+                }
+                stage('AI: Deploy') {
+                    steps {
+                        sh 'sudo -n /usr/local/bin/loom-deploy ai "$TAG"'
+                        sh 'docker tag "$AI_ECR_REPO:$TAG" "$AI_ECR_REPO:latest" && docker push "$AI_ECR_REPO:latest"'
+                    }
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            script {
+                if (env.DEPLOY_BACKEND == 'true' || env.DEPLOY_AI == 'true') {
+                    notifyMattermost("✅ **loom-backend 배포 완료** ${deployedSummary()}")
+                }
+            }
+        }
+        failure {
+            notifyMattermost("❌ **loom-backend 배포 실패** ${deployedSummary()}")
+        }
+        cleanup {
+            // 이 파이프라인이 만든 이미지(loom.component 라벨) 중 실행 중이 아니고 7일 지난 것만 정리.
+            // 베이스 이미지(temurin, python, postgres)는 남겨 다음 빌드에서 다시 받지 않도록 합니다.
+            sh '''
+                docker image prune -f > /dev/null || true
+                docker image prune -af --filter "label=loom.component" --filter "until=168h" > /dev/null || true
+                docker builder prune -f --filter "until=168h" > /dev/null || true
+            '''
+        }
+    }
+}
+
+// 실행 중인 컨테이너의 커밋(이미지 라벨) 이후 path가 바뀌었으면 true.
+// 컨테이너가 없거나, 라벨이 없거나(Jenkins 이전 수동 빌드), 그 커밋을 찾을 수 없으면 배포 대상으로 봅니다.
+boolean changedSinceDeployed(String container, String path) {
+    def deployed = sh(returnStdout: true, script: """
+        docker inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' ${container} 2>/dev/null || true
+    """).trim()
+    if (!(deployed ==~ /[0-9a-f]{40}/)) {
+        echo "${container}: 실행 중인 버전을 알 수 없어 배포합니다"
+        return true
+    }
+    if (sh(script: "git cat-file -e ${deployed}^{commit}", returnStatus: true) != 0) {
+        echo "${container}: 배포된 커밋 ${deployed.take(7)}이 히스토리에 없어 배포합니다"
+        return true
+    }
+    def files = sh(returnStdout: true, script: "git diff --name-only ${deployed} ${env.GIT_COMMIT} -- ${path}").trim()
+    echo "${container}: 배포된 ${deployed.take(7)} → ${env.GIT_COMMIT.take(7)}, ${path} 변경 " +
+        (files ? "있음\n${files}" : '없음')
+    return !files.isEmpty()
+}
+
+def deployedSummary() {
+    def parts = []
+    if (env.DEPLOY_BACKEND == 'true') { parts << 'backend' }
+    if (env.DEPLOY_AI == 'true') { parts << 'ai' }
+    def author = sh(script: 'git log -1 --format=%an', returnStdout: true).trim()
+    return "· ${parts.join(', ') ?: '-'} `${env.TAG ?: '-'}` · ${author} · [#${env.BUILD_NUMBER}](${env.BUILD_URL})"
+}
+
+// Credential 'mattermost-webhook'(Secret text)이 없으면 알림만 건너뜁니다
+def notifyMattermost(String text) {
+    try {
+        writeFile file: '.mm-payload.json', text: groovy.json.JsonOutput.toJson([username: 'Jenkins', text: text])
+        withCredentials([string(credentialsId: 'mattermost-webhook', variable: 'MM_WEBHOOK')]) {
+            sh 'curl -sS -f -o /dev/null -X POST -H "Content-Type: application/json" --data @.mm-payload.json "$MM_WEBHOOK"'
+        }
+    } catch (err) {
+        echo "Mattermost 알림 생략: ${err.message}"
+    }
+}
