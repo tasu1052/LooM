@@ -14,15 +14,15 @@
 |---|---|---|---|---|
 | 1 | 10-22 | 백엔드 Spring Boot 4.1 · Java 21 · JPA · PostgreSQL | 초기 세팅 | `backend/` |
 | 2 | 10-22 | 프론트 React 19 · Vite · TypeScript | 초기 세팅 | `frontend/` |
-| 3 | 10-26 | 인증은 헤더 Bearer, access 30분 · refresh 14일 · refresh 는 응답 body | FE·BE 도메인 분리 대비 | [API.md 1.3](API.md) |
-| 4 | 10-26 | 퍼컬 진단(COLOR)은 접수 → 상태 조회 비동기 | AI 호출 길다 | [API.md 1.5](API.md) |
-| 5 | 10-26 | 모든 API 응답 `{ success, code, message, data, timestamp }` | 프론트 통일 | [API.md 1.2](API.md) |
+| 3 | 10-26 | ~~인증은 헤더 Bearer, access 30분 · refresh 14일 · refresh 는 응답 body~~ | **변경됨 → #53** | [API.md 1.3](API.md) |
+| 4 | 10-26 | 퍼컬 진단(COLOR)은 접수 → 상태 조회 비동기 | AI 호출 길다 | [API.md 1.4](API.md) |
+| 5 | 10-26 | ~~모든 API 응답 `{ success, code, message, data, timestamp }`~~ | **변경됨 → #52** | [API.md 1.2](API.md) |
 | 6 | 10-26 | 문서는 `docs/` Git 정본, 규칙은 [INDEX.md](INDEX.md) | | 전체 |
 | 7 | 10-26 | Jira · MR · 알림은 `.claude/skills` · `scripts/notify.cjs` 로 통일 | | `CLAUDE.md` |
 | 8 | 10-26 | **PC 우선** 반응형 웹 | 웹캠 착장 | `frontend/` |
 | 9 | 10-26 | AI 는 FastAPI 서버 1대. 퍼컬 · 추천 스코어링 · 착장 전부 여기. Spring 이 호출 | `init/backend-ai-fastapi` 브랜치 | 아키텍처 |
 | 10 | 10-26 | 이미지 저장소 **GCS** | | COLOR · 의류 이미지 |
-| 11 | 10-26 | 삭제는 전부 **soft delete** (`deleted_at`) | 회원 탈퇴 포함 | [erd.md](design/erd.md) |
+| 11 | 10-26 | ~~삭제는 전부 **soft delete** (`deleted_at`)~~ | **변경됨 → #60** | [erd.md](design/erd.md) |
 
 ### 인증 · 회원
 
@@ -34,15 +34,15 @@
 | 15 | 10-26 | 가입 후 자동 로그인 없음 → 로그인 화면으로 | | [spec/01](spec/01-auth.md) |
 | 16 | 10-26 | 비밀번호 찾기는 AUTH-01/02 인증 플로우 재사용 | | AUTH-05 |
 | 17 | 10-26 | 이메일 발송 Gmail SMTP | | BE 설정 |
-| 18 | 10-26 | 회원 탈퇴 추가 (soft delete) | 명세 밖, 개인정보 요건 | API 목록에 USER-05 |
+| 18 | 10-26 | ~~회원 탈퇴 추가 (soft delete)~~ | **변경됨 → #63** (보류) | API 목록에 USER-05 |
 
 ### 온보딩 · 프로필
 
 | # | 날짜 | 결정 | 비고 | 영향 |
 |---|---|---|---|---|
-| 19 | 10-26 | 온보딩 항목: 연령대 · 성별 · 키 · 몸무게 · 선호 핏(#48) · 선호 스타일 · 자주 입는 상황 · 퍼스널 컬러 | 일단 전부 받음 | USER-02 · [spec/02](spec/02-onboarding.md) |
-| 20 | 10-26 | Enum: `Style` FORMAL_CLASSIC · CASUAL_DAILY · STREET_HIPHOP · AMEKAJI_GORPCORE / `Situation` DAILY · WORK · FORMAL · DATE · EXERCISE · TRAVEL / `AgeGroup` TEENS · TWENTIES · THIRTIES · FORTIES · FIFTIES · SIXTIES_PLUS | | [API.md 4장](API.md) |
-| 21 | 10-26 | **스타일 · 상황은 체크박스가 아니라 사진 고르기.** 여러 스타일 사진 중 더 좋은 쪽을 고르게 해 스타일별 · 상황별 **점수**를 만든다 | 기획 변경 | USER-02 · 추천 입력 |
+| 19 | 10-26 | 온보딩 항목: 연령대 · 성별 · 키 · 몸무게 · 선호 핏(#51) · 선호 스타일 · 자주 입는 상황 · 퍼스널 컬러 | 일단 전부 받음 | USER-02 · [spec/02](spec/02-onboarding.md) |
+| 20 | 10-26 | Enum: `Style` FORMAL_CLASSIC · CASUAL_DAILY · STREET_HIPHOP · AMEKAJI_GORPCORE / `Situation` DAILY · WORK · FORMAL · DATE · EXERCISE · TRAVEL / ~~`AgeGroup` TEENS ~ SIXTIES_PLUS~~ | AgeGroup **변경됨 → #50** | [API.md 4장](API.md) |
+| 21 | 10-26 | ~~스타일 · 상황은 사진 고르기로 **점수**를 만든다~~ | **변경됨 → #49** | USER-02 · 추천 입력 |
 | 22 | 10-26 | 온보딩 스킵 없음. 미완료면 추천 진입 불가 | | FE 가드 |
 | 23 | 10-26 | 퍼스널 컬러 진단은 **온보딩 안**의 한 단계 | 별도 메뉴 아님. 재진단은 마이페이지에서 | [spec/02](spec/02-onboarding.md) · [spec/06](spec/06-personal-color.md) |
 
@@ -50,13 +50,13 @@
 
 | # | 날짜 | 결정 | 비고 | 영향 |
 |---|---|---|---|---|
-| 24 | 10-26 | 의류 데이터는 **무신사 크롤링**. 가격 · 구매 링크 노출, 결제 없음 | 다른 몰은 추후 | `items` 테이블 |
-| 25 | 10-26 | 의류마다 **Jev** 로 컬럼별 점수 산출 저장. 추천 = 사용자 점수(온보딩) 와 의류 점수 비교, 높은 순 | | REC · AI |
+| 24 | 10-26 | 의류 데이터는 **무신사 크롤링**. 가격 · 구매 링크 노출, 결제 없음 | 다른 몰은 추후 · 가격 타입 → #61 | `clothes` 테이블 |
+| 25 | 10-26 | ~~의류마다 **Jev** 로 컬럼별 점수 산출 저장. 추천 = 점수 벡터 비교~~ | **변경됨 → #49** | RECOM · AI |
 | 26 | 10-26 | **세트 추천 폐기 → 단계별 추천.** 상의 → 하의 → (아우터 → 신발 → 모자) 순서로 한 단계씩 추천받아 사용자가 고른다. 고른 결과 묶음이 "세트" | 기획 변경 | REC · CLOSET · [spec/03](spec/03-recommend.md) |
 | 27 | 10-26 | 카테고리 범위: 기본 상의 · 하의 / 1차 추가 아우터 / 2차 추가 신발 · 모자 | | `ItemCategory` |
-| 28 | 10-26 | 상황 기반 추천은 상황 **태그 선택** 검색 (온보딩 상황에 한정 안 함) | | REC-01 |
-| 29 | 10-26 | 같은 조건 재요청 시 Jev 판단에 따라 새로 섞임. 결정적 아님 | | REC-01 |
-| 30 | 10-26 | 피드백은 **가중치 조절 + 기록** | 즉시 반영 방식은 AI 측 정의 | REC-03/04 |
+| 28 | 10-26 | 상황 기반 추천은 상황 **태그 선택** 검색 (온보딩 상황에 한정 안 함) | 요청 조건이 온보딩 기본값보다 우선 | RECOM-01 |
+| 29 | 10-26 | 같은 조건 재요청 시 AI 판단에 따라 새로 섞임. 결정적 아님 | | RECOM-01 |
+| 30 | 10-26 | 피드백은 **가중치 조절 + 기록** | 등록 방식 **변경됨 → #54** | RECOM-03/04 |
 
 ### 옷장 · 코디
 
@@ -71,7 +71,7 @@
 | # | 날짜 | 결정 | 비고 | 영향 |
 |---|---|---|---|---|
 | 34 | 10-26 | 데카르트 **Lucy VTON** 모델. 실시간 **웹캠**, 결과는 **WebRTC 실시간 영상** | | TRYON 전체 재설계 |
-| 35 | 10-26 | 세션 30초, 사용자당 동시 세션 1개 | | TRYON-01/04 |
+| 35 | 10-26 | ~~세션 30초, 사용자당 동시 세션 1개~~ | **변경됨 → #59** | TRYON |
 | 36 | 10-26 | 착장 대상은 **코디만** | 세트 · 단품 불가 | TRYON-01/03 |
 
 ### 퍼스널 컬러
@@ -80,22 +80,43 @@
 |---|---|---|---|---|
 | 37 | 10-26 | **12톤** 체계 (`PersonalColor` 12개, [API.md 4장](API.md)) | | COLOR · 추천 |
 | 38 | 10-26 | 결과에 확신도 포함, 화면에 표시 | | COLOR-02 |
-| 39 | 10-26 | 얼굴 사진은 진단 후 삭제. 진단 이력 보관 안 함 | | `color_diagnoses` 최소화 |
-| 40 | 10-26 | 수동 선택 없음. 반드시 진단 | | COLOR-03 은 진단 결과만 저장 |
+| 39 | 10-26 | 얼굴 사진은 진단 후 삭제. ~~진단 이력 보관 안 함~~ | 이력 보관 **변경됨 → #56** (사진 미보관은 유지) | `personal_color_diagnoses` |
+| 40 | 10-26 | ~~수동 선택 없음. 반드시 진단~~ | **변경됨 → #57** | USER-02/03 |
 | 41 | 10-26 | 재진단 허용, 횟수 제한 없음 | | |
-| 42 | 10-26 | 톤별 팔레트는 정적 테이블 | | FE 상수 또는 DB seed |
+| 42 | 10-26 | 톤별 팔레트는 정적 테이블 | 위치 확정 → #58 (DB 시드) | `personal_color_palette` |
 
 ### 2차 Q&A
 
 | # | 날짜 | 결정 | 비고 | 영향 |
 |---|---|---|---|---|
-| 43 | 10-26 | `Gender` MALE · FEMALE / ~~`BodyType` SLIM · REGULAR · OVER (체형)~~ | 체형 부분 변경됨 → #48 | [API.md 4장](API.md) · USER-02 |
-| 44 | 10-26 | 단계별 추천 후보 **8개** | | REC-01 |
+| 43 | 10-26 | `Gender` MALE · FEMALE / ~~`BodyType` SLIM · REGULAR · OVER~~ | BodyType **변경됨 → #51** | [API.md 4장](API.md) · USER-02 |
+| 44 | 10-26 | 단계별 추천 후보 **8개** | | RECOM-01 |
 | 45 | 10-26 | 상의 · 하의 필수, 아우터 · 신발 · 모자 단계는 건너뛰기 가능 | | REC · 세트 구성 |
-| 46 | 10-26 | 뒷 단계 추천은 **앞 단계에서 고른 단품 기반** | 조합 적합도. 산식은 AI 측 | REC-01 요청에 `chosenItemIds` |
-| 47 | 10-26 | 착장 세션 = 사용자가 [캠] + 코디 선택 → **30초 영상** → 종료. 다시 누르면 새 세션 | 동시 세션은 사용자당 1개로 둠 | TRYON-01/04 |
-| 48 | 10-26 | SLIM · REGULAR · OVER 는 체형이 아니라 **선호 핏** `FitPreference`. 체형은 받지 않음 (키 · 몸무게로 충분) | 기존 Jira -21 · 에픽 -3 의 "핏" 과 일치 | API.md 4장 · USER-02 · erd |
-| 49 | 10-26 | Jira 유형은 `작업` 만. 라벨은 플랫폼 + `loom` + `loom-<domain>` | | create-jira 스킬 |
+| 46 | 10-26 | 뒷 단계 추천은 **앞 단계에서 고른 단품 기반** | 조합 적합도. 산식은 AI 측 | RECOM-01 요청에 `selectedItems` |
+| 47 | 10-26 | ~~착장 세션 = [캠] + 코디 선택 → 30초 영상 → 종료~~ | **변경됨 → #59** | TRYON |
+
+### 10-27 ERD · API 명세 동기화
+
+| # | 날짜 | 결정 | 비고 | 영향 |
+|---|---|---|---|---|
+| 48 | 10-27 | **ERD 확정** — ERDCloud 17개 테이블, [erd.md](design/erd.md) 가 Git 정본 | Notion API 명세와 동기화 | DB 전체 |
+| 49 | 10-27 | **점수 모델 폐기.** 사용자 취향(스타일·상황)은 enum **다중 선택**(`user_styles` `user_situations`), 의류는 enum **태깅**(`clothes_styles` `clothes_situations` `clothes_personal_colors`). 추천 산식은 AI 측 | #21 #25 변경. 사진 고르기·Jev 점수 없음 | USER-02 · RECOM · 온보딩 |
+| 50 | 10-27 | `AgeGroup` 3구간: UNDER_20 · TWENTIES · THIRTIES_PLUS | #20 변경 | USER-02/03 |
+| 51 | 10-27 | 체형 → 선호 핏 `Fit` SLIM · STANDARD · OVER. 의류 `fit` 과 공용 enum | #43 변경 | `user_information.personal_fit` |
+| 52 | 10-27 | 응답: 성공 `{ "data": … }` 래핑 · 본문 없으면 204 · 오류 `{ error: {code,message,fields}, requestId }` · 시간 UTC ISO 8601 · 가격 KRW 문자열 | #5 변경 | API 전체 |
+| 53 | 10-27 | 인증 기본안: access 30분 **단일 토큰**, 만료 후 재로그인. AUTH-06/07 은 refresh 저장소·쿠키/CSRF 정책 선행 후 도입 (보류) | #3 변경 | AUTH · ERD |
+| 54 | 10-27 | 피드백은 의류 단위 `POST /clothes/{id}/like·dislike` **1회 등록, 변경·취소 불가** | #30 등록 방식 변경 | RECOM-03/04 |
+| 55 | 10-27 | 추천은 **동기**. 요청 1회 = `recommendations` 1행, 조건·적용 프로필·결과 전부 `context_snapshot` JSON (별도 결과 테이블 없음) | 과거 추천은 불변 스냅샷 | RECOM-01/02 |
+| 56 | 10-27 | 퍼컬 진단 **이력 보관** (`personal_color_diagnoses`) · 상태 PENDING·PROCESSING·COMPLETED·FAILED · 실패 코드/사유 저장 | #39 일부 변경 | COLOR |
+| 57 | 10-27 | COLOR-03 폐기. 퍼컬 프로필 반영은 USER-02/03 의 `personalColor` 로 — 진단 결과 또는 **직접 선택** 허용 | #40 변경 | COLOR · USER |
+| 58 | 10-27 | 12톤 코드 확정: MUTE→**SOFT**, DARK→**DEEP** (`SPRING_LIGHT` 등 12개). 한글명·설명·팔레트(톤당 1~8색)는 `personal_color`·`personal_color_palette` DB 시드 | #37 코드명 · #42 위치 확정 | COLOR · 추천 |
+| 59 | 10-27 | TRYON: **FE ↔ Decart WebRTC 직통** (SDK 가 연결 처리). BE 는 TRYON-01 단기 토큰(60초) 발급만 — 세션 테이블·TRYON-02~04 없음. 영구 키는 서버 환경변수 | #35 #47 변경 · 착장 대상 코디만(#36)은 유지 | TRYON · ERD |
+| 60 | 10-27 | soft delete 는 `users` · `clothes` 만. 옷장·세트·코디·피드백은 **hard delete**. 코디·세트는 JSON ID 참조라 상호 삭제 연쇄 없음 | #11 #33 변경 (코디 유지 효과는 동일) | DB 전체 |
+| 61 | 10-27 | 가격 `DECIMAL(12,2)`, API 응답은 KRW **문자열** | #24 가격 타입 변경 | `clothes` |
+| 62 | 10-27 | 타인 소유 리소스는 **404** (존재 비노출) · 온보딩 미완료는 **403 ONBOARDING_REQUIRED** | 구 `COMMON_ACCESS_DENIED`(403) · `USER_ONBOARDING_REQUIRED`(409) 대체 | API 전체 |
+| 63 | 10-27 | USER-05 회원 탈퇴 · OUTFIT-04 코디 수정은 **보류** (명세 제외, 재논의) | #18 변경. 코디는 삭제 후 재생성 | USER · OUTFIT |
+| 64 | 10-26 | ~~SLIM · REGULAR · OVER 는 체형이 아니라 **선호 핏** `FitPreference`. 체형은 받지 않음 (키 · 몸무게로 충분)~~ | master 구 #48. 취지 유지, 값·이름 **변경됨 → #51** (`Fit` SLIM·STANDARD·OVER, 의류 fit 공용) | USER-02 · erd |
+| 65 | 10-26 | Jira 유형은 `작업` 만. 라벨은 플랫폼 + `loom` + `loom-<domain>` | master 구 #49 — 번호 충돌로 이동 | create-jira 스킬 |
 
 ## 추후 (범위 밖, 나중에 다시 논의)
 
@@ -116,4 +137,7 @@
 
 | 항목 | 막히는 것 |
 |---|---|
-| Lucy VTON 연동 방식 (BE 경유 vs FE 직결, 시그널링 서버, 의상 이미지 전달 형식) — 문서 확보 후 | TRYON 전체. 그 전까지 초안: FastAPI 경유 · 시그널링 FastAPI |
+| `cody.closet_outfit_id` NULL 허용 여부 (ERDCloud NOT NULL vs 명세 "세트 유래 아니면 NULL") | OUTFIT-01 구현 · Migration |
+| `clothesGender` (MALE·FEMALE·UNISEX) — 명세 Enum 에 있으나 `clothes` 컬럼 없음 | 크롤링 스키마 · 추천 필터 |
+| 비동기 진단 인프라 — 임시 사진 저장 위치 · 큐 · 유실 복구 · 타임아웃 | COLOR-01/02 구현 |
+| ID 생성 전략(BIGINT 여부) · FK ON DELETE · updated_at 자동 갱신 정책 | Migration |

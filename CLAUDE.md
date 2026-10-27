@@ -34,7 +34,7 @@ node scripts/notify.cjs jira --key "S15P31A104-15" --title "..." --assignee "...
 ## 작업 시작 전
 
 1. `docs/INDEX.md` — 문서 지도와 문서 규칙. `docs/DECISIONS.md` — 확정 결정, 스펙과 다르면 여기가 맞음
-2. `docs/API.md` — 공통 계약과 활성 API 32개. API 작업이면 여기부터
+2. `docs/API.md` — 공통 계약과 활성 API 27개. API 작업이면 여기부터
 3. 내 화면 스펙 `docs/spec/NN-*.md` 와 도메인 문서 `docs/api/<domain>.md` 하나씩
 4. `docs/` 전체를 읽지 않습니다
 

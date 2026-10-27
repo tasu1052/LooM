@@ -1,8 +1,8 @@
 # Loom API 명세서
 
 > 관리 방식: GitLab Merge Request
-> 문서 위치: `docs/API.md` (정본)
-> Base URL: `/api/v1`
+> 문서 위치: `docs/API.md` (정본) · 원출처: 팀 Notion "API 명세서" (10-27 동기화)
+> Base URL: `/api`
 
 이 문서는 Loom API 계약의 **Git 정본**입니다. API 계약을 변경할 때는 구현 코드, 테스트, Swagger와 이 문서를 **같은 MR에서** 함께 수정합니다.
 
@@ -12,80 +12,75 @@
 |---|---|---|
 | `api/auth.md` | AUTH 인증 (7) | TBD |
 | `api/user.md` | USER 내 정보·온보딩 (4) | TBD |
-| `api/rec.md` | REC 추천 (4) | TBD |
+| `api/rec.md` | RECOM 추천 (4) | TBD |
 | `api/closet.md` | CLOSET 옷장 (5) | TBD |
-| `api/outfit.md` | OUTFIT 코디 조합 (5) | TBD |
-| `api/color.md` | COLOR 퍼스널 컬러 (3) | TBD |
-| `api/tryon.md` | TRYON 가상 착장 (4) | TBD |
+| `api/outfit.md` | OUTFIT 코디 (4) | TBD |
+| `api/color.md` | COLOR 퍼스널 컬러 (2) | TBD |
+| `api/tryon.md` | TRYON 가상 착장 (1) | TBD |
 
 ---
 
 # 1. 공통 계약
 
-## 1.1 Base URL `/api/v1`
+## 1.1 Base URL `/api`
 
-## 1.2 공통 응답 구조
+## 1.2 공통 응답 구조 (#52)
+
+성공은 `data` 래핑, 본문 없는 성공은 `204 No Content`.
+
+```json
+{ "data": { } }
+```
+
+오류는 `error` 객체 + `requestId`. `fields` 는 입력값 오류일 때만.
 
 ```json
 {
-  "success": true,
-  "code": "DOMAIN_ACTION_SUCCESS",
-  "message": "처리 결과 메시지",
-  "data": {},
-  "timestamp": "2026-10-26T15:30:00+09:00"
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "입력값을 확인해주세요.",
+    "fields": [{ "field": "email", "reason": "이메일 형식 오류" }]
+  },
+  "requestId": "…"
 }
 ```
 
-`code` 는 `<DOMAIN>_<ACTION>_SUCCESS` 또는 ErrorCode · `data` 없으면 `null` · `timestamp` 는 `Asia/Seoul` ISO-8601 · **오류 응답도 동일한 구조**
+- 필드 표기: JSON 은 camelCase, DB 컬럼은 snake_case 매핑
+- 시간은 **UTC ISO 8601** 문자열 · ID 는 양의 정수 · 가격은 **KRW 문자열** (소수 정밀도 보존, #61)
+- Content-Type `application/json`. 얼굴 사진 업로드(COLOR-01)만 `multipart/form-data`
 
-## 1.3 인증 정책
+## 1.3 인증 정책 (#53)
 
 ```http
 Authorization: Bearer {accessToken}
 ```
 
-- 헤더 토큰 방식. access **30분** · refresh **14일**, 둘 다 응답 **body** ([DECISIONS #3](DECISIONS.md)). AUTH-06 으로 재발급, AUTH-07 로 refresh 무효화.
-- 공개 API(아래 표)를 제외한 모든 API는 인증 필수.
-- 실제 토큰·API Key를 문서 예시에 적지 않는다. `{accessToken}` 같은 변수명만.
+- 서버가 토큰에서 userId 를 결정한다. 요청에서 userId 를 받지 않는다.
+- access **30분**. 기본안은 **만료 후 재로그인** — refresh 저장소가 없어 AUTH-06/07 은 선행 조건(토큰 회전·폐기 저장소, 쿠키/CSRF 정책) 해결 후 도입.
+- 공개 API 는 AUTH-01 ~ AUTH-06. 그 외 전부 인증 필수.
+- 타인 소유 리소스는 존재를 노출하지 않도록 **404** 처리.
+- 실제 토큰·API Key 를 문서 예시에 적지 않는다. Decart 영구 키(`dct_*`)는 서버 환경변수로만.
 
-### 공개 API
+## 1.4 비동기 작업
 
-| API | Method | URI |
-|---|---|---|
-| AUTH-01 인증 이메일 요청 | `POST` | TBD |
-| AUTH-02 인증 코드 확인 | `POST` | TBD |
-| AUTH-03 회원가입 | `POST` | TBD |
-| AUTH-04 로그인 | `POST` | TBD |
-| AUTH-05 비밀번호 재설정 | `POST` | TBD |
-| AUTH-06 토큰 재발급 | `POST` | TBD |
+COLOR(퍼스널 컬러 진단)만 **접수 → 폴링** 모델. 접수는 `202 Accepted` + `diagnosisId`, COLOR-02 로 상태 조회 (`DiagnosisStatus`). TRYON 은 FE ↔ Decart WebRTC 직통이라 비동기 모델 아님 (#59).
 
-## 1.4 날짜 · 파일
+## 1.5 목록 조회 공통
 
-- 날짜 `2026-10-26`, 시각 `2026-10-26T15:30:00+09:00`
-- 이미지 업로드(COLOR-01 얼굴 사진)는 `multipart/form-data`. 허용 포맷·최대 용량 **TBD**.
-- 응답의 이미지는 URL 문자열. 저장소 **GCS** (#10). 의류 이미지는 크롤링 원본 URL 또는 GCS 사본 **TBD**.
-
-## 1.5 비동기 작업
-
-COLOR(퍼스널 컬러 진단)는 AI 호출이 길어 **접수 → 상태 조회** 모델을 쓴다. TRYON 은 WebRTC 실시간 영상이라 이 모델이 아니다 (#34) — 세션 생성 후 시그널링, 상세는 `api/tryon.md`.
+- `page` 기본 0 · `size` 기본 20, 최대 100 · 정렬 기본 createdAt DESC, id DESC · 범위 밖은 빈 배열
 
 ```json
-{ "jobId": "…", "status": "PENDING | RUNNING | DONE | FAILED", "result": null }
+{ "items": [], "page": 0, "size": 20, "totalElements": 0, "totalPages": 0 }
 ```
 
-- 접수 API는 `202 Accepted` + `jobId`
-- 상태 조회 API는 `DONE` 일 때만 `result` 채움
-- 폴링 간격 **TBD** (초안 2초)
+## 1.6 수정·삭제 공통
 
-## 1.6 페이지네이션 (`page=0&size=20`)
-
-```json
-{ "content": [], "page": 0, "size": 20, "totalElements": 0, "totalPages": 0 }
-```
+- PATCH: 누락 필드 유지 · 명시적 `null` 은 nullable 필드만 허용 · 배열은 전체 교체(중복 400)
+- soft delete(`users` · `clothes`, #60)된 데이터는 신규 처리에서 제외 · 과거 추천 조회 시 삭제 상품은 `available: false`
 
 ## 1.7 변경 관리
 
-Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/api/<도메인>.md` · 구현 · 테스트 · Swagger 를 **같은 MR** 에서 수정. DB 변경은 새 Migration.
+Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/api/<도메인>.md` · Notion · 구현 · 테스트 · Swagger 를 **같은 MR** 에서 수정. DB 변경은 새 Migration.
 
 ---
 
@@ -93,55 +88,59 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 
 | Domain | 범위 |
 |---|---|
-| `AUTH` | 이메일 인증 · 회원가입 · 로그인 · 토큰 · 비밀번호 재설정 |
-| `USER` | 내 정보 · 온보딩 · 프로필 · 비밀번호 변경 · 탈퇴 |
-| `REC` | 단계별 단품 추천 생성 · 결과 조회 · 피드백 (#26) |
+| `AUTH` | 이메일 인증 · 회원가입 · 로그인 · 비밀번호 재설정 · (조건부) 토큰 재발급 · 로그아웃 |
+| `USER` | 내 정보 조회 · 온보딩 저장 · 부분 수정 · 비밀번호 변경 |
+| `RECOM` | 추천 생성 · 결과 조회 · 좋아요/싫어요 (구 REC, #54 #55) |
 | `CLOSET` | 옷장 조회 · 단품/세트 추가·삭제 |
-| `OUTFIT` | 내 코디 조합 CRUD |
-| `COLOR` | 퍼스널 컬러 진단 접수 · 상태/결과 · 프로필 저장 |
-| `TRYON` | 가상 착장 세션 (데카르트 Lucy VTON, 웹캠 WebRTC) |
+| `OUTFIT` | 코디(착장 프리셋) 생성 · 목록 · 상세 · 삭제 |
+| `COLOR` | 퍼스널 컬러 진단 접수 · 상태/결과 조회 |
+| `TRYON` | Decart 실시간 착장용 단기 토큰 발급 (#59) |
 
 ---
 
-# 3. 활성 API 목록 (33개)
+# 3. 활성 API 목록 (27개)
 
-상태: `시작 전` · `진행 중` · `완료` · `보류`. Method 는 초안. URI·Method 는 상세 명세 작성 시 채우고 여기와 `docs/api/` 를 동시에 맞춘다.
+상태: `시작 전` · `진행 중` · `완료` · `보류`.
 
-| ID | API | Method | URI | 상태 |
-|---|---|---|---|---|
-| AUTH-01 | 인증 이메일 요청 | `POST` | TBD | 시작 전 |
-| AUTH-02 | 인증 코드 확인 | `POST` | TBD | 시작 전 |
-| AUTH-03 | 유저 생성(회원가입) | `POST` | TBD | 시작 전 |
-| AUTH-04 | 로그인 | `POST` | TBD | 시작 전 |
-| AUTH-05 | 비밀번호 재설정 | `POST` | TBD | 시작 전 |
-| AUTH-06 | 토큰 재발급 | `POST` | TBD | 시작 전 |
-| AUTH-07 | 로그아웃 | `POST` | TBD | 시작 전 |
-| USER-01 | 내 정보 조회 | `GET` | TBD | 시작 전 |
-| USER-02 | 온보딩 저장 | `POST` | TBD | 시작 전 |
-| USER-03 | 프로필 변경 | `PATCH` | TBD | 시작 전 |
-| USER-04 | 비밀번호 변경 | `PATCH` | TBD | 시작 전 |
-| USER-05 | 회원 탈퇴 (soft) | `DELETE` | TBD | 시작 전 |
-| REC-01 | 단계별 추천 생성 (카테고리 + 이미 고른 단품 + 상황 태그) → 후보 8개 | `POST` | TBD | 시작 전 |
-| REC-02 | 추천 결과 조회 | `GET` | TBD | 시작 전 |
-| REC-03 | 피드백 등록/변경 | `PUT` | TBD | 시작 전 |
-| REC-04 | 피드백 취소 | `DELETE` | TBD | 시작 전 |
-| CLOSET-01 | 옷장 조회 | `GET` | TBD | 시작 전 |
-| CLOSET-02 | 단품 추가 | `POST` | TBD | 시작 전 |
-| CLOSET-03 | 세트 추가 (단계별 추천 결과 묶음, 구성 단품도 함께) | `POST` | TBD | 시작 전 |
-| CLOSET-04 | 옷장 단품 삭제 | `DELETE` | TBD | 시작 전 |
-| CLOSET-05 | 옷장 세트 삭제 | `DELETE` | TBD | 시작 전 |
-| OUTFIT-01 | 내 코디 조합 생성 | `POST` | TBD | 시작 전 |
-| OUTFIT-02 | 내 코디 목록 | `GET` | TBD | 시작 전 |
-| OUTFIT-03 | 내 코디 상세 | `GET` | TBD | 시작 전 |
-| OUTFIT-04 | 코디 수정 | `PUT` | TBD | 시작 전 |
-| OUTFIT-05 | 코디 삭제 | `DELETE` | TBD | 시작 전 |
-| COLOR-01 | 진단 접수(사진 업로드) | `POST` | TBD | 시작 전 |
-| COLOR-02 | 진단 상태/결과 조회 | `GET` | TBD | 시작 전 |
-| COLOR-03 | 퍼컬 프로필 저장 | `PUT` | TBD | 시작 전 |
-| TRYON-01 | 착장 세션 생성 (코디 ID, WebRTC 시그널링 정보 반환) | `POST` | TBD | 시작 전 |
-| TRYON-02 | 세션 상태 조회 | `GET` | TBD | 시작 전 |
-| TRYON-03 | 착장 대상 교체 | `PATCH` | TBD | 시작 전 |
-| TRYON-04 | 세션 종료 | `DELETE` | TBD | 시작 전 |
+| ID | API | Method | URI | 인증 | 상태 |
+|---|---|---|---|---|---|
+| AUTH-01 | 인증 이메일 요청 | `POST` | `/auth/email-verifications` | X | 시작 전 |
+| AUTH-02 | 인증 코드 확인 → verificationToken 발급 | `POST` | `/auth/email-verifications/confirm` | X | 시작 전 |
+| AUTH-03 | 유저 생성(회원가입) | `POST` | `/auth/signup` | X | 시작 전 |
+| AUTH-04 | 로그인 | `POST` | `/auth/login` | X | 시작 전 |
+| AUTH-05 | 비밀번호 재설정 (verificationToken) | `POST` | `/auth/password-reset` | X | 시작 전 |
+| AUTH-06 | 토큰 재발급 ⚠️ 선행: refresh 저장소 (#53) | `POST` | `/auth/refresh` | X | 보류 |
+| AUTH-07 | 로그아웃 ⚠️ 선행: 세션 폐기 정책 (#53) | `POST` | `/auth/logout` | O | 보류 |
+| USER-01 | 내 정보 조회 | `GET` | `/users` | O | 시작 전 |
+| USER-02 | 온보딩 저장 (전체 교체, 최초 완료 시 completed_at) | `PUT` | `/users/onboarding` | O | 시작 전 |
+| USER-03 | 개인정보 부분 수정 | `PATCH` | `/users` | O | 시작 전 |
+| USER-04 | 비밀번호 변경 | `PUT` | `/users/password` | O | 시작 전 |
+| RECOM-01 | 추천 생성 (단벌·단계별 공용, 동기) | `POST` | `/recommendations` | O | 시작 전 |
+| RECOM-02 | 추천 결과 조회 | `GET` | `/recommendations/{recommendationId}` | O | 시작 전 |
+| RECOM-03 | 좋아요 등록 (1회, 변경 불가) | `POST` | `/clothes/{clothesId}/like` | O | 시작 전 |
+| RECOM-04 | 싫어요 등록 (1회, 변경 불가) | `POST` | `/clothes/{clothesId}/dislike` | O | 시작 전 |
+| CLOSET-01 | 옷장 조회 (type=ALL\|SINGLE\|SET, category 필터) | `GET` | `/closet` | O | 시작 전 |
+| CLOSET-02 | 단품 추가 (중복 409) | `POST` | `/closet/clothes` | O | 시작 전 |
+| CLOSET-03 | 추천 세트 추가 (구성 단품 자동 저장) | `POST` | `/closet/outfits` | O | 시작 전 |
+| CLOSET-04 | 옷장 단품 삭제 (연쇄 없음) | `DELETE` | `/closet/clothes/{closetClothesId}` | O | 시작 전 |
+| CLOSET-05 | 옷장 세트 삭제 (연쇄 없음) | `DELETE` | `/closet/outfits/{closetOutfitId}` | O | 시작 전 |
+| OUTFIT-01 | 코디 생성 (옷장 단벌 조합 또는 세트 유래) | `POST` | `/outfits` | O | 시작 전 |
+| OUTFIT-02 | 코디 목록 | `GET` | `/outfits` | O | 시작 전 |
+| OUTFIT-03 | 코디 상세 | `GET` | `/outfits/{outfitId}` | O | 시작 전 |
+| OUTFIT-05 | 코디 삭제 (hard, 연쇄 없음) | `DELETE` | `/outfits/{outfitId}` | O | 시작 전 |
+| COLOR-01 | 진단 접수 (사진 업로드, 202) | `POST` | `/personal-color/diagnoses` | O | 시작 전 |
+| COLOR-02 | 진단 상태/결과 조회 (폴링) | `GET` | `/personal-color/diagnoses/{diagnosisId}` | O | 시작 전 |
+| TRYON-01 | Decart 단기 토큰 발급 (60초) | `POST` | `/try-on/token` | O | 시작 전 |
+
+### 제거·보류 (구 목록 대비)
+
+| 구 ID | 사유 |
+|---|---|
+| REC-03/04 피드백 PUT·DELETE | RECOM-03/04 POST 1회 등록으로 대체, 변경·취소 불가 (#54) |
+| USER-05 회원 탈퇴 | 명세에서 빠짐 → 보류, 재논의 (#63) |
+| OUTFIT-04 코디 수정 | 명세에서 빠짐 → 보류, 코디는 삭제 후 재생성 (#63) |
+| COLOR-03 퍼컬 프로필 저장 | USER-02/03 의 `personalColor` 로 통합 (#57) |
+| TRYON-02~04 세션 상태·교체·종료 | FE ↔ Decart 직통, BE 세션 관리 없음 (#59) |
 
 ---
 
@@ -151,38 +150,40 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 
 | Enum | 값 | 비고 |
 |---|---|---|
-| `ItemCategory` | `TOP` `BOTTOM` `OUTER` `SHOES` `HAT` | 기본 TOP·BOTTOM, 1차 OUTER, 2차 SHOES·HAT (#27). 단계별 추천 순서도 이 순 |
-| `Style` | `FORMAL_CLASSIC` `CASUAL_DAILY` `STREET_HIPHOP` `AMEKAJI_GORPCORE` | 온보딩 점수 키 (#20·#21) |
-| `Situation` | `DAILY` `WORK` `FORMAL` `DATE` `EXERCISE` `TRAVEL` | 온보딩 점수 키 · 추천 태그 (#28) |
-| `AgeGroup` | `TEENS` `TWENTIES` `THIRTIES` `FORTIES` `FIFTIES` `SIXTIES_PLUS` | 10대 ~ 60대 이상 |
-| `Gender` | `MALE` `FEMALE` | #43 |
-| `FitPreference` | `SLIM` `REGULAR` `OVER` | 선호 핏 (#43 → #48). 체형 아님 |
-| `PersonalColor` | `SPRING_BRIGHT` `SPRING_WARM` `SPRING_LIGHT` `SUMMER_LIGHT` `SUMMER_COOL` `SUMMER_MUTE` `AUTUMN_MUTE` `AUTUMN_WARM` `AUTUMN_DARK` `WINTER_DARK` `WINTER_COOL` `WINTER_BRIGHT` | 12톤 (#37). 한글: 봄 브라이트 · 봄 웜 · 봄 라이트 · 여름 라이트 · 여름 쿨 · 여름 뮤트 · 가을 뮤트 · 가을 웜 · 가을 다크 · 겨울 다크 · 겨울 쿨 · 겨울 브라이트 |
-| `Feedback` | `LIKE` `DISLIKE` | REC-03 |
-| `JobStatus` | `PENDING` `RUNNING` `DONE` `FAILED` | COLOR |
-| `TryonStatus` | `CONNECTING` `STREAMING` `ENDED` `FAILED` | TRYON. 초안 |
+| `Category` | `TOP` `BOTTOM` `OUTER` `SHOES` `HAT` | RECOM-01 요청의 category 는 `ALL` 추가 허용. DB `main_category` 는 TOP·BOTTOM 만 |
+| `Style` | `FORMAL_CLASSIC` `CASUAL_DAILY` `STREET_HIPHOP` `AMEKAJI_GORPCORE` | 다중 선택 (#49) |
+| `Situation` | `DAILY` `WORK` `FORMAL` `DATE` `EXERCISE` `TRAVEL` | 다중 선택 · 추천 조건 |
+| `AgeGroup` | `UNDER_20` `TWENTIES` `THIRTIES_PLUS` | 3구간 (#50) |
+| `Gender` | `MALE` `FEMALE` | |
+| `Fit` | `SLIM` `STANDARD` `OVER` | 사용자 선호 핏(personalFit) · 의류 fit 공용 (#51) |
+| `Season` | `SPRING_AUTUMN` `SUMMER` `WINTER` | 의류 시즌 |
+| `PersonalColor` | `SPRING_LIGHT` `SPRING_WARM` `SPRING_BRIGHT` `SUMMER_LIGHT` `SUMMER_COOL` `SUMMER_SOFT` `AUTUMN_SOFT` `AUTUMN_WARM` `AUTUMN_DEEP` `WINTER_DEEP` `WINTER_COOL` `WINTER_BRIGHT` | 12톤 (#37 #58). 한글명·팔레트는 `personal_color`·`personal_color_palette` 시드 |
+| `Feedback` | `LIKE` `DISLIKE` | RECOM-03/04 |
+| `DiagnosisStatus` | `PENDING` `PROCESSING` `COMPLETED` `FAILED` | COLOR (#56) |
+| `VerificationPurpose` | `SIGNUP` `PASSWORD_RESET` | AUTH-01/02 |
+| `Role` | `ADMIN` `USER` | users.role |
+| `ClothesGender` | `MALE` `FEMALE` `UNISEX` | 명세에 있으나 `clothes` 컬럼 미정 — [erd.md 열린 질문](design/erd.md) |
 
 ---
 
 # 5. ErrorCode
 
-| HTTP | Code | Domain | 의미 |
-|---|---|---|---|
-| `400` | `COMMON_INVALID_REQUEST` | Common | 입력값 오류 (`data.field`, `data.reason`) |
-| `401` | `AUTH_ACCESS_TOKEN_INVALID` | AUTH | 토큰 없음·만료·위조 |
-| `401` | `AUTH_REFRESH_TOKEN_INVALID` | AUTH | 재발급 불가, 재로그인 |
-| `401` | `AUTH_CREDENTIALS_INVALID` | AUTH | 이메일/비밀번호 불일치 (사유 구분 없음) |
-| `400` | `AUTH_VERIFICATION_CODE_INVALID` | AUTH | 인증 코드 불일치·만료 |
-| `409` | `AUTH_EMAIL_DUPLICATED` | AUTH | 이미 가입된 이메일 |
-| `403` | `COMMON_ACCESS_DENIED` | Common | 남의 리소스 |
-| `404` | `COMMON_NOT_FOUND` | Common | 리소스 없음 (`data.resource`) |
-| `409` | `COMMON_STATE_CONFLICT` | Common | 현재 상태와 요청 충돌 |
-| `503` | `AI_SERVICE_UNAVAILABLE` | COLOR · REC | AI 서버 실패 |
-| `503` | `TRYON_PROVIDER_UNAVAILABLE` | TRYON | Lucy VTON 연결 실패 |
-| `409` | `TRYON_SESSION_ACTIVE` | TRYON | 이미 진행 중인 세션 있음 (#35) |
-| `409` | `USER_ONBOARDING_REQUIRED` | USER | 온보딩 미완료 (#22) |
+공통 오류. 도메인 전용 코드(409 등)는 각 상세 명세에 적고 여기에도 추가한다.
 
-실제 ErrorCode enum 과 항상 일치. 도메인 전용 코드는 여기에 추가.
+| HTTP | Code | 의미 |
+|---|---|---|
+| `400` | `VALIDATION_ERROR` | 입력값 오류 (`error.fields` 에 필드·사유) |
+| `401` | `UNAUTHORIZED` | 토큰 없음·만료·위조, 로그인 실패 |
+| `403` | `ONBOARDING_REQUIRED` | 온보딩 미완료 — 추천 등 핵심 기능 차단 (#22) |
+| `404` | `RESOURCE_NOT_FOUND` | 리소스 없음 · **타인 소유 리소스 포함** (존재 비노출) |
+| `409` | `ALREADY_SAVED` | 옷장 중복 저장 (CLOSET-02/03) |
+| `409` | `FEEDBACK_ALREADY_EXISTS` | 피드백 중복 등록 (RECOM-03/04) |
+| `429` | `RATE_LIMITED` | 재전송 제한 등 (AUTH-01 60초) |
+| `500` | `INTERNAL_ERROR` | 서버 오류 |
+| `503` | `AI_SERVICE_UNAVAILABLE` | AI 서버 실패 (COLOR · RECOM) |
+| `503` | `TRYON_PROVIDER_UNAVAILABLE` | Decart 토큰 발급 실패 |
+
+실제 ErrorCode enum 과 항상 일치. 409 도메인 코드 명칭은 상세 명세 작성 시 확정.
 
 ---
 
@@ -192,7 +193,7 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 - [ ] 인증 필요 여부 확인
 - [ ] Request / Response 필드와 DTO 일치
 - [ ] Enum · ErrorCode 가 이 문서와 일치
-- [ ] 외부 API(메일 · AI · 데카르트) 실패 정책 작성
+- [ ] 외부 API(메일 · AI · Decart) 실패 정책 작성
 - [ ] 프론트 처리 작성
 - [ ] Swagger 확인
-- [ ] 3장 목록 최신화
+- [ ] 3장 목록 · Notion 최신화
