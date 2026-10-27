@@ -19,7 +19,7 @@ API 하나당 아래 블록 하나. **절을 생략하지 않는다.** 해당 �
 ## AUTH-01 인증 이메일 요청
 
 Method: `POST`
-URI: `/api/v1/auth/email/verification`
+URI: `/api/auth/email-verifications`
 Progress: `시작 전`
 인증: `없음`
 사용 화면: `회원가입`
@@ -62,15 +62,13 @@ Content-Type: application/json
 
 ### Response
 
-#### 200 OK
+#### 202 Accepted
+
+성공은 `{ "data": … }` 래핑, 본문 없는 성공은 `204` ([API.md 1.2](../API.md)).
 
 ```json
 {
-  "success": true,
-  "code": "AUTH_EMAIL_VERIFICATION_SENT",
-  "message": "인증 메일을 보냈습니다.",
-  "data": { "expiresIn": 300 },
-  "timestamp": "2026-10-26T15:30:00+09:00"
+  "data": { "expiresIn": 300 }
 }
 ```
 
@@ -80,10 +78,12 @@ Content-Type: application/json
 
 ### Exception
 
+오류 형식은 `{ "error": { "code", "message", "fields" }, "requestId" }` ([API.md 1.2](../API.md)). 코드는 [API.md 5장](../API.md) 값만.
+
 | HTTP | Code | 조건 |
 |---|---|---|
-| `400` | `COMMON_INVALID_REQUEST` | 이메일 형식 오류 |
-| `409` | `AUTH_EMAIL_DUPLICATED` | 이미 가입된 이메일 |
+| `400` | `VALIDATION_ERROR` | 이메일 형식 오류 |
+| `429` | `RATE_LIMITED` | 재전송 60초 제한 |
 
 ### 프론트 처리
 

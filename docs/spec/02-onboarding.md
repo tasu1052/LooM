@@ -1,52 +1,55 @@
 # 02. 온보딩
 
-API: USER-02 온보딩 저장, COLOR-01 ~ 03 · 상세 명세 `api/user.md` · 에픽 S15P31A104-3 · 결정 [#19~#23](../DECISIONS.md)
+API: USER-02 온보딩 저장, COLOR-01 ~ 02 · 상세 명세 `api/user.md` · 에픽 S15P31A104-3 · 결정 [#19 #22 #23 #49~#51 #57](../DECISIONS.md)
 
 ## 목적
 
-추천의 입력이 되는 사용자 정보를 첫 로그인 직후 **전부** 받는다. 스킵 없음 (#22). 이후 변경은 [07-mypage](07-mypage.md).
+추천의 입력이 되는 사용자 정보를 첫 로그인 직후 받는다. 스킵 없음 (#22). 이후 변경은 [07-mypage](07-mypage.md).
 
 ## 흐름
 
 ```
 첫 로그인 (onboardingCompleted=false)
-→ ① 기본 정보: 연령대 · 성별 · 키 · 몸무게 · 선호 핏
-→ ② 스타일 사진 고르기 → Style · Situation 점수
-→ ③ 퍼스널 컬러 진단 (웹캠/사진 → COLOR-01/02 → 결과 확인 → COLOR-03)
-→ [완료] USER-02 저장 → 추천 홈
+→ ① 기본 정보: 성별 · 연령대 · 키 · 몸무게(선택) · 선호 핏
+→ ② 취향 선택: 선호 스타일(다중) · 자주 입는 상황(다중)
+→ ③ 퍼스널 컬러: 진단 (COLOR-01/02) 또는 직접 선택 (#57)
+→ [완료] USER-02 저장 (①②③ 한 번에) → 추천 홈
 ```
 
-- 저장 시점: ①② 는 마지막에 USER-02 로 한 번에. ③ 은 진단 자체가 비동기라 COLOR API 로 즉시 저장
-- 중간 이탈 시 ①② 입력은 FE 로컬 보관, 서버 저장 없음. 다음 로그인에 처음부터
-- 미완료 사용자가 추천 등 보호 화면 진입 시 `409 USER_ONBOARDING_REQUIRED` → FE 가 온보딩으로 보냄
+- 저장은 마지막에 **USER-02 한 번** (PUT 전체 교체). 진단 결과도 `personalColor` 로 함께 담는다
+- 최초 완료 시에만 `onboarding_completed_at` 설정. 재호출은 전체 교체 (완료 시각 유지)
+- 중간 이탈 시 입력은 FE 로컬 보관, 서버 저장 없음. 다음 로그인에 처음부터
+- 미완료 사용자가 추천 등 보호 API 호출 시 `403 ONBOARDING_REQUIRED` (#62) → FE 가 온보딩으로 보냄
 
-## ① 기본 정보 (#19)
+## ① 기본 정보 (#19 #50 #51)
 
 | 항목 | 타입 | 값 | 비고 |
 |---|---|---|---|
-| 연령대 | `AgeGroup` | TEENS ~ SIXTIES_PLUS | |
-| 성별 | `Gender` | MALE · FEMALE (#43) | |
-| 키 | Integer (cm) | 범위 검증 **TBD** (초안 100~250) | |
-| 몸무게 | Integer (kg) | 범위 검증 **TBD** (초안 30~200) | |
-| 선호 핏 | `FitPreference` | SLIM · REGULAR · OVER (#48) | 추천 입력 (기존 -21 핏 25%) |
+| 성별 | `Gender` | MALE · FEMALE | |
+| 연령대 | `AgeGroup` | UNDER_20 · TWENTIES · THIRTIES_PLUS | 3구간 (#50) |
+| 키 | Decimal (cm) | **선택** 입력. 범위 검증 TBD (초안 100~250) | `user_information.height_cm` DECIMAL(5,2) |
+| 몸무게 | Decimal (kg) | **선택** 입력. 범위 검증 TBD (초안 30~200) | `weight_kg` DECIMAL(5,2) |
+| 선호 핏 | `Fit` | SLIM · STANDARD · OVER | 의류 fit 과 공용 enum (#51) |
 
-## ② 스타일 사진 고르기 (#21)
+## ② 취향 선택 (#49)
 
-체크박스가 아니다. **N 장 사진 중 M 장**을 고르게 해 **스타일별 · 상황별 점수**를 만든다. N · M · 산식 · 사진 출처는 **구현 때 결정** (추후 목록).
+사진 고르기 · 점수 모델은 **폐기** (#49). 체크박스 **다중 선택**이다.
 
-| 정해진 것 | 안 정해진 것 (**TBD**) |
-|---|---|
-| 점수 키: `Style` 4개, `Situation` 6개 · N 장 중 M 장 선택 | N · M 값 · 단일 화면 vs 라운드 |
-| 결과는 사용자 프로필에 숫자로 저장 | 점수 산식 (선택 횟수 합? 정규화?) — AI 측 정의 |
-| 추천 입력으로 쓰임 ([03](03-recommend.md)) | 사진 출처 (크롤링 의류 사진? 별도 큐레이션?) · 각 사진의 Style/Situation 태그 누가 붙이나 |
+| 항목 | 값 | 저장 |
+|---|---|---|
+| 선호 스타일 | `Style` 4개 중 1개 이상 | `user_styles` 행 |
+| 자주 입는 상황 | `Situation` 6개 중 1개 이상 | `user_situations` 행 |
 
-USER-02 요청에는 **원시 선택 기록**(어떤 사진을 골랐는지)을 보내고 점수 계산은 서버(또는 AI)가 하는 것을 초안으로 둔다. FE 가 점수를 계산해 보내면 산식이 두 곳에 생긴다.
+추천은 이 선택과 의류 태깅(`clothes_styles` 등)을 매칭 — 산식은 AI 측 ([03](03-recommend.md)).
 
-## ③ 퍼스널 컬러 (#23)
+## ③ 퍼스널 컬러 (#23 #57)
 
-온보딩의 한 단계. 상세는 [06-personal-color](06-personal-color.md). 건너뛰기 없음 (#40) — 진단 실패 시 재시도만.
+온보딩의 한 단계. 상세는 [06-personal-color](06-personal-color.md).
+
+- **진단** (COLOR-01 접수 → COLOR-02 폴링) 또는 **직접 선택** (#57) — 12톤 중 택1
+- 결과는 USER-02 요청의 `personalColor` 로 저장. COLOR API 는 저장하지 않는다
 
 ## 저장 (USER-02)
 
-- 요청: ① 항목 + ② 선택 기록. 응답: 계산된 Style/Situation 점수 + `onboardingCompleted=true`
-- 이미 완료된 사용자가 다시 호출하면 `409 COMMON_STATE_CONFLICT` (변경은 USER-03)
+- `PUT /users/onboarding` — 성별 · 연령대 · 키 · 몸무게(선택) · 선호 핏 · styles[] · situations[] · personalColor
+- 응답: 저장된 프로필 + `onboardingCompleted=true`

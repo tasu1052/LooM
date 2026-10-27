@@ -16,7 +16,7 @@ SP: 1=1h · 2=반나절 · 3=하루 · 5=이틀. 라벨: 플랫폼(`be`/`fe`/`in
 | 온보딩 사진 고르기 산식 | 없음 | 신규 (김인송) |
 | API 명세서 | -15 진행 중 | 도메인별 `/write-api-spec` 은 -15 하위로 묶지 않고 각 구현 티켓 요구사항에 포함 |
 
-확정: SLIM/REGULAR/OVER 는 **선호 핏** `FitPreference` (#48). 유형 전부 `작업`, 라벨 `<platform>` + `loom` + `loom-<domain>` (#49).
+확정: 선호 핏은 `Fit` SLIM/STANDARD/OVER — 의류 fit 과 공용 (#51, 구 FitPreference). 유형 전부 `작업`, 라벨 `<platform>` + `loom` + `loom-<domain>` (#65).
 
 ---
 
@@ -49,7 +49,7 @@ SP: 1=1h · 2=반나절 · 3=하루 · 5=이틀. 라벨: 플랫폼(`be`/`fe`/`in
 
 | # | 제목 | 담당 | SP | 핵심 요구 | 완료 조건 |
 |---|---|---|---|---|---|
-| [U1 42](https://ssafy.atlassian.net/browse/S15P31A104-42) | [BE] USER-01 내 정보 · USER-02 온보딩 저장 (① 기본정보) | 이영주 | 2 | Gender · FitPreference · AgeGroup · 키 · 몸무게 검증, 완료 후 재호출 409 | 테스트 |
+| [U1 42](https://ssafy.atlassian.net/browse/S15P31A104-42) | [BE] USER-01 내 정보 · USER-02 온보딩 저장 | 이영주 | 2 | Gender · Fit · AgeGroup(3구간) · styles/situations · personalColor, PUT 전체 교체 | 테스트 |
 | [U2 43](https://ssafy.atlassian.net/browse/S15P31A104-43) | [FE] 온보딩 ① 기본 정보 화면 + 미완료 가드 (409 → 온보딩) | 송민우 | 2 | 스킵 없음 (#22) | M1 e2e |
 
 ### AI 서빙 (에픽 -8 🎨 / -4 ✨ / -7 🪞)

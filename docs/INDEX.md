@@ -32,7 +32,7 @@
 
 | 문서 | 내용 |
 |---|---|
-| [API.md](API.md) | **정본.** 공통 계약 · 활성 API 32개 · Enum · ErrorCode |
+| [API.md](API.md) | **정본.** 공통 계약 · 활성 API 27개 · Enum · ErrorCode |
 | [api/README.md](api/README.md) | 상세 명세 템플릿 · 파일 규칙 |
 | `api/<domain>.md` | 도메인별 상세. `/write-api-spec <domain>` 으로 생성 |
 | [JIRA-TEMPLATE.md](JIRA-TEMPLATE.md) | Jira 일감 작성 템플릿 |

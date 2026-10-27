@@ -12,13 +12,13 @@ description: Use when a request starts with `/write-api-spec` or asks to write, 
 ## 인자
 
 ```
-/write-api-spec auth      AUTH   인증 (AUTH-01~07)
+/write-api-spec auth      AUTH   인증 (AUTH-01~07 · 06~07 보류)
 /write-api-spec user      USER   내 정보·온보딩 (USER-01~04)
-/write-api-spec rec       REC    추천 (REC-01~04)
+/write-api-spec rec       RECOM  추천 (RECOM-01~04)
 /write-api-spec closet    CLOSET 옷장 (CLOSET-01~05)
-/write-api-spec outfit    OUTFIT 코디 조합 (OUTFIT-01~05)
-/write-api-spec color     COLOR  퍼스널 컬러 (COLOR-01~03)
-/write-api-spec tryon     TRYON  가상 착장 (TRYON-01~04)
+/write-api-spec outfit    OUTFIT 코디 (OUTFIT-01~03, 05)
+/write-api-spec color     COLOR  퍼스널 컬러 (COLOR-01~02)
+/write-api-spec tryon     TRYON  가상 착장 (TRYON-01)
 ```
 
 인자가 없으면 어느 도메인인지 묻고 멈춘다. **추측해서 아무 도메인이나 쓰지 않는다.**
@@ -43,13 +43,12 @@ description: Use when a request starts with `/write-api-spec` or asks to write, 
 
 | | 규칙 |
 |---|---|
-| **공통 응답 래퍼** | 모든 응답 `{ success, code, message, data, timestamp }`. 성공·실패 동일 |
-| **Base URL** | `/api/v1/...` |
-| **성공 code** | `<DOMAIN>_<ACTION>_SUCCESS` 형식 (`AUTH_LOGIN_SUCCESS`). 임의로 짓지 않는다 |
+| **공통 응답** | 성공 `{ "data": … }` 래핑 · 본문 없으면 204 · 오류 `{ error: {code,message,fields}, requestId }` (API.md 1.2) |
+| **Base URL** | `/api/...` |
 | **Enum** | `docs/API.md` 4장 값만. 새 값이 필요하면 **API.md 에 먼저 추가**하고 사용자에게 알린다 |
 | **ErrorCode** | `docs/API.md` 5장 코드만. 새 코드도 같은 방식 |
-| **비동기 API** | COLOR-01 · TRYON-01 은 `202` + `jobId`, 상태 조회는 `JobStatus` enum. API.md 1.5 를 따른다 |
-| **날짜** | `2026-10-26` · `2026-10-26T15:30:00+09:00` |
+| **비동기 API** | COLOR-01 만 `202` + `diagnosisId`, 상태는 `DiagnosisStatus` enum. API.md 1.4 를 따른다 |
+| **날짜** | UTC ISO 8601 (`2026-10-27T06:30:00Z`) |
 | **파일 분할** | 완성 파일 200줄 초과 시 하위 도메인으로 분리. 줄 수 기준 |
 | **Secret 금지** | `{accessToken}` 같은 변수명만 |
 | **TBD 허용** | 안 정한 값은 추측하지 않고 `TBD` |
