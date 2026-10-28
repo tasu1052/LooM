@@ -118,6 +118,7 @@
 | 64 | 10-26 | ~~SLIM · REGULAR · OVER 는 체형이 아니라 **선호 핏** `FitPreference`. 체형은 받지 않음 (키 · 몸무게로 충분)~~ | master 구 #48. 취지 유지, 값·이름 **변경됨 → #51** (`Fit` SLIM·STANDARD·OVER, 의류 fit 공용) | USER-02 · erd |
 | 65 | 10-26 | Jira 유형은 `작업` 만. 라벨은 플랫폼 + `loom` + `loom-<domain>` | master 구 #49 — 번호 충돌로 이동 | create-jira 스킬 |
 | 66 | 10-28 | FE access token과 만료 시각은 **sessionStorage + 메모리**에 보관. 새로고침 시 USER-01로 온보딩 상태를 확인한 뒤 보호 화면 표시. 저장소 불가 시 메모리로 동작 | #53 단일 토큰 유지. refresh 없음, 만료와 보호 API 401에서 폐기. 비밀번호와 verificationToken은 영속 저장하지 않음 | [frontend-foundation](design/frontend-foundation.md) · S15P31A104-36 |
+| 67 | 10-28 | FE 스타일은 **Tailwind CSS v4** + CSS 변수 토큰, 애니메이션은 **Motion**(`motion/react`), 컴포넌트 미리보기는 개발 전용 `/dev/ui`. 디자인 기준 파일은 Figma `LooM` | CODE-STYLE 스타일 TBD 확정. Tailwind 기본 색 · 모서리 제거, 토큰 밖 값 금지. Storybook 안 씀 | [design-system](design/design-system/README.md) · CODE-STYLE · S15P31A104-37 |
 
 ## 추후 (범위 밖, 나중에 다시 논의)
 

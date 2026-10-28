@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Button } from '../../../shared/ui/Button'
-import { InputField } from '../../../shared/ui/InputField'
+import { Input } from '../../../shared/ui/Input'
 import { Checkbox } from '../../../shared/ui/Checkbox'
 import divider from '../../../assets/figma/divider.svg'
 import { AuthTabs } from './AuthTabs'
@@ -16,8 +16,8 @@ export function LoginEntry() {
       }}
     >
       <AuthTabs active="login" />
-      <InputField label="이메일" name="email" type="email" autoComplete="username" required />
-      <InputField
+      <Input label="이메일" name="email" type="email" autoComplete="username" required />
+      <Input
         label="비밀번호"
         name="password"
         type="password"
