@@ -39,6 +39,8 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	// 테스트는 RDS가 아닌 compose.yaml의 로컬 PostgreSQL(5433) 사용 (src/test/resources/application-test.properties)
+	systemProperty 'spring.profiles.active', 'test'
 }
 
 spotless {

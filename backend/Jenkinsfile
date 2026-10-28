@@ -95,7 +95,7 @@ pipeline {
                     when { environment name: 'REDEPLOY', value: 'false' }
                     steps {
                         dir('backend') {
-                            // local 프로필의 compose.yaml로 테스트용 PostgreSQL이 자동 기동됩니다
+                            // test 프로필: compose.yaml의 테스트용 PostgreSQL(5433)이 자동 기동됩니다
                             sh 'chmod +x gradlew && ./gradlew test --no-daemon'
                         }
                     }
