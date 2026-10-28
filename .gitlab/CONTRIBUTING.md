@@ -59,14 +59,35 @@ be/fix/verification-code-expiry-S15P31A104-30
 - 플랫폼(선택): `fe`, `be`, `ai`
 - type(필수): 위 표의 type과 동일
 - 설명: **영문 소문자 · 숫자 · 하이픈만**. 한글 금지
-- 보호 브랜치: `master`, `dev`, `dev-fe`, `dev-be`, `dev-ai`, `release/*` — 지라 키 불필요
+- 보호 브랜치: `master`, `FE-main`, `BE-main`, `release/*` — 지라 키 불필요
 - `claude/*` 는 Claude Code 앱 작업 브랜치. 검사 제외, MR 전에 규칙 브랜치로 옮긴다
 
 ## 3. Merge Request
 
-- **대상 브랜치**: `master`
+- **대상 브랜치**: 항상 `master`. FE · BE · docs 전부 같은 곳으로 모인다. `FE-main` · `BE-main` 에 MR 을 올리지 않는다
 - **제목**: 커밋 메시지와 동일 형식
 - **템플릿**: 신규 기능 [Feature.md](merge_request_templates/Feature.md) · 버그 [Fix.md](merge_request_templates/Fix.md) · 문서 [Docs.md](merge_request_templates/Docs.md)
 - **머지 방식**: Squash 후 머지, 소스 브랜치 삭제
 - **관련 이슈**: 지라 키 필수
 - **알림**: MR 생성 직후 `node scripts/notify.cjs mr ...` (CLAUDE.md 참조)
+
+## 4. 배포
+
+`FE-main` · `BE-main` 은 **배포 포인터**다. 개발은 전부 `master` 에서 끝내고, 배포할 때 `master` 를 그대로 밀어 넣는다.
+
+```
+개발:  master → <작업 브랜치> → MR → master
+배포:  master → FE-main (frontend/ 바뀐 것만 Amplify)
+       master → BE-main (backend/ · backend_ai/ 바뀐 것만 ECR · EC2)
+```
+
+```bash
+git fetch origin
+git push origin origin/master:FE-main   # 프론트 배포
+git push origin origin/master:BE-main   # 백엔드 · AI 배포
+```
+
+- fast-forward 만. `FE-main` · `BE-main` 에 직접 커밋하거나 MR 을 받지 않는다 (갈라지면 다음 FF 가 거부됨)
+- Jenkins 는 두 브랜치 push 에만 반응한다. 배포된 커밋 이후 자기 폴더가 안 바뀌었으면 건너뛴다 (`backend/Jenkinsfile` · `frontend/Jenkinsfile`)
+- 두 브랜치는 `master` 의 과거 시점일 뿐이라 FE 커밋이 `BE-main` 에 들어가도 무해하다
+- 배포 시점은 담당자가 고른다: 기능 동결 · 리허설 전엔 `master` 를 먼저 확인하고 민다

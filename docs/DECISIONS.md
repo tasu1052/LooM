@@ -101,7 +101,7 @@
 |---|---|---|---|---|
 | 48 | 10-27 | **ERD 확정** — ERDCloud 17개 테이블, [erd.md](design/erd.md) 가 Git 정본 | Notion API 명세와 동기화 | DB 전체 |
 | 49 | 10-27 | **점수 모델 폐기.** 사용자 취향(스타일·상황)은 enum **다중 선택**(`user_styles` `user_situations`), 의류는 enum **태깅**(`clothes_styles` `clothes_situations` `clothes_personal_colors`). 추천 산식은 AI 측 | #21 #25 변경. 사진 고르기·Jev 점수 없음 | USER-02 · RECOM · 온보딩 |
-| 50 | 10-27 | `AgeGroup` 3구간: UNDER_20 · TWENTIES · THIRTIES_PLUS | #20 변경 | USER-02/03 |
+| 50 | 10-27 | ~~`AgeGroup` 3구간: UNDER_20 · TWENTIES · THIRTIES_PLUS~~ | #20 변경. **변경됨 → #67** | USER-02/03 |
 | 51 | 10-27 | 체형 → 선호 핏 `Fit` SLIM · STANDARD · OVER. 의류 `fit` 과 공용 enum | #43 변경 | `user_information.personal_fit` |
 | 52 | 10-27 | 응답: 성공 `{ "data": … }` 래핑 · 본문 없으면 204 · 오류 `{ error: {code,message,fields}, requestId }` · 시간 UTC ISO 8601 · 가격 KRW 문자열 | #5 변경 | API 전체 |
 | 53 | 10-27 | 인증 기본안: access 30분 **단일 토큰**, 만료 후 재로그인. AUTH-06/07 은 refresh 저장소·쿠키/CSRF 정책 선행 후 도입 (보류) | #3 변경 | AUTH · ERD |
@@ -117,6 +117,8 @@
 | 63 | 10-27 | USER-05 회원 탈퇴 · OUTFIT-04 코디 수정은 **보류** (명세 제외, 재논의) | #18 변경. 코디는 삭제 후 재생성 | USER · OUTFIT |
 | 64 | 10-26 | ~~SLIM · REGULAR · OVER 는 체형이 아니라 **선호 핏** `FitPreference`. 체형은 받지 않음 (키 · 몸무게로 충분)~~ | master 구 #48. 취지 유지, 값·이름 **변경됨 → #51** (`Fit` SLIM·STANDARD·OVER, 의류 fit 공용) | USER-02 · erd |
 | 65 | 10-26 | Jira 유형은 `작업` 만. 라벨은 플랫폼 + `loom` + `loom-<domain>` | master 구 #49 — 번호 충돌로 이동 | create-jira 스킬 |
+| 67 | 10-28 | `AgeGroup` **4구간**: UNDER_20(10대) · EARLY_TWENTIES(20대 초반) · LATE_TWENTIES(20대 후반) · THIRTIES_PLUS(30대 이상) | #50 변경. DB 는 V2 마이그레이션으로 CHECK 교체. FE 온보딩(-43) 선택지 갱신 필요 | USER-02/03 · 추천 입력 · `user_information.age_group` |
+| 66 | 10-28 | **통합은 `master` 하나, 배포는 포인터**: 모든 MR 은 `master`. `FE-main` · `BE-main` 은 배포 시 `master` 를 fast-forward 하는 브랜치 (push 하면 Jenkins 가 자기 폴더 바뀐 것만 배포) | 세 갈래 갈라짐 방지. `BE-main` 은 !10 머지 후 생성, `FE-main` 의 -37 은 `master` 로 먼저 합침. `dev-*` 폐기 | [CONTRIBUTING §4](../.gitlab/CONTRIBUTING.md) · Jenkinsfile · mr-creator |
 
 ## 추후 (범위 밖, 나중에 다시 논의)
 

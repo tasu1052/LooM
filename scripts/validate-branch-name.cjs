@@ -5,7 +5,7 @@
 const { execSync } = require('child_process');
 const TYPES = require('./commit-types.cjs');
 
-const PROTECTED_BRANCHES = ['main', 'master', 'develop', 'dev', 'dev-be', 'dev-fe', 'dev-ai'];
+const PROTECTED_BRANCHES = ['main', 'master', 'FE-main', 'BE-main', 'develop', 'dev'];
 const PLATFORMS = ['fe', 'be', 'ai'];
 
 const branch = process.argv[2] || execSync('git symbolic-ref --short HEAD', { encoding: 'utf8' }).trim();

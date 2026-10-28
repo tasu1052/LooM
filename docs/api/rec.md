@@ -4,12 +4,12 @@
 
 | ID | 이름 | Method | URI | 인증 | Progress | Jira |
 |---|---|---|---|---|---|---|
-| RECOM-01 | 추천 생성 (동기) | `POST` | `/api/recommendations` | O | 시작 전 | -53 |
-| RECOM-02 | 추천 결과 조회 | `GET` | `/api/recommendations/{recommendationId}` | O | 시작 전 | -53 |
+| RECOM-01 | 추천 생성 (동기) | `POST` | `/api/recommendations` | O | 진행 중 | -53 |
+| RECOM-02 | 추천 결과 조회 | `GET` | `/api/recommendations/{recommendationId}` | O | 진행 중 | -53 |
 | RECOM-03 | 좋아요 | `POST` | `/api/clothes/{clothesId}/like` | O | 시작 전 | -54 |
 | RECOM-04 | 싫어요 | `POST` | `/api/clothes/{clothesId}/dislike` | O | 시작 전 | -54 |
 
-RECOM-01~04 상세 블록은 -53 · -54 에서 채운다.
+RECOM-01/02 상세는 [rec-recommendation.md](rec-recommendation.md). RECOM-03/04 는 -54 에서.
 
 ## BE ↔ AI (FastAPI `/recommend`, Jira -52)
 
