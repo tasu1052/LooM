@@ -128,3 +128,8 @@ Completed: 생성된 이슈 또는 없음
 Failed: 초안 번호와 실패한 작업
 Recovery: 성공 이슈를 중복 생성하지 않는 다음 안전 조치
 ```
+
+## Issue link direction (Blocks)
+
+`POST /rest/api/3/issueLink` with `{"type":{"name":"Blocks"},"outwardIssue":{"key":A},"inwardIssue":{"key":B}}`
+means **A blocks B** (A must finish first). `inwardIssue` is the blocked one.
