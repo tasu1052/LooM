@@ -1,0 +1,239 @@
+.auth-shell {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: max(900px, 100svh);
+}
+.auth-shell--signup {
+  min-height: max(1160px, 100svh);
+}
+.auth-brand-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 48px 56px;
+  color: var(--text-inverse);
+  background: var(--bg-inverse);
+  overflow: hidden;
+}
+.auth-brand-logo {
+  position: relative;
+  z-index: 1;
+  padding: 8px;
+  align-self: flex-start;
+}
+.auth-rope {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.auth-rope img {
+  display: block;
+  max-width: none;
+}
+.auth-brand-copy {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: flex-start;
+}
+.auth-brand-copy .label-mono {
+  color: var(--thread-on-dark);
+}
+.auth-display {
+  font-family: var(--font-display);
+  font-size: 76px;
+  font-weight: 400;
+  line-height: 0.95;
+  letter-spacing: -2.28px;
+}
+.auth-display em {
+  font-weight: 400;
+}
+.auth-lead {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: -0.18px;
+  color: #a8a8a8;
+}
+.auth-content {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 40px;
+}
+.auth-form {
+  position: relative;
+  width: 420px;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.auth-form--signup {
+  width: 440px;
+  gap: 28px;
+}
+.auth-tabs {
+  display: flex;
+  gap: 28px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.auth-tab {
+  padding-bottom: 12px;
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.3;
+  letter-spacing: -0.4px;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+.auth-tab--active {
+  color: var(--text-primary);
+  font-weight: 700;
+  border-bottom: 2px solid var(--border-strong);
+}
+.auth-options {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.auth-options > a {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+.auth-divider {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.auth-divider img {
+  display: block;
+  flex: 0 0 auto;
+}
+.auth-divider-label {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.auth-divider-line {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+}
+.auth-providers {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.auth-prompt {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+  text-align: center;
+}
+.auth-prompt a {
+  font-weight: 700;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+.auth-email-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+.auth-email-row .input-field {
+  flex: 1;
+}
+.auth-email-row .button {
+  flex: 0 0 auto;
+}
+.auth-caption {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+.auth-notice {
+  position: absolute;
+  top: calc(100% + 16px);
+  inset-inline: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.auth-form-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.auth-form-heading h1 {
+  font-size: 28px;
+  font-weight: 600;
+}
+.auth-form-heading > p:last-child {
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+@media (max-width: 1000px) {
+  .auth-brand-panel {
+    padding-inline: 32px;
+  }
+  .auth-display {
+    font-size: 60px;
+  }
+  .auth-lead {
+    font-size: 15px;
+  }
+  .auth-content {
+    padding-inline: 32px;
+  }
+  .auth-divider {
+    gap: 8px;
+  }
+}
+@media (max-width: 700px) {
+  .auth-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh;
+  }
+  .auth-brand-panel {
+    min-height: 280px;
+    padding: 24px;
+    gap: 48px;
+  }
+  .auth-brand-logo {
+    padding: 0;
+  }
+  .auth-brand-copy {
+    gap: 12px;
+  }
+  .auth-display {
+    font-size: 44px;
+  }
+  .auth-rope {
+    left: auto;
+    right: -190px;
+    width: 720px;
+    opacity: 0.5;
+  }
+  .auth-content {
+    flex: 1;
+    padding: 40px 24px 56px;
+  }
+  .auth-brand-copy .label-mono,
+  .auth-lead {
+    display: none;
+  }
+}

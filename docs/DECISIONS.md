@@ -117,6 +117,7 @@
 | 63 | 10-27 | USER-05 회원 탈퇴 · OUTFIT-04 코디 수정은 **보류** (명세 제외, 재논의) | #18 변경. 코디는 삭제 후 재생성 | USER · OUTFIT |
 | 64 | 10-26 | ~~SLIM · REGULAR · OVER 는 체형이 아니라 **선호 핏** `FitPreference`. 체형은 받지 않음 (키 · 몸무게로 충분)~~ | master 구 #48. 취지 유지, 값·이름 **변경됨 → #51** (`Fit` SLIM·STANDARD·OVER, 의류 fit 공용) | USER-02 · erd |
 | 65 | 10-26 | Jira 유형은 `작업` 만. 라벨은 플랫폼 + `loom` + `loom-<domain>` | master 구 #49 — 번호 충돌로 이동 | create-jira 스킬 |
+| 66 | 10-28 | FE access token과 만료 시각은 **sessionStorage + 메모리**에 보관. 새로고침 시 USER-01로 온보딩 상태를 확인한 뒤 보호 화면 표시. 저장소 불가 시 메모리로 동작 | #53 단일 토큰 유지. refresh 없음, 만료와 보호 API 401에서 폐기. 비밀번호와 verificationToken은 영속 저장하지 않음 | [frontend-foundation](design/frontend-foundation.md) · S15P31A104-36 |
 
 ## 추후 (범위 밖, 나중에 다시 논의)
 

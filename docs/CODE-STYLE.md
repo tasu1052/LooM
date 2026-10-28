@@ -100,7 +100,7 @@ src/
 - **함수형 컴포넌트 + named export.** default export 는 `pages/` 의 lazy 라우트만
 - `type` 으로 통일. `interface` 는 선언 병합이 필요할 때만
 - `any` 금지. 모르면 `unknown` 후 좁힌다
-- API 호출은 `features/<feature>/api.ts` 에만. 컴포넌트에서 `fetch` 직접 호출 금지. `shared/api/client.ts` 가 토큰 헤더 · 래퍼 해제 · 401 재발급을 담당
+- API 호출은 `features/<feature>/api.ts` 에만. 컴포넌트에서 `fetch` 직접 호출 금지. `shared/api/client.ts` 가 토큰 헤더, 래퍼 해제, 보호 API 401의 세션 폐기를 담당. 재발급은 보류이며 재로그인한다 (DECISIONS #53)
 - 서버 상태와 UI 상태를 섞지 않는다. 서버 데이터 캐싱 라이브러리 도입 여부 **TBD** (초안: TanStack Query)
 - 전역 상태는 인증 사용자 하나부터. 그 외는 필요할 때 추가
 - 스타일 방식 **TBD** (CSS Modules / Tailwind). 결정 전까지 기존 `App.css` 패턴 유지, 인라인 스타일 금지

@@ -1,0 +1,95 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1;
+  letter-spacing: -0.15px;
+  text-decoration: none;
+}
+.button--large {
+  height: var(--control-lg);
+  padding: 0 32px;
+}
+.button--medium {
+  height: 44px;
+  padding: 0 24px;
+  font-size: 13px;
+}
+.button--primary {
+  color: var(--text-inverse);
+  background: var(--bg-inverse);
+}
+.button--secondary {
+  color: var(--text-primary);
+  background: var(--bg-page);
+  border-color: var(--border-strong);
+}
+.button--primary:hover:not(:disabled) {
+  background: #333;
+}
+.button--secondary:hover:not(:disabled) {
+  background: var(--bg-sunken);
+}
+.input-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.input-field label {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.input-field input {
+  display: block;
+  width: 100%;
+  height: 48px;
+  padding: 0;
+  color: var(--text-primary);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border-default);
+  outline: none;
+  font-size: 15px;
+}
+.input-field input:not(:placeholder-shown) {
+  border-bottom-color: var(--border-strong);
+}
+.input-field input:focus {
+  border-bottom-color: var(--accent);
+  box-shadow: 0 1px var(--accent);
+}
+.input-field input[aria-invalid='true'] {
+  border-bottom-color: var(--danger);
+}
+.field-error {
+  font-size: 12px;
+  color: var(--danger);
+  line-height: 1.5;
+}
+.checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.checkbox input {
+  appearance: none;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1px solid var(--border-default);
+  background: var(--bg-page);
+}
+.checkbox input:checked {
+  background: var(--bg-inverse) url('../assets/figma/checkbox-check.svg') center no-repeat;
+  border-color: var(--border-strong);
+}

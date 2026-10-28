@@ -1,0 +1,27 @@
+:root {
+  --font-sans: 'Pretendard Variable', Pretendard, sans-serif;
+  --font-display: 'Bodoni Moda Variable', 'Times New Roman', serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+  --bg-page: #fff;
+  --bg-inverse: #111;
+  --bg-sunken: #f5f5f5;
+  --text-primary: #111;
+  --text-secondary: #474747;
+  --text-muted: #767676;
+  --text-inverse: #fff;
+  --border-strong: #111;
+  --border-default: #d4d4d4;
+  --border-subtle: #e6e6e6;
+  --accent: #2f3e63;
+  --thread-on-dark: #5b6f9e;
+  --danger: #b3261e;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-9: 56px;
+  --nav-height: 76px;
+  --control-lg: 52px;
+}
