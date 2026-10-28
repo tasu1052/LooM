@@ -1,3 +1,5 @@
+import { ACCESS_SESSION_STORAGE_KEY, ONBOARDING_DRAFT_STORAGE_KEY } from './storageKeys'
+
 export type LoginSession = {
   accessToken: string
   expiresIn: number
@@ -12,7 +14,7 @@ export type SessionState = {
   error: string | null
 }
 
-const STORAGE_KEY = 'loom.access-session'
+const STORAGE_KEY = ACCESS_SESSION_STORAGE_KEY
 const anonymous: SessionState = {
   status: 'anonymous',
   accessToken: null,
@@ -74,6 +76,14 @@ function persist(next: SessionState) {
   }
 }
 
+function clearOnboardingDraft() {
+  try {
+    sessionStorage.removeItem(ONBOARDING_DRAFT_STORAGE_KEY)
+  } catch {
+    // 저장소가 차단되면 메모리 초안만 새로 시작하도록 한다.
+  }
+}
+
 export const session = {
   getSnapshot: () => state,
   subscribe(listener: () => void) {
@@ -93,10 +103,12 @@ export const session = {
       onboardingCompleted: value.onboardingCompleted,
       error: null,
     }
+    clearOnboardingDraft()
     persist(next)
     publish(next)
   },
   signOut() {
+    clearOnboardingDraft()
     persist(anonymous)
     publish(anonymous)
   },

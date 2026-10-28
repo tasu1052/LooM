@@ -105,10 +105,12 @@ describe('Select · MeasureInput', () => {
     expect(select.value).toBe('S')
   })
 
-  it('MeasureInput 은 숫자 키패드를 띄우고 단위를 보여 준다', () => {
+  it('MeasureInput 은 소수 입력 키패드와 단위를 보여 준다', () => {
     render(<MeasureInput label="키" unit="cm" placeholder="168" />)
     const input = screen.getByLabelText('키')
-    expect(input.getAttribute('inputmode')).toBe('numeric')
+    expect(input.getAttribute('type')).toBe('number')
+    expect(input.getAttribute('inputmode')).toBe('decimal')
+    expect(input.getAttribute('step')).toBe('any')
     expect(input.getAttribute('placeholder')).toBe('168')
     expect(screen.getByText('cm')).toBeTruthy()
   })
