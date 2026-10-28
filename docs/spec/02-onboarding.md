@@ -29,7 +29,7 @@ API: USER-02 온보딩 저장, COLOR-01 ~ 02 · 상세 명세 `api/user.md` · �
 | 연령대 | `AgeGroup` | UNDER_20 · TWENTIES · THIRTIES_PLUS | 3구간 (#50) |
 | 키 | Decimal (cm) | **선택** 입력. 범위 검증 TBD (초안 100~250) | `user_information.height_cm` DECIMAL(5,2) |
 | 몸무게 | Decimal (kg) | **선택** 입력. 범위 검증 TBD (초안 30~200) | `weight_kg` DECIMAL(5,2) |
-| 선호 핏 | `Fit` | SLIM · STANDARD · OVER | 의류 fit 과 공용 enum (#51) |
+| 선호 핏 | `Fit` | SLIM · STANDARD · OVER | 의류 fit 과 공용 enum (#51). 화면 표기 슬림핏 · 정핏 · 오버핏 |
 
 ## ② 취향 선택 (#49)
 
