@@ -1,0 +1,43 @@
+import { lazy, Suspense } from 'react'
+import { Route, Routes } from 'react-router'
+import { AppLayout } from './layouts/AppLayout'
+import { AuthLayout } from './layouts/AuthLayout'
+import { PublicOnly } from './guards/PublicOnly'
+import { RequireAuth } from './guards/RequireAuth'
+import { RequireOnboarding } from './guards/RequireOnboarding'
+const LoginPage = lazy(() => import('../pages/LoginPage'))
+const SignupPage = lazy(() => import('../pages/SignupPage'))
+const PasswordResetPage = lazy(() => import('../pages/PasswordResetPage'))
+const OnboardingPage = lazy(() => import('../pages/OnboardingPage'))
+const HomePage = lazy(() => import('../pages/HomePage'))
+const RecommendPage = lazy(() => import('../pages/RecommendPage'))
+const ClosetPage = lazy(() => import('../pages/ClosetPage'))
+const MypagePage = lazy(() => import('../pages/MypagePage'))
+const NotFoundPage = lazy(() => import('../pages/NotFoundPage'))
+export function AppRouter() {
+  return (
+    <Suspense fallback={<p role="status">화면을 불러오고 있어요.</p>}>
+      <Routes>
+        <Route element={<PublicOnly />}>
+          <Route element={<AuthLayout />}>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/signup" element={<SignupPage />} />
+            <Route path="/password-reset" element={<PasswordResetPage />} />
+          </Route>
+        </Route>
+        <Route element={<AppLayout />}>
+          <Route element={<RequireAuth />}>
+            <Route path="/onboarding" element={<OnboardingPage />} />
+            <Route element={<RequireOnboarding />}>
+              <Route index element={<HomePage />} />
+              <Route path="/recommend" element={<RecommendPage />} />
+              <Route path="/closet" element={<ClosetPage />} />
+              <Route path="/mypage" element={<MypagePage />} />
+            </Route>
+          </Route>
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Routes>
+    </Suspense>
+  )
+}
