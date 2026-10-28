@@ -114,4 +114,4 @@ FE 공통 컴포넌트와 화면이 같이 쓰는 디자인 규칙의 입구. **
 - Spinner — Figma 컴포넌트 없음. 필요해지면 Figma 에 먼저 추가
 - Heading/Section — Figma 화면에는 있지만 값이 변수에 연결되지 않음. `theme.css` 값은 핸드오프 가이드 기준
 - Heading/Hero(54) · Display/Result Large(72) · Display/Result(56) — 핸드오프 가이드에만 있고 Figma 에 없음. 필요해지면 Figma 에 먼저 추가
-- FitCard 핏 이름 — Figma `Slim/Regular/Semi Over/Over` 와 DECISIONS #51 `SLIM/STANDARD/OVER` 가 다름
+- FitCard — 핏은 3개 `SLIM 슬림핏 · STANDARD 정핏 · OVER 오버핏` 으로 확정(#51). Figma 의 4단계(Semi Over 포함)는 3단계로 고쳐야 함 (S15P31A104-81)
