@@ -1,6 +1,6 @@
-# 로컬 개발/테스트용 PostgreSQL (운영은 RDS)
-# bootRun / 테스트 실행 시 spring-boot-docker-compose가 자동으로 띄우고 접속 정보를 주입합니다.
-# 직접 띄우려면: docker compose up -d
+# 테스트 전용 PostgreSQL (개발 실행과 운영은 RDS)
+# ./gradlew test 시 spring-boot-docker-compose가 자동으로 띄우고 접속 정보를 주입합니다 (test 프로필).
+# 스키마는 테스트마다 새로 만들고 지우므로 데이터를 보관하지 않습니다.
 services:
   postgres:
     image: postgres:18-alpine   # RDS와 같은 메이저 버전
@@ -10,10 +10,5 @@ services:
       POSTGRES_PASSWORD: loom
       TZ: Asia/Seoul
     ports:
-      - "5432:5432"
-    volumes:
-      # PostgreSQL 18 이미지부터 데이터 경로가 /var/lib/postgresql/<버전>/docker 로 바뀌어 상위 디렉토리를 마운트
-      - loom-postgres-data:/var/lib/postgresql
-
-volumes:
-  loom-postgres-data:
+      # 호스트 5433: 개발용 SSH 터널(5432)이나 로컬에 설치된 PostgreSQL과 충돌하지 않도록
+      - "5433:5432"
