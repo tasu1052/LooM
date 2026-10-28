@@ -1,0 +1,294 @@
+/*
+ * Tailwind CSS v4 테마 (DECISIONS #67). 원본 값은 tokens.css, 규칙은 docs/design/design-system/README.md.
+ *
+ * Tailwind 기본 색 · 모서리 · 그림자 · 글자 크기는 지운다(`initial`). 여기 없는 값은 클래스로 쓸 수 없다.
+ * 필요한 값이 없으면 Figma `LooM` → tokens.css → 이 파일 순서로 추가한다.
+ *
+ * Preflight(기본 리셋)는 아직 넣지 않는다. -36 화면 CSS(auth.css · App.css)가 index.css 리셋에 맞춰져 있어서다.
+ */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+/* 색: tokens.css 를 가리킨다. 사용 예 text-fg-muted · bg-sunken · border-line-strong · outline-accent */
+@theme inline {
+  --color-*: initial;
+
+  /* 면 — bg-* */
+  --color-page: var(--bg-page);
+  --color-surface: var(--bg-surface);
+  --color-sunken: var(--bg-sunken);
+  --color-placeholder: var(--bg-placeholder);
+  --color-placeholder-strong: var(--line-soft);
+  --color-inverse: var(--bg-inverse);
+  --color-inverse-raised: var(--ink-800);
+  --color-camera: var(--ink-950);
+  --color-primary-hover: var(--ink-700);
+  --color-accent-soft: var(--accent-soft);
+
+  /* 글자 — text-fg-* */
+  --color-fg: var(--text-primary);
+  --color-fg-secondary: var(--text-secondary);
+  --color-fg-muted: var(--text-muted);
+  --color-fg-disabled: var(--text-disabled);
+  --color-fg-inverse: var(--text-inverse);
+  --color-fg-inverse-muted: var(--grey-300);
+  --color-fg-accent: var(--text-accent);
+  --color-fg-accent-on-dark: var(--thread-on-dark);
+
+  /* 선 — border-line-* */
+  --color-line: var(--border-default);
+  --color-line-strong: var(--border-strong);
+  --color-line-subtle: var(--border-subtle);
+  --color-line-inverse: var(--border-inverse);
+  --color-line-inverse-subtle: var(--border-inverse-subtle);
+
+  /* 포인트 · 피드백 */
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-on-dark: var(--thread-on-dark);
+  --color-success: var(--success-500);
+  --color-warning: var(--warning-500);
+  --color-danger: var(--danger-500);
+  --color-success-soft: var(--success-100);
+  --color-warning-soft: var(--warning-100);
+  --color-danger-soft: var(--danger-100);
+
+  /* 기본 투명 · 상속은 남긴다 */
+  --color-transparent: transparent;
+  --color-current: currentColor;
+}
+
+/*
+ * 글꼴 · 모서리 · 그림자 · easing · 텍스트 스타일.
+ * static: 쓰지 않아도 :root 변수로 내보낸다 (-36 CSS 가 var(--font-sans) 등을 직접 쓴다).
+ */
+@theme static {
+  --font-*: initial;
+  --font-sans: 'Pretendard Variable', Pretendard, sans-serif; /* 국문 · UI 전부 */
+  --font-display:
+    'Bodoni Moda Variable', 'Times New Roman', serif; /* 영문 디스플레이 · 로고. 이탤릭 강조 */
+  --font-mono: 'IBM Plex Mono', monospace; /* 메타 라벨. 항상 uppercase 와 함께 */
+
+  /* 모서리 0 이 기본. 원형은 아바타 · 점 · 스위치 트랙 · 촬영 버튼만 */
+  --radius-*: initial;
+  --radius-none: 0;
+  --radius-full: 999px;
+
+  /* 그림자 없음이 기본. 떠 있는 레이어만 */
+  --shadow-*: initial;
+  --shadow-pop: 0 4px 16px rgba(17, 17, 17, 0.08); /* 툴팁 · 드롭다운 */
+  --shadow-overlay: 0 16px 48px rgba(17, 17, 17, 0.16); /* 다이얼로그 · 토스트 */
+
+  /* 바운스 없음. 시간은 tokens.css --dur-* */
+  --ease-*: initial;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1); /* UI 등장 · hover · 선택 */
+  --ease-weave: cubic-bezier(0.65, 0, 0.35, 1); /* 실 그리기 · 세트 조립 · 카드 확장 */
+
+  /* 등장 애니메이션. animate-fade-up — 토스트 · 다이얼로그 (220ms) */
+  --animate-*: initial;
+  --animate-fade-up: loom-fade-up var(--dur-base) var(--ease-out) both;
+  @keyframes loom-fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+
+  /*
+   * 텍스트 스타일 — Figma Foundations(54:714) 이름 그대로, kebab-case.
+   * `text-heading-page` 하나가 크기 · 행간 · 자간 · 굵기를 준다.
+   * Display · Brand 는 font-display, Label 은 font-mono uppercase 를 같이 쓴다. 이탤릭 변형은 italic 을 붙인다.
+   */
+  --text-*: initial;
+
+  /* Display — Bodoni Moda. Statement · Hero · Panel · Card · Subtitle · Kicker 는 italic 변형 있음 */
+  --text-display-statement: 120px;
+  --text-display-statement--line-height: 0.92;
+  --text-display-statement--letter-spacing: -0.035em;
+  --text-display-statement--font-weight: 400;
+  --text-display-hero: 80px;
+  --text-display-hero--line-height: 0.92;
+  --text-display-hero--letter-spacing: -0.035em;
+  --text-display-hero--font-weight: 400;
+  --text-display-panel: 76px;
+  --text-display-panel--line-height: 0.95;
+  --text-display-panel--letter-spacing: -0.03em;
+  --text-display-panel--font-weight: 400;
+  --text-display-number-large: 44px;
+  --text-display-number-large--line-height: 1;
+  --text-display-number-large--letter-spacing: -0.02em;
+  --text-display-number-large--font-weight: 400;
+  --text-display-number: 44px;
+  --text-display-number--line-height: 1;
+  --text-display-number--letter-spacing: -0.02em;
+  --text-display-number--font-weight: 400;
+  --text-display-card: 40px;
+  --text-display-card--line-height: 1;
+  --text-display-card--letter-spacing: -0.02em;
+  --text-display-card--font-weight: 400;
+  --text-display-number-italic: 32px; /* italic 전용 */
+  --text-display-number-italic--line-height: 1;
+  --text-display-number-italic--letter-spacing: -0.01em;
+  --text-display-number-italic--font-weight: 400;
+  --text-display-subtitle: 26px;
+  --text-display-subtitle--line-height: 1.1;
+  --text-display-subtitle--letter-spacing: -0.01em;
+  --text-display-subtitle--font-weight: 400;
+  --text-display-kicker: 22px;
+  --text-display-kicker--line-height: 1.1;
+  --text-display-kicker--letter-spacing: -0.01em;
+  --text-display-kicker--font-weight: 400;
+  --text-display-note-italic: 18px; /* italic 전용 */
+  --text-display-note-italic--line-height: 1.3;
+  --text-display-note-italic--letter-spacing: 0;
+  --text-display-note-italic--font-weight: 400;
+  --text-brand-logo: 30px;
+  --text-brand-logo--line-height: 1;
+  --text-brand-logo--letter-spacing: 0.01em;
+  --text-brand-logo--font-weight: 500;
+
+  /* Heading · Title — Pretendard 700 */
+  --text-heading-section: 44px; /* Figma 에서 변수 연결 안 됨. 값은 핸드오프 가이드 기준, 확인 필요 */
+  --text-heading-section--line-height: 1.15;
+  --text-heading-section--letter-spacing: -0.04em;
+  --text-heading-section--font-weight: 700;
+  --text-heading-page: 40px;
+  --text-heading-page--line-height: 1.25;
+  --text-heading-page--letter-spacing: -0.04em;
+  --text-heading-page--font-weight: 700;
+  --text-heading-card: 30px;
+  --text-heading-card--line-height: 1.3;
+  --text-heading-card--letter-spacing: -0.03em;
+  --text-heading-card--font-weight: 700;
+  --text-heading-panel: 24px;
+  --text-heading-panel--line-height: 1.3;
+  --text-heading-panel--letter-spacing: -0.02em;
+  --text-heading-panel--font-weight: 700;
+  --text-heading-sub: 22px;
+  --text-heading-sub--line-height: 1.35;
+  --text-heading-sub--letter-spacing: -0.02em;
+  --text-heading-sub--font-weight: 700;
+  --text-heading-tab: 20px;
+  --text-heading-tab--line-height: 1.3;
+  --text-heading-tab--letter-spacing: -0.02em;
+  --text-heading-tab--font-weight: 700;
+  --text-title-large: 18px;
+  --text-title-large--line-height: 1.4;
+  --text-title-large--letter-spacing: -0.015em;
+  --text-title-large--font-weight: 700;
+  --text-title-default: 17px;
+  --text-title-default--line-height: 1.4;
+  --text-title-default--letter-spacing: -0.015em;
+  --text-title-default--font-weight: 700;
+  --text-title-small: 16px;
+  --text-title-small--line-height: 1.4;
+  --text-title-small--letter-spacing: -0.01em;
+  --text-title-small--font-weight: 700;
+
+  /* Body — Pretendard */
+  --text-body-lead: 18px;
+  --text-body-lead--line-height: 1.6;
+  --text-body-lead--letter-spacing: -0.01em;
+  --text-body-lead--font-weight: 400;
+  --text-body-lead-strong: 18px;
+  --text-body-lead-strong--line-height: 1.5;
+  --text-body-lead-strong--letter-spacing: -0.01em;
+  --text-body-lead-strong--font-weight: 600;
+  --text-body-large: 16px;
+  --text-body-large--line-height: 1.75;
+  --text-body-large--letter-spacing: -0.005em;
+  --text-body-large--font-weight: 400;
+  --text-body-default: 15px;
+  --text-body-default--line-height: 1.7;
+  --text-body-default--letter-spacing: -0.005em;
+  --text-body-default--font-weight: 400;
+  --text-body-small: 14px;
+  --text-body-small--line-height: 1.6;
+  --text-body-small--letter-spacing: 0;
+  --text-body-small--font-weight: 400;
+  --text-body-small-strong: 14px;
+  --text-body-small-strong--line-height: 1.5;
+  --text-body-small-strong--letter-spacing: 0;
+  --text-body-small-strong--font-weight: 600;
+  --text-body-caption: 13px;
+  --text-body-caption--line-height: 1.5;
+  --text-body-caption--letter-spacing: 0;
+  --text-body-caption--font-weight: 400;
+  --text-body-micro: 12px; /* 입력 오류 문구 */
+  --text-body-micro--line-height: 1.5;
+  --text-body-micro--letter-spacing: 0;
+  --text-body-micro--font-weight: 400;
+
+  /* UI — Pretendard */
+  --text-ui-arrow: 28px;
+  --text-ui-arrow--line-height: 1;
+  --text-ui-arrow--letter-spacing: 0;
+  --text-ui-arrow--font-weight: 400;
+  --text-ui-tab-large: 24px; /* 비활성 탭. 활성은 heading-panel */
+  --text-ui-tab-large--line-height: 1.3;
+  --text-ui-tab-large--letter-spacing: -0.02em;
+  --text-ui-tab-large--font-weight: 400;
+  --text-ui-tab-medium: 20px; /* 비활성 탭. 활성은 heading-tab */
+  --text-ui-tab-medium--line-height: 1.3;
+  --text-ui-tab-medium--letter-spacing: -0.02em;
+  --text-ui-tab-medium--font-weight: 400;
+  --text-ui-button: 15px;
+  --text-ui-button--line-height: 1;
+  --text-ui-button--letter-spacing: -0.01em;
+  --text-ui-button--font-weight: 600;
+  --text-ui-button-small: 13px;
+  --text-ui-button-small--line-height: 1;
+  --text-ui-button-small--letter-spacing: -0.01em;
+  --text-ui-button-small--font-weight: 600;
+  --text-ui-nav: 15px;
+  --text-ui-nav--line-height: 1;
+  --text-ui-nav--letter-spacing: 0;
+  --text-ui-nav--font-weight: 400;
+  --text-ui-nav-active: 15px;
+  --text-ui-nav-active--line-height: 1;
+  --text-ui-nav-active--letter-spacing: 0;
+  --text-ui-nav-active--font-weight: 700;
+  --text-ui-item-name: 15px;
+  --text-ui-item-name--line-height: 1.4;
+  --text-ui-item-name--letter-spacing: 0;
+  --text-ui-item-name--font-weight: 700;
+  --text-ui-field-label: 13px;
+  --text-ui-field-label--line-height: 1.4;
+  --text-ui-field-label--letter-spacing: 0;
+  --text-ui-field-label--font-weight: 600;
+  --text-ui-link: 13px;
+  --text-ui-link--line-height: 1.4;
+  --text-ui-link--letter-spacing: 0;
+  --text-ui-link--font-weight: 600;
+  --text-ui-tag: 13px;
+  --text-ui-tag--line-height: 1.4;
+  --text-ui-tag--letter-spacing: 0;
+  --text-ui-tag--font-weight: 700;
+  --text-ui-avatar: 13px;
+  --text-ui-avatar--line-height: 1;
+  --text-ui-avatar--letter-spacing: 0;
+  --text-ui-avatar--font-weight: 600;
+  --text-ui-brand-name: 12px;
+  --text-ui-brand-name--line-height: 1.4;
+  --text-ui-brand-name--letter-spacing: 0;
+  --text-ui-brand-name--font-weight: 700;
+  --text-ui-landing-nav: 12px; /* uppercase 와 함께 */
+  --text-ui-landing-nav--line-height: 1;
+  --text-ui-landing-nav--letter-spacing: 0.16em;
+  --text-ui-landing-nav--font-weight: 400;
+
+  /* Label — IBM Plex Mono 500. 항상 font-mono uppercase 와 함께 */
+  --text-label-mono-large: 12px;
+  --text-label-mono-large--line-height: 1.2;
+  --text-label-mono-large--letter-spacing: 0.1em;
+  --text-label-mono-large--font-weight: 500;
+  --text-label-mono: 11px;
+  --text-label-mono--line-height: 1.2;
+  --text-label-mono--letter-spacing: 0.12em;
+  --text-label-mono--font-weight: 500;
+  --text-label-mono-small: 10px;
+  --text-label-mono-small--line-height: 1.2;
+  --text-label-mono-small--letter-spacing: 0.1em;
+  --text-label-mono-small--font-weight: 500;
+}

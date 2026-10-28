@@ -1,65 +1,6 @@
-@import './styles/controls.css';
 @import './styles/auth.css';
-.brand {
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-size: 30px;
-  line-height: 1;
-  letter-spacing: 0.3px;
-  text-decoration: none;
-}
 .app-shell {
   min-height: 100svh;
-}
-.app-header {
-  display: flex;
-  height: var(--nav-height);
-  padding: 0 var(--space-9);
-  border-bottom: 1px solid var(--border-strong);
-}
-.app-header-side {
-  display: flex;
-  align-items: center;
-  flex: 1;
-  min-width: 0;
-}
-.app-header-side--right {
-  justify-content: flex-end;
-}
-.app-nav {
-  display: flex;
-  align-items: stretch;
-  gap: 48px;
-}
-.app-nav a {
-  display: flex;
-  align-items: center;
-  position: relative;
-  font-size: 15px;
-  color: var(--text-secondary);
-  text-decoration: none;
-}
-.app-nav a.active {
-  color: var(--text-primary);
-  font-weight: 700;
-}
-.app-nav a.active::after {
-  content: '';
-  position: absolute;
-  height: 2px;
-  bottom: 5px;
-  inset-inline: 0;
-  background: var(--accent);
-}
-.avatar {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--border-strong);
-  border-radius: 50%;
-  font-size: 13px;
-  text-decoration: none;
 }
 .app-main {
   padding: 56px;
@@ -110,15 +51,6 @@
   letter-spacing: 1.32px;
 }
 @media (max-width: 700px) {
-  .app-header {
-    padding-inline: 24px;
-  }
-  .app-nav {
-    gap: 24px;
-  }
-  .app-header-side .brand {
-    font-size: 26px;
-  }
   .app-main {
     padding: 32px 24px;
   }

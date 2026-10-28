@@ -16,12 +16,6 @@
   background: var(--bg-inverse);
   overflow: hidden;
 }
-.auth-brand-logo {
-  position: relative;
-  z-index: 1;
-  padding: 8px;
-  align-self: flex-start;
-}
 .auth-rope {
   position: absolute;
   inset: 0;
@@ -83,20 +77,6 @@
   gap: 28px;
   border-bottom: 1px solid var(--border-subtle);
 }
-.auth-tab {
-  padding-bottom: 12px;
-  font-size: 20px;
-  font-weight: 400;
-  line-height: 1.3;
-  letter-spacing: -0.4px;
-  color: var(--text-muted);
-  text-decoration: none;
-}
-.auth-tab--active {
-  color: var(--text-primary);
-  font-weight: 700;
-  border-bottom: 2px solid var(--border-strong);
-}
 .auth-options {
   display: flex;
   justify-content: space-between;
@@ -153,12 +133,6 @@
   align-items: flex-end;
   gap: 10px;
 }
-.auth-email-row .input-field {
-  flex: 1;
-}
-.auth-email-row .button {
-  flex: 0 0 auto;
-}
 .auth-caption {
   font-size: 13px;
   line-height: 1.5;
@@ -212,9 +186,6 @@
     min-height: 280px;
     padding: 24px;
     gap: 48px;
-  }
-  .auth-brand-logo {
-    padding: 0;
   }
   .auth-brand-copy {
     gap: 12px;
