@@ -1,6 +1,6 @@
 # 테스트 전용 PostgreSQL (개발 실행과 운영은 RDS)
 # ./gradlew test 시 spring-boot-docker-compose가 자동으로 띄우고 접속 정보를 주입합니다 (test 프로필).
-# 스키마는 테스트마다 새로 만들고 지우므로 데이터를 보관하지 않습니다.
+# 테스트마다 빈 DB로 시작해 Flyway 마이그레이션을 처음부터 적용합니다 (데이터 보관 안 함).
 services:
   postgres:
     image: postgres:18-alpine   # RDS와 같은 메이저 버전
@@ -12,3 +12,6 @@ services:
     ports:
       # 호스트 5433: 개발용 SSH 터널(5432)이나 로컬에 설치된 PostgreSQL과 충돌하지 않도록
       - "5433:5432"
+    # 데이터를 메모리에만 저장: 컨테이너가 내려가면 사라지고, 디스크 볼륨이 쌓이지 않음
+    tmpfs:
+      - /var/lib/postgresql
