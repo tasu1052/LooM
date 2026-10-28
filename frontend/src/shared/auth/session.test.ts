@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ONBOARDING_DRAFT_STORAGE_KEY } from './storageKeys'
 
 beforeEach(() => {
   sessionStorage.clear()
@@ -8,7 +9,9 @@ beforeEach(() => {
 describe('세션 복원과 보관', () => {
   it('새 로그인은 토큰과 만료만 저장하고 재로딩 시 서버 확인을 기다린다', async () => {
     const { session } = await import('./session')
+    sessionStorage.setItem(ONBOARDING_DRAFT_STORAGE_KEY, '{"gender":"FEMALE"}')
     session.signIn({ accessToken: 'stored-token', expiresIn: 1800, onboardingCompleted: true })
+    expect(sessionStorage.getItem(ONBOARDING_DRAFT_STORAGE_KEY)).toBeNull()
     const stored = JSON.parse(sessionStorage.getItem('loom.access-session')!)
     expect(stored).toEqual({ accessToken: 'stored-token', expiresAt: expect.any(Number) })
     vi.resetModules()
@@ -21,6 +24,14 @@ describe('세션 복원과 보관', () => {
     })
     restored.signOut()
     expect(sessionStorage.getItem('loom.access-session')).toBeNull()
+  })
+
+  it('로그아웃하면 현재 탭의 온보딩 초안도 지운다', async () => {
+    const { session } = await import('./session')
+    session.signIn({ accessToken: 'draft-token', expiresIn: 1800, onboardingCompleted: false })
+    sessionStorage.setItem(ONBOARDING_DRAFT_STORAGE_KEY, '{"gender":"MALE"}')
+    session.signOut()
+    expect(sessionStorage.getItem(ONBOARDING_DRAFT_STORAGE_KEY)).toBeNull()
   })
 
   it.each(['not-json', JSON.stringify({ accessToken: 'expired', expiresAt: 1 })])(

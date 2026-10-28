@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { AppRouter } from './router'
 import { AuthProvider } from './providers/AuthProvider'
 import { session } from '../shared/auth/session'
+import { apiRequest } from '../shared/api/client'
 
 const login = (complete: boolean, expiresIn = 1800) =>
   session.signIn({ accessToken: 'route-token', expiresIn, onboardingCompleted: complete })
@@ -51,7 +52,8 @@ describe('라우트 접근 제어', () => {
   it('미완료 사용자는 홈 대신 온보딩으로 이동한다', async () => {
     login(false)
     open('/')
-    expect(await screen.findByRole('heading', { name: '나를 알아가는 시간' })).toBeDefined()
+    expect(await screen.findByRole('heading', { name: '기본 정보를 알려주세요' })).toBeDefined()
+    expect(screen.queryByRole('navigation')).toBeNull()
   })
   it('완료 사용자는 로그인 대신 홈으로 이동한다', async () => {
     login(true)
@@ -72,7 +74,31 @@ describe('라우트 접근 제어', () => {
     open('/')
     await screen.findByRole('heading', { name: '나만의 스타일을 만나보세요' })
     act(() => session.requireOnboarding('route-token'))
-    expect(await screen.findByRole('heading', { name: '나를 알아가는 시간' })).toBeDefined()
+    expect(await screen.findByRole('heading', { name: '기본 정보를 알려주세요' })).toBeDefined()
+  })
+  it('보호 API의 403 ONBOARDING_REQUIRED 응답이면 온보딩으로 이동한다', async () => {
+    login(true)
+    open('/recommend')
+    await screen.findByRole('heading', { name: '나에게 어울리는 옷' })
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(
+          Response.json(
+            { error: { code: 'ONBOARDING_REQUIRED', message: '온보딩을 완료해주세요.' } },
+            { status: 403 },
+          ),
+        ),
+    )
+
+    await act(async () => {
+      await expect(apiRequest('/recommendations')).rejects.toMatchObject({
+        status: 403,
+        code: 'ONBOARDING_REQUIRED',
+      })
+    })
+    expect(await screen.findByRole('heading', { name: '기본 정보를 알려주세요' })).toBeDefined()
   })
   it('탭 복귀 시 만료된 세션을 비운다', async () => {
     login(true, 1)

@@ -9,7 +9,7 @@ export type MeasureInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'typ
 }
 
 /**
- * 밑줄형 숫자 + 단위 입력 (Figma Measure Input 68:232). 숫자 키패드가 뜬다.
+ * 밑줄형 숫자 + 단위 입력 (Figma Measure Input 68:232). 소수 입력 키패드가 뜬다.
  *
  * - 키 · 몸무게처럼 단위가 붙는 숫자. 선택 입력이 기본
  * - `placeholder` 는 예시 값(흐린 글자)으로 보인다. 입력하면 밑줄이 잉크로 바뀐다
@@ -22,6 +22,7 @@ export function MeasureInput({
   id,
   className,
   placeholder,
+  inputMode = 'decimal',
   ...props
 }: MeasureInputProps) {
   const generatedId = useId()
@@ -36,11 +37,11 @@ export function MeasureInput({
         <input
           {...props}
           id={inputId}
-          type="text"
-          inputMode="numeric"
-          pattern="[0-9]*"
+          type="number"
+          inputMode={inputMode}
+          step="any"
           placeholder={placeholder ?? ' '}
-          className="min-w-0 flex-1 rounded-none border-0 bg-transparent p-0 text-body-lead text-fg outline-none placeholder:text-fg-disabled disabled:cursor-not-allowed disabled:opacity-30"
+          className="min-w-0 flex-1 appearance-none rounded-none border-0 bg-transparent p-0 text-body-lead text-fg outline-none placeholder:text-fg-disabled disabled:cursor-not-allowed disabled:opacity-30"
         />
         <span className="shrink-0 text-body-caption text-fg-muted">{unit}</span>
       </div>

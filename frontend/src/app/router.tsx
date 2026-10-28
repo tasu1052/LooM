@@ -28,9 +28,9 @@ export function AppRouter() {
             <Route path="/password-reset" element={<PasswordResetPage />} />
           </Route>
         </Route>
-        <Route element={<AppLayout />}>
-          <Route element={<RequireAuth />}>
-            <Route path="/onboarding" element={<OnboardingPage />} />
+        <Route element={<RequireAuth />}>
+          <Route path="/onboarding" element={<OnboardingPage />} />
+          <Route element={<AppLayout />}>
             <Route element={<RequireOnboarding />}>
               <Route index element={<HomePage />} />
               <Route path="/recommend" element={<RecommendPage />} />
@@ -38,6 +38,8 @@ export function AppRouter() {
               <Route path="/mypage" element={<MypagePage />} />
             </Route>
           </Route>
+        </Route>
+        <Route element={<AppLayout />}>
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
