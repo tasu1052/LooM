@@ -48,7 +48,7 @@
 | 송민우 | FE 온보딩 ② 사진 고르기 · 마이페이지 · TRYON-01~04 BE(세션 · 30초 · 409) · `/write-api-spec tryon` |
 | 김태수 | 퍼컬 API 실데이터 검증 · 확신도 · FE 퍼컬 결과 화면(12톤 · 팔레트 정적 테이블) · FE 착장 화면 골격(웹캠 권한 · WebRTC 연결) |
 | 김인송 | FastAPI `/recommend/step` (사용자 점수 vs 의류 점수, 앞 단계 반영, 피드백 가중치) · 온보딩 사진 풀 + 점수 산식 · Lucy VTON 연동 구현(FastAPI 경유) |
-| 김상현 | CI → 배포 자동화(master 머지 시) · FastAPI 배포 · HTTPS(웹캠은 https 필수) · 로그 · 헬스체크 · 시연 환경 |
+| 김상현 | CI → 배포 자동화(`FE-main` · `BE-main` 머지 시, #66) · FastAPI 배포 · HTTPS(웹캠은 https 필수) · 로그 · 헬스체크 · 시연 환경 |
 
 ### W3 · 11/10 ~ 11/14 — 통합 · 동결 · QA
 

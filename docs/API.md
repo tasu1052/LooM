@@ -115,8 +115,8 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 | USER-02 | 온보딩 저장 (전체 교체, 최초 완료 시 completed_at) | `PUT` | `/users/onboarding` | O | 시작 전 |
 | USER-03 | 개인정보 부분 수정 | `PATCH` | `/users` | O | 시작 전 |
 | USER-04 | 비밀번호 변경 | `PUT` | `/users/password` | O | 시작 전 |
-| RECOM-01 | 추천 생성 (단벌·단계별 공용, 동기) | `POST` | `/recommendations` | O | 시작 전 |
-| RECOM-02 | 추천 결과 조회 | `GET` | `/recommendations/{recommendationId}` | O | 시작 전 |
+| RECOM-01 | 추천 생성 (단벌·단계별 공용, 동기) | `POST` | `/recommendations` | O | 진행 중 |
+| RECOM-02 | 추천 결과 조회 | `GET` | `/recommendations/{recommendationId}` | O | 진행 중 |
 | RECOM-03 | 좋아요 등록 (1회, 변경 불가) | `POST` | `/clothes/{clothesId}/like` | O | 시작 전 |
 | RECOM-04 | 싫어요 등록 (1회, 변경 불가) | `POST` | `/clothes/{clothesId}/dislike` | O | 시작 전 |
 | CLOSET-01 | 옷장 조회 (type=ALL\|SINGLE\|SET, category 필터) | `GET` | `/closet` | O | 시작 전 |
@@ -153,7 +153,7 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 | `Category` | `TOP` `BOTTOM` `OUTER` `SHOES` `HAT` | RECOM-01 요청의 category 는 `ALL` 추가 허용. DB `main_category` 는 TOP·BOTTOM 만 |
 | `Style` | `FORMAL_CLASSIC` `CASUAL_DAILY` `STREET_HIPHOP` `AMEKAJI_GORPCORE` | 다중 선택 (#49) |
 | `Situation` | `DAILY` `WORK` `FORMAL` `DATE` `EXERCISE` `TRAVEL` | 다중 선택 · 추천 조건 |
-| `AgeGroup` | `UNDER_20` `TWENTIES` `THIRTIES_PLUS` | 3구간 (#50) |
+| `AgeGroup` | `UNDER_20` `EARLY_TWENTIES` `LATE_TWENTIES` `THIRTIES_PLUS` | 10대 · 20대 초반 · 20대 후반 · 30대 이상, 4구간 (#67) |
 | `Gender` | `MALE` `FEMALE` | |
 | `Fit` | `SLIM` `STANDARD` `OVER` | 사용자 선호 핏(personalFit) · 의류 fit 공용 (#51) |
 | `Season` | `SPRING_AUTUMN` `SUMMER` `WINTER` | 의류 시즌 |
