@@ -97,7 +97,7 @@ SP: 1=1h · 2=반나절 · 3=하루 · 5=이틀. 라벨: 플랫폼(`be`/`fe`/`in
 | # | 제목 | 담당 | SP | 핵심 요구 | 완료 조건 |
 |---|---|---|---|---|---|
 | [T1 60](https://ssafy.atlassian.net/browse/S15P31A104-60) | [AI] Lucy VTON 연동 구현 — FastAPI 경유 세션 · 시그널링 · 의상 전달 | 김인송 | 5 | S2 결과 기준. 30초 (#47) | 로컬 e2e 1회 |
-| [T2 61](https://ssafy.atlassian.net/browse/S15P31A104-61) | [BE] TRYON-01~04 세션 — 코디만 · 30초 · 사용자당 1개 (409) | 송민우 | 3 | `tryon_sessions`, FastAPI 호출 | 테스트 |
+| [T2 61](https://ssafy.atlassian.net/browse/S15P31A104-61) | [BE] TRYON-01 Decart 단기 토큰 발급 (세션 API 폐기) | 송민우 | 3 | #59, 토큰 TTL 60초, BE 토큰 발급만 | [구현·검증 계획](tryon-token.md) |
 | [T3 62](https://ssafy.atlassian.net/browse/S15P31A104-62) | [FE] 착장 화면 골격 — 웹캠 권한 · WebRTC 연결 · 상태 · 남은 시간 · 코디 목록 | 김태수 | 5 | 권한 거부 · 미지원 안내 | 로컬 연결 성공 |
 
 ### 인프라

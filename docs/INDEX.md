@@ -53,6 +53,7 @@
 | [plans/schedule.md](plans/schedule.md) | 11/18 발표까지 주차별 일정 · 담당 · 마일스톤 · 리스크 |
 | [plans/jira-draft.md](plans/jira-draft.md) | Jira 일감 색인 (-29 ~ -70), 주차 · 담당 · SP |
 | [plans/frontend-auth-onboarding.md](plans/frontend-auth-onboarding.md) | 송민우 W1 FE 구현 설계안, 실제 Jira 연결 확인과 선행 조건 |
+| [plans/tryon-token.md](plans/tryon-token.md) | 61번 Decart 단기 토큰 발급 구현 계획, 연동 계약과 검증 순서 |
 
 ## 규칙
 
