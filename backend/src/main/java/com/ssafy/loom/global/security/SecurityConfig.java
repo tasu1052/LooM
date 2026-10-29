@@ -24,7 +24,7 @@ public class SecurityConfig {
 
     /** 로그인 없이 쓰는 경로. AUTH-06 · 07 은 보류라 /api/auth/** 로 묶어 둔다 (#53) */
     private static final String[] PUBLIC_PATHS = {
-        "/api/auth/**", "/actuator/health", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**"
+        "/api/auth/**", "/actuator/health", "/swagger-ui/**", "/v3/api-docs/**"
     };
 
     @Bean
