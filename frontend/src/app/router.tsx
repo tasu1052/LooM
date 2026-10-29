@@ -16,11 +16,17 @@ const MypagePage = lazy(() => import('../pages/MypagePage'))
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage'))
 // 개발 모드에서만 등록. 운영 빌드에서는 이 import 가 제거된다.
 const UiCatalogPage = import.meta.env.DEV ? lazy(() => import('../pages/dev/UiCatalogPage')) : null
+const OnboardingPreviewPage = import.meta.env.DEV
+  ? lazy(() => import('../pages/dev/OnboardingPreviewPage'))
+  : null
 export function AppRouter() {
   return (
     <Suspense fallback={<p role="status">화면을 불러오고 있어요.</p>}>
       <Routes>
         {UiCatalogPage && <Route path="/dev/ui" element={<UiCatalogPage />} />}
+        {OnboardingPreviewPage && (
+          <Route path="/dev/onboarding-preview" element={<OnboardingPreviewPage />} />
+        )}
         <Route element={<PublicOnly />}>
           <Route element={<AuthLayout />}>
             <Route path="/login" element={<LoginPage />} />
