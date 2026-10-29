@@ -93,12 +93,7 @@ export function LoginEntry() {
           { name: '카카오', icon: kakaoIcon, style: 'kakao' },
           { name: '네이버', icon: naverIcon, style: 'naver' },
         ].map((provider) => (
-          <Button
-            key={provider.name}
-            variant="secondary"
-            className={'auth-provider auth-provider--' + provider.style}
-            disabled
-          >
+          <Button key={provider.name} variant="secondary" disabled>
             <span className={'auth-provider-icon auth-provider-icon--' + provider.style}>
               <img src={provider.icon} alt="" />
             </span>
