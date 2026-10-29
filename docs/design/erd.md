@@ -43,7 +43,7 @@ ERDCloud 가 복합 UNIQUE 를 지원하지 않아 UNIQUE 제약은 비고에 �
 |---|---|---|
 | `closet_clothes` | closet_clothes_id PK · user_id FK · clothes_id FK · created_at | 단벌. UNIQUE(user_id, clothes_id) — 중복 저장 409 |
 | `closet_outfits` | closet_outfit_id PK · user_id FK · clothes_list JSON · created_at | 세트(추천 결과 묶음, CLOSET-03). 수정 불가 (#31) |
-| `cody` | cody_id PK · user_id FK · clothes_list JSON · closet_outfit_id FK · created_at | 코디(착장 프리셋, OUTFIT). clothes_list 는 카테고리 키 객체 `{"top":101,"bottom":102,"outer":103}` — top·bottom 필수, outer·shoes·hat 선택 (#32) |
+| `cody` | cody_id PK · user_id FK · clothes_list JSON · closet_outfit_id FK NULL (ON DELETE SET NULL, #76) · created_at | 코디(착장 프리셋, OUTFIT). clothes_list 는 카테고리 키 객체 `{"top":101,"bottom":102,"outer":103}` — top·bottom 필수, outer·shoes·hat 선택 (#32) |
 
 ## 관계 (요약)
 
@@ -68,7 +68,6 @@ users 1─N closet_outfits 1─N cody (출처, 선택적)
 
 - 이용약관 동의 이력의 저장 위치·버전·동의 시각 등 컬럼 설계 TBD (#73). 위 테이블 목록에는 아직 추가하지 않았다.
 - 소셜 제공자 계정 식별자·사용자 연결 관계와 계정 연결 정책에 따른 스키마 확장 TBD (#74).
-- `cody.closet_outfit_id` — ERDCloud 는 NOT NULL, API 명세는 세트 유래 아니면 NULL. **NULL 허용이 맞는지 완전판 확인**
 - `clothesGender`(MALE·FEMALE·UNISEX) 가 명세 Enum 에 있으나 `clothes` 에 컬럼 없음 — 추가 여부
 - refresh token 저장소 없음 — AUTH-06/07 도입 시 테이블 확장 필요 (#53)
 - 비동기 진단: 임시 사진 저장 위치 · 큐 · 유실 복구 · 타임아웃 확정 필요

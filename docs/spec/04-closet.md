@@ -30,7 +30,7 @@ API: CLOSET-01, CLOSET-04 ~ 05, OUTFIT-01 ~ 03, 05 · 상세 명세 `api/closet.
 
 - `cody.clothes_list` 는 카테고리 키 객체 `{"top":101,"bottom":102,"outer":103}`
 - 후보는 **내 옷장 단벌만** (생성 시점 검증)
-- 세트를 그대로 코디로: 세트 선택 → OUTFIT-01, 유래는 `closet_outfit_id` 에 기록 (출처용, 연쇄 없음 · NULL 허용 여부는 [erd.md 열린 질문](../design/erd.md))
+- 세트를 그대로 코디로: 세트 선택 → OUTFIT-01, 유래는 `closet_outfit_id` 에 기록 (출처용, 연쇄 없음 · 슬롯 조합이면 NULL, #76)
 - 수정(OUTFIT-04)은 보류 (#63) — 바꾸려면 삭제 후 재생성
 
 ## 가상 착장으로

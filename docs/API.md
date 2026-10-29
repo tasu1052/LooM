@@ -13,7 +13,7 @@
 | `api/user.md` | USER 내 정보·온보딩 (4) | TBD |
 | `api/rec.md` | RECOM 추천 (4) | TBD |
 | `api/closet.md` | CLOSET 옷장 (5) | 채원찬 |
-| `api/outfit.md` | OUTFIT 코디 (4) | TBD |
+| `api/outfit.md` | OUTFIT 코디 (4) | 채원찬 |
 | `api/color.md` | COLOR 퍼스널 컬러 (2) | TBD |
 | `api/tryon.md` | TRYON 가상 착장 (1) | TBD |
 
@@ -123,10 +123,10 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 | CLOSET-03 | 추천 세트 추가 (구성 단품 자동 저장) | `POST` | `/closet/outfits` | O | 진행 중 |
 | CLOSET-04 | 옷장 단품 삭제 (연쇄 없음) | `DELETE` | `/closet/clothes/{closetClothesId}` | O | 진행 중 |
 | CLOSET-05 | 옷장 세트 삭제 (연쇄 없음) | `DELETE` | `/closet/outfits/{closetOutfitId}` | O | 진행 중 |
-| OUTFIT-01 | 코디 생성 (옷장 단벌 조합 또는 세트 유래) | `POST` | `/outfits` | O | 시작 전 |
-| OUTFIT-02 | 코디 목록 | `GET` | `/outfits` | O | 시작 전 |
-| OUTFIT-03 | 코디 상세 | `GET` | `/outfits/{outfitId}` | O | 시작 전 |
-| OUTFIT-05 | 코디 삭제 (hard, 연쇄 없음) | `DELETE` | `/outfits/{outfitId}` | O | 시작 전 |
+| OUTFIT-01 | 코디 생성 (옷장 단벌 조합 또는 세트 유래) | `POST` | `/outfits` | O | 진행 중 |
+| OUTFIT-02 | 코디 목록 | `GET` | `/outfits` | O | 진행 중 |
+| OUTFIT-03 | 코디 상세 | `GET` | `/outfits/{outfitId}` | O | 진행 중 |
+| OUTFIT-05 | 코디 삭제 (hard, 연쇄 없음) | `DELETE` | `/outfits/{outfitId}` | O | 진행 중 |
 | COLOR-01 | 진단 접수 (사진 업로드, 202) | `POST` | `/personal-color/diagnoses` | O | 시작 전 |
 | COLOR-02 | 진단 상태/결과 조회 (폴링) | `GET` | `/personal-color/diagnoses/{diagnosisId}` | O | 시작 전 |
 | TRYON-01 | Decart 단기 토큰 발급 (60초) | `POST` | `/try-on/token` | O | 시작 전 |

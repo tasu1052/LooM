@@ -153,7 +153,7 @@ Authorization: Bearer {accessToken}
 Transaction 범위: ClosetService.deleteOutfit
 멱등성: 2회째는 404
 외부 API: 없음
-cody.closet_outfit_id 가 NOT NULL FK 라 코디가 참조 중이면 DB 가 삭제를 거부한다 — erd.md 열린 질문(NULL 허용 / ON DELETE SET NULL) 과 함께 -57 에서 확정
+코디가 참조 중이어도 삭제된다 — cody.closet_outfit_id 는 ON DELETE SET NULL (#76, V3)
 ```
 
 ### 테스트 체크리스트

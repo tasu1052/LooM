@@ -68,6 +68,7 @@
 | 31 | 10-26 | 단계별 추천으로 만든 세트를 옷장에 담으면 **세트 + 구성 단품** 둘 다 들어간다. 담은 세트는 수정 불가 | | CLOSET-03 |
 | 32 | 10-26 | 코디 필수 슬롯 상의 + 하의, 나머지 선택, 슬롯당 1개 | | OUTFIT-01 |
 | 33 | 10-26 | 옷장에서 단품 삭제해도 코디는 유지 | soft delete 라 참조 가능 | CLOSET-04 |
+| 76 | 10-29 | `cody.closet_outfit_id` 는 **NULL 허용**, FK `ON DELETE SET NULL`. 슬롯 조합 코디는 NULL, 세트 유래만 기록. 세트를 지우면 출처만 비우고 코디는 유지 | ERD 열린 질문 확정. #60 연쇄 없음과 일치. Migration V3 | OUTFIT-01 · CLOSET-05 · [api/outfit.md](api/outfit.md) · ERD |
 
 ### 가상 착장
 
@@ -148,7 +149,6 @@
 
 | 항목 | 막히는 것 |
 |---|---|
-| `cody.closet_outfit_id` NULL 허용 여부 (ERDCloud NOT NULL vs 명세 "세트 유래 아니면 NULL") | OUTFIT-01 구현 · Migration |
 | `clothesGender` (MALE·FEMALE·UNISEX) — 명세 Enum 에 있으나 `clothes` 컬럼 없음 | 크롤링 스키마 · 추천 필터 |
 | 비동기 진단 인프라 — 임시 사진 저장 위치 · 큐 · 유실 복구 · 타임아웃 | COLOR-01/02 구현 |
 | 이용약관 본문·링크·버전, 소셜 가입 동의 필드 구조와 이력 저장 방식 | 이메일·소셜 가입 (#73·#74) |
