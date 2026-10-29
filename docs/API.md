@@ -13,7 +13,7 @@
 | `api/auth.md` | AUTH 인증 (7) | TBD |
 | `api/user.md` | USER 내 정보·온보딩 (4) | TBD |
 | `api/rec.md` | RECOM 추천 (4) | TBD |
-| `api/closet.md` | CLOSET 옷장 (5) | TBD |
+| `api/closet.md` | CLOSET 옷장 (5) | 채원찬 |
 | `api/outfit.md` | OUTFIT 코디 (4) | TBD |
 | `api/color.md` | COLOR 퍼스널 컬러 (2) | TBD |
 | `api/tryon.md` | TRYON 가상 착장 (1) | TBD |
@@ -119,11 +119,11 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 | RECOM-02 | 추천 결과 조회 | `GET` | `/recommendations/{recommendationId}` | O | 진행 중 |
 | RECOM-03 | 좋아요 등록 (1회, 변경 불가) | `POST` | `/clothes/{clothesId}/like` | O | 진행 중 |
 | RECOM-04 | 싫어요 등록 (1회, 변경 불가) | `POST` | `/clothes/{clothesId}/dislike` | O | 진행 중 |
-| CLOSET-01 | 옷장 조회 (type=ALL\|SINGLE\|SET, category 필터) | `GET` | `/closet` | O | 시작 전 |
-| CLOSET-02 | 단품 추가 (중복 409) | `POST` | `/closet/clothes` | O | 시작 전 |
-| CLOSET-03 | 추천 세트 추가 (구성 단품 자동 저장) | `POST` | `/closet/outfits` | O | 시작 전 |
-| CLOSET-04 | 옷장 단품 삭제 (연쇄 없음) | `DELETE` | `/closet/clothes/{closetClothesId}` | O | 시작 전 |
-| CLOSET-05 | 옷장 세트 삭제 (연쇄 없음) | `DELETE` | `/closet/outfits/{closetOutfitId}` | O | 시작 전 |
+| CLOSET-01 | 옷장 조회 (type=ALL\|SINGLE\|SET, category 필터) | `GET` | `/closet` | O | 진행 중 |
+| CLOSET-02 | 단품 추가 (중복 409) | `POST` | `/closet/clothes` | O | 진행 중 |
+| CLOSET-03 | 추천 세트 추가 (구성 단품 자동 저장) | `POST` | `/closet/outfits` | O | 진행 중 |
+| CLOSET-04 | 옷장 단품 삭제 (연쇄 없음) | `DELETE` | `/closet/clothes/{closetClothesId}` | O | 진행 중 |
+| CLOSET-05 | 옷장 세트 삭제 (연쇄 없음) | `DELETE` | `/closet/outfits/{closetOutfitId}` | O | 진행 중 |
 | OUTFIT-01 | 코디 생성 (옷장 단벌 조합 또는 세트 유래) | `POST` | `/outfits` | O | 시작 전 |
 | OUTFIT-02 | 코디 목록 | `GET` | `/outfits` | O | 시작 전 |
 | OUTFIT-03 | 코디 상세 | `GET` | `/outfits/{outfitId}` | O | 시작 전 |
@@ -159,6 +159,7 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 | `Season` | `SPRING_AUTUMN` `SUMMER` `WINTER` | 의류 시즌 |
 | `PersonalColor` | `SPRING_LIGHT` `SPRING_WARM` `SPRING_BRIGHT` `SUMMER_LIGHT` `SUMMER_COOL` `SUMMER_SOFT` `AUTUMN_SOFT` `AUTUMN_WARM` `AUTUMN_DEEP` `WINTER_DEEP` `WINTER_COOL` `WINTER_BRIGHT` | 12톤 (#37 #58). 한글명·팔레트는 `personal_color`·`personal_color_palette` 시드 |
 | `Feedback` | `LIKE` `DISLIKE` | RECOM-03/04 |
+| `ClosetType` | `ALL` `SINGLE` `SET` | CLOSET-01 `type` 쿼리 · 응답 `items[].type` 은 SINGLE·SET 만 |
 | `DiagnosisStatus` | `PENDING` `PROCESSING` `COMPLETED` `FAILED` | COLOR (#56) |
 | `VerificationPurpose` | `SIGNUP` `PASSWORD_RESET` | AUTH-01/02 |
 | `Role` | `ADMIN` `USER` | users.role |
