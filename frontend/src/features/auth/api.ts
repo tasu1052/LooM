@@ -26,7 +26,7 @@ export async function confirmEmailVerification(
   purpose: VerificationPurpose,
   code: string,
 ) {
-  const result = await apiRequest<{ verificationToken: string }>(
+  const result = await apiRequest<{ verificationToken: string; expiresIn: number }>(
     '/auth/email-verifications/confirm',
     {
       method: 'POST',
@@ -34,7 +34,12 @@ export async function confirmEmailVerification(
       json: { email, purpose, code },
     },
   )
-  if (typeof result?.verificationToken !== 'string' || !result.verificationToken.trim()) {
+  if (
+    typeof result?.verificationToken !== 'string' ||
+    !result.verificationToken.trim() ||
+    !Number.isInteger(result.expiresIn) ||
+    result.expiresIn <= 0
+  ) {
     throw new Error('이메일 인증 응답을 확인해주세요.')
   }
   return result
