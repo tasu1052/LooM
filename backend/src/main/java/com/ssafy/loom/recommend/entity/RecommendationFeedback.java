@@ -11,10 +11,11 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 import lombok.AccessLevel;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/** 1회 등록, 변경·취소 불가 (#54). 등록 API 는 S15P31A104-54. */
+/** 1회 등록, 변경·취소 불가 (#54). */
 @Entity
 @Table(name = "recommendation_feedback")
 @Getter
@@ -41,4 +42,13 @@ public class RecommendationFeedback {
 
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
+
+    @Builder
+    private RecommendationFeedback(Integer userId, Integer clothesId, Feedback feedback) {
+        this.userId = userId;
+        this.clothesId = clothesId;
+        this.feedback = feedback;
+        this.createdAt = LocalDateTime.now();
+        this.updatedAt = this.createdAt;
+    }
 }

@@ -117,8 +117,8 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 | USER-04 | 비밀번호 변경 | `PUT` | `/users/password` | O | 시작 전 |
 | RECOM-01 | 추천 생성 (단벌·단계별 공용, 동기) | `POST` | `/recommendations` | O | 진행 중 |
 | RECOM-02 | 추천 결과 조회 | `GET` | `/recommendations/{recommendationId}` | O | 진행 중 |
-| RECOM-03 | 좋아요 등록 (1회, 변경 불가) | `POST` | `/clothes/{clothesId}/like` | O | 시작 전 |
-| RECOM-04 | 싫어요 등록 (1회, 변경 불가) | `POST` | `/clothes/{clothesId}/dislike` | O | 시작 전 |
+| RECOM-03 | 좋아요 등록 (1회, 변경 불가) | `POST` | `/clothes/{clothesId}/like` | O | 진행 중 |
+| RECOM-04 | 싫어요 등록 (1회, 변경 불가) | `POST` | `/clothes/{clothesId}/dislike` | O | 진행 중 |
 | CLOSET-01 | 옷장 조회 (type=ALL\|SINGLE\|SET, category 필터) | `GET` | `/closet` | O | 시작 전 |
 | CLOSET-02 | 단품 추가 (중복 409) | `POST` | `/closet/clothes` | O | 시작 전 |
 | CLOSET-03 | 추천 세트 추가 (구성 단품 자동 저장) | `POST` | `/closet/outfits` | O | 시작 전 |
