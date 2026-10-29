@@ -9,9 +9,11 @@ import org.springframework.http.HttpStatus;
 @RequiredArgsConstructor
 public enum ErrorCode {
     VALIDATION_ERROR(HttpStatus.BAD_REQUEST, "입력값을 확인해주세요."),
+    VERIFICATION_FAILED(HttpStatus.BAD_REQUEST, "인증 정보가 올바르지 않거나 만료되었습니다."),
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "인증이 필요합니다."),
     ONBOARDING_REQUIRED(HttpStatus.FORBIDDEN, "온보딩을 먼저 완료해주세요."),
     RESOURCE_NOT_FOUND(HttpStatus.NOT_FOUND, "요청한 리소스를 찾을 수 없습니다."),
+    EMAIL_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 가입된 이메일입니다."),
     ALREADY_SAVED(HttpStatus.CONFLICT, "이미 옷장에 저장된 항목입니다."),
     FEEDBACK_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 피드백을 등록했습니다."),
     RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "잠시 후 다시 시도해주세요."),

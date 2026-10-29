@@ -8,4 +8,6 @@ public interface RecommendationFeedbackRepository
         extends JpaRepository<RecommendationFeedback, Integer> {
 
     List<RecommendationFeedback> findAllByUserId(Integer userId);
+
+    boolean existsByUserIdAndClothesId(Integer userId, Integer clothesId);
 }

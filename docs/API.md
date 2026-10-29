@@ -1,5 +1,4 @@
 # Loom API 명세서
-
 > 관리 방식: GitLab Merge Request
 > 문서 위치: `docs/API.md` (정본) · 원출처: 팀 Notion "API 명세서" (10-27 동기화)
 > Base URL: `/api`
@@ -10,7 +9,7 @@
 
 | 문서 | 도메인 | 담당 |
 |---|---|---|
-| `api/auth.md` | AUTH 인증 (7) | TBD |
+| `api/auth.md` | AUTH 인증 (7) | 이영주 |
 | `api/user.md` | USER 내 정보·온보딩 (4) | TBD |
 | `api/rec.md` | RECOM 추천 (4) | TBD |
 | `api/closet.md` | CLOSET 옷장 (5) | TBD |
@@ -98,27 +97,27 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 
 ---
 
-# 3. 활성 API 목록 (27개, 소셜 신규 API 계약 TBD #71)
+# 3. 활성 API 목록 (27개, 소셜 신규 API 계약 TBD #74)
 
 상태: `시작 전` · `진행 중` · `완료` · `보류`.
 
 | ID | API | Method | URI | 인증 | 상태 |
 |---|---|---|---|---|---|
-| AUTH-01 | 인증 이메일 요청 | `POST` | `/auth/email-verifications` | X | 시작 전 |
-| AUTH-02 | 인증 코드 확인 → verificationToken 발급 | `POST` | `/auth/email-verifications/confirm` | X | 시작 전 |
-| AUTH-03 | 유저 생성(성별·연령대·`termsAgreed`, #70·#72) | `POST` | `/auth/signup` | X | 시작 전 |
-| AUTH-04 | 로그인 | `POST` | `/auth/login` | X | 시작 전 |
-| AUTH-05 | 비밀번호 재설정 (verificationToken) | `POST` | `/auth/password-reset` | X | 시작 전 |
+| AUTH-01 | 인증 이메일 요청 | `POST` | `/auth/email-verifications` | X | 진행 중 |
+| AUTH-02 | 인증 코드 확인 → verificationToken 발급 | `POST` | `/auth/email-verifications/confirm` | X | 진행 중 |
+| AUTH-03 | 유저 생성(성별·연령대·`termsAgreed`, #73·#75) | `POST` | `/auth/signup` | X | 진행 중 |
+| AUTH-04 | 로그인 | `POST` | `/auth/login` | X | 진행 중 |
+| AUTH-05 | 비밀번호 재설정 (verificationToken) | `POST` | `/auth/password-reset` | X | 진행 중 |
 | AUTH-06 | 토큰 재발급 ⚠️ 선행: refresh 저장소 (#53) | `POST` | `/auth/refresh` | X | 보류 |
 | AUTH-07 | 로그아웃 ⚠️ 선행: 세션 폐기 정책 (#53) | `POST` | `/auth/logout` | O | 보류 |
-| USER-01 | 내 정보 조회 (온보딩 전에도 가입 성별·연령대 반환, #70) | `GET` | `/users` | O | 시작 전 |
-| USER-02 | 온보딩 저장 (전체 교체, 가입 필드 처리 TBD #70) | `PUT` | `/users/onboarding` | O | 시작 전 |
+| USER-01 | 내 정보 조회 (온보딩 전에도 가입 성별·연령대 반환, #73) | `GET` | `/users` | O | 시작 전 |
+| USER-02 | 온보딩 저장 (전체 교체, 가입 필드 처리 TBD #73) | `PUT` | `/users/onboarding` | O | 시작 전 |
 | USER-03 | 개인정보 부분 수정 | `PATCH` | `/users` | O | 시작 전 |
 | USER-04 | 비밀번호 변경 | `PUT` | `/users/password` | O | 시작 전 |
 | RECOM-01 | 추천 생성 (단벌·단계별 공용, 동기) | `POST` | `/recommendations` | O | 진행 중 |
 | RECOM-02 | 추천 결과 조회 | `GET` | `/recommendations/{recommendationId}` | O | 진행 중 |
-| RECOM-03 | 좋아요 등록 (1회, 변경 불가) | `POST` | `/clothes/{clothesId}/like` | O | 시작 전 |
-| RECOM-04 | 싫어요 등록 (1회, 변경 불가) | `POST` | `/clothes/{clothesId}/dislike` | O | 시작 전 |
+| RECOM-03 | 좋아요 등록 (1회, 변경 불가) | `POST` | `/clothes/{clothesId}/like` | O | 진행 중 |
+| RECOM-04 | 싫어요 등록 (1회, 변경 불가) | `POST` | `/clothes/{clothesId}/dislike` | O | 진행 중 |
 | CLOSET-01 | 옷장 조회 (type=ALL\|SINGLE\|SET, category 필터) | `GET` | `/closet` | O | 시작 전 |
 | CLOSET-02 | 단품 추가 (중복 409) | `POST` | `/closet/clothes` | O | 시작 전 |
 | CLOSET-03 | 추천 세트 추가 (구성 단품 자동 저장) | `POST` | `/closet/outfits` | O | 시작 전 |
@@ -173,9 +172,11 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 | HTTP | Code | 의미 |
 |---|---|---|
 | `400` | `VALIDATION_ERROR` | 입력값 오류 (`error.fields` 에 필드·사유) |
+| `400` | `VERIFICATION_FAILED` | 인증 코드 불일치 · 만료 · 5회 초과, verificationToken 무효 · 재사용 (AUTH-02/03/05) |
 | `401` | `UNAUTHORIZED` | 토큰 없음·만료·위조, 로그인 실패 |
 | `403` | `ONBOARDING_REQUIRED` | 온보딩 미완료 — 추천 등 핵심 기능 차단 (#22) |
 | `404` | `RESOURCE_NOT_FOUND` | 리소스 없음 · **타인 소유 리소스 포함** (존재 비노출) |
+| `409` | `EMAIL_ALREADY_EXISTS` | 이미 가입된 이메일 (AUTH-01 SIGNUP · AUTH-03) |
 | `409` | `ALREADY_SAVED` | 옷장 중복 저장 (CLOSET-02/03) |
 | `409` | `FEEDBACK_ALREADY_EXISTS` | 피드백 중복 등록 (RECOM-03/04) |
 | `429` | `RATE_LIMITED` | 재전송 제한 등 (AUTH-01 60초) |
