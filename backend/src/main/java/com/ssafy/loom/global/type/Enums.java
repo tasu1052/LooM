@@ -54,6 +54,12 @@ public final class Enums {
         WINTER
     }
 
+    public enum ClosetType {
+        ALL,
+        SINGLE,
+        SET
+    }
+
     public enum Feedback {
         LIKE,
         DISLIKE

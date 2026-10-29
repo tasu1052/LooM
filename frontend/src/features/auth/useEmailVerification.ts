@@ -17,6 +17,7 @@ export function useEmailVerification(purpose: VerificationPurpose) {
   const [code, setCode] = useState('')
   const [verificationToken, setVerificationToken] = useState<string | null>(null)
   const [expiresAt, setExpiresAt] = useState<number | null>(null)
+  const [tokenExpiresAt, setTokenExpiresAt] = useState<number | null>(null)
   const [resendAt, setResendAt] = useState<number | null>(null)
   const [now, setNow] = useState(() => Date.now())
   const [pending, setPending] = useState(false)
@@ -38,11 +39,11 @@ export function useEmailVerification(purpose: VerificationPurpose) {
   const secondsUntilExpiry =
     expiresAt === null ? 0 : Math.max(0, Math.ceil((expiresAt - now) / 1000))
   const secondsUntilResend = resendAt === null ? 0 : Math.max(0, Math.ceil((resendAt - now) / 1000))
-  const isVerified = Boolean(verificationToken) && expiresAt !== null && expiresAt > now
+  const isVerified = Boolean(verificationToken) && tokenExpiresAt !== null && tokenExpiresAt > now
   const hasRequested = expiresAt !== null
 
   function isVerificationCurrent() {
-    return Boolean(verificationToken) && expiresAt !== null && expiresAt > Date.now()
+    return Boolean(verificationToken) && tokenExpiresAt !== null && tokenExpiresAt > Date.now()
   }
 
   function changeEmail(value: string) {
@@ -52,6 +53,7 @@ export function useEmailVerification(purpose: VerificationPurpose) {
       setCode('')
       setVerificationToken(null)
       setExpiresAt(null)
+      setTokenExpiresAt(null)
       setResendAt(null)
       setError('')
       setNotice('')
@@ -83,6 +85,7 @@ export function useEmailVerification(purpose: VerificationPurpose) {
       const requestedAt = Date.now()
       setCode('')
       setVerificationToken(null)
+      setTokenExpiresAt(null)
       setExpiresAt(requestedAt + result.expiresIn * 1000)
       setResendAt(requestedAt + RESEND_WAIT_SECONDS * 1000)
       setNow(requestedAt)
@@ -117,11 +120,10 @@ export function useEmailVerification(purpose: VerificationPurpose) {
     try {
       const result = await confirmEmailVerification(normalizedEmail, purpose, code)
       if (operationId.current !== currentOperation) return
-      if (expiresAt <= Date.now()) {
-        setError('인증번호가 만료됐어요. 다시 요청해주세요.')
-        return
-      }
+      const verifiedAt = Date.now()
       setVerificationToken(result.verificationToken)
+      setTokenExpiresAt(verifiedAt + result.expiresIn * 1000)
+      setNow(verifiedAt)
       setNotice('이메일 인증을 완료했어요.')
     } catch (verificationError) {
       if (operationId.current === currentOperation) {
@@ -145,7 +147,7 @@ export function useEmailVerification(purpose: VerificationPurpose) {
     isVerificationCurrent,
     pending,
     error,
-    notice,
+    notice: verificationToken && !isVerified ? '' : notice,
     secondsUntilExpiry,
     secondsUntilResend,
     requestCode,

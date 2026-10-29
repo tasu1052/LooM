@@ -5,8 +5,7 @@ import { Input } from '../../../shared/ui/Input'
 import { getErrorMessage } from '../../../shared/api/errorMessages'
 import { resetPassword } from '../api'
 import { formatCountdown, useEmailVerification } from '../useEmailVerification'
-
-const passwordPattern = /^(?=.*[A-Za-z])(?=.*\d).{8,64}$/
+import { isValidPassword, PASSWORD_REQUIREMENTS } from '../password'
 
 export function PasswordResetEntry() {
   const navigate = useNavigate()
@@ -27,8 +26,8 @@ export function PasswordResetEntry() {
       setError('비밀번호를 바꾸려면 이메일 인증을 완료해주세요.')
       return
     }
-    if (!passwordPattern.test(newPassword)) {
-      setError('비밀번호는 영문과 숫자를 포함해 8~64자로 입력해주세요.')
+    if (!isValidPassword(newPassword)) {
+      setError(PASSWORD_REQUIREMENTS)
       return
     }
     if (newPassword !== passwordConfirmation) {
@@ -107,7 +106,7 @@ export function PasswordResetEntry() {
               maxLength={6}
               value={verification.code}
               onChange={(event) => verification.changeCode(event.currentTarget.value)}
-              disabled={verification.isVerified}
+              disabled={Boolean(verification.verificationToken)}
             />
             <Button
               type="button"
@@ -116,6 +115,7 @@ export function PasswordResetEntry() {
               onClick={verification.verifyCode}
               disabled={
                 verification.isVerified ||
+                Boolean(verification.verificationToken) ||
                 verification.pending ||
                 !/^[0-9]{6}$/.test(verification.code) ||
                 verification.secondsUntilExpiry === 0
@@ -127,9 +127,11 @@ export function PasswordResetEntry() {
           <p className="auth-caption" aria-live="polite">
             {verification.isVerified
               ? verification.notice
-              : verification.secondsUntilExpiry > 0
-                ? `인증번호가 ${formatCountdown(verification.secondsUntilExpiry)} 후 만료돼요.`
-                : '인증번호가 만료됐어요. 다시 요청해주세요.'}
+              : verification.verificationToken
+                ? '이메일 인증이 만료됐어요. 인증번호를 다시 요청해주세요.'
+                : verification.secondsUntilExpiry > 0
+                  ? `인증번호가 ${formatCountdown(verification.secondsUntilExpiry)} 후 만료돼요.`
+                  : '인증번호가 만료됐어요. 다시 요청해주세요.'}
           </p>
         </div>
       )}
