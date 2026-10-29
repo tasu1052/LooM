@@ -91,12 +91,7 @@ public class ClosetService {
     /** CLOSET-03. 세트 저장 + 구성 단품 자동 저장(이미 있으면 유지, #31). 같은 구성이 이미 있으면 409. */
     @Transactional
     public Integer addOutfit(Integer userId, Map<String, Integer> clothesIds) {
-        if (!SLOTS.containsAll(clothesIds.keySet())
-                || !clothesIds.containsKey("top")
-                || !clothesIds.containsKey("bottom")
-                || clothesIds.values().stream().anyMatch(Objects::isNull)) {
-            throw new BusinessException(ErrorCode.VALIDATION_ERROR);
-        }
+        requireSlots(clothesIds);
         requireAvailable(clothesIds.values());
         boolean duplicate =
                 closetOutfitRepository.findAllByUserId(userId).stream()
@@ -132,6 +127,16 @@ public class ClosetService {
                         .findByIdAndUserId(closetOutfitId, userId)
                         .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND));
         closetOutfitRepository.delete(entry);
+    }
+
+    /** 슬롯 키는 SLOTS 안, top · bottom 필수, 값 null 금지 (#32). 세트 · 코디 공용. */
+    public static void requireSlots(Map<String, Integer> clothesIds) {
+        if (!SLOTS.containsAll(clothesIds.keySet())
+                || !clothesIds.containsKey("top")
+                || !clothesIds.containsKey("bottom")
+                || clothesIds.values().stream().anyMatch(Objects::isNull)) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR);
+        }
     }
 
     private ClosetClothes saveClothes(Integer userId, Integer clothesId) {
