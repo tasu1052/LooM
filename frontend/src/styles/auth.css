@@ -72,6 +72,14 @@
   width: 440px;
   gap: 28px;
 }
+.signup-age-container {
+  container-type: inline-size;
+}
+@container (min-width: 400px) {
+  .signup-age-options {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
 .auth-verification-fields {
   display: flex;
   flex-direction: column;
