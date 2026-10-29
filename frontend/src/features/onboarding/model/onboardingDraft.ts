@@ -2,7 +2,7 @@ import { ONBOARDING_DRAFT_STORAGE_KEY } from '../../../shared/auth/storageKeys'
 import { session } from '../../../shared/auth/session'
 
 export type Gender = 'MALE' | 'FEMALE'
-export type AgeGroup = 'UNDER_20' | 'TWENTIES' | 'THIRTIES_PLUS'
+export type AgeGroup = 'UNDER_20' | 'EARLY_TWENTIES' | 'LATE_TWENTIES' | 'THIRTIES_PLUS'
 export type Fit = 'SLIM' | 'STANDARD' | 'OVER'
 
 export type OnboardingBasicInfo = {
@@ -40,7 +40,8 @@ function isDraft(value: unknown): value is OnboardingBasicInfo {
     (draft.gender === null || draft.gender === 'MALE' || draft.gender === 'FEMALE') &&
     (draft.ageGroup === null ||
       draft.ageGroup === 'UNDER_20' ||
-      draft.ageGroup === 'TWENTIES' ||
+      draft.ageGroup === 'EARLY_TWENTIES' ||
+      draft.ageGroup === 'LATE_TWENTIES' ||
       draft.ageGroup === 'THIRTIES_PLUS') &&
     typeof draft.heightCm === 'string' &&
     typeof draft.weightKg === 'string' &&

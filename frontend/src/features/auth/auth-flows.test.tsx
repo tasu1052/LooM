@@ -71,7 +71,7 @@ describe('인증 화면 API 흐름', () => {
     expect(session.getSnapshot().status).toBe('anonymous')
     fireEvent.change(screen.getByLabelText('비밀번호'), { target: { value: 'loom1234' } })
     fireEvent.click(screen.getByRole('button', { name: '로그인' }))
-    expect(await screen.findByRole('heading', { name: '나를 알아가는 시간' })).toBeDefined()
+    expect(await screen.findByRole('heading', { name: '기본 정보를 알려주세요' })).toBeDefined()
     expect(session.getSnapshot()).toMatchObject({
       status: 'authenticated',
       accessToken: 'registered-user-token',
@@ -113,7 +113,7 @@ describe('인증 화면 API 흐름', () => {
     fireEvent.change(screen.getByLabelText('비밀번호'), { target: { value: 'loom1234' } })
     fireEvent.click(screen.getByRole('button', { name: '로그인' }))
 
-    expect(await screen.findByRole('heading', { name: '나를 알아가는 시간' })).toBeDefined()
+    expect(await screen.findByRole('heading', { name: '기본 정보를 알려주세요' })).toBeDefined()
     expect(session.getSnapshot()).toMatchObject({
       status: 'authenticated',
       accessToken: 'onboarding-token',

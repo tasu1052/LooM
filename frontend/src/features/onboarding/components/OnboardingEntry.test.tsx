@@ -32,10 +32,10 @@ describe('온보딩 기본 정보', () => {
     expect(screen.getByLabelText('몸무게').hasAttribute('required')).toBe(false)
 
     fireEvent.click(screen.getByRole('button', { name: '여성' }))
-    fireEvent.click(screen.getByRole('button', { name: '20대' }))
+    fireEvent.click(screen.getByRole('button', { name: '20대 초반' }))
     expect(next.disabled).toBe(true)
 
-    fireEvent.click(screen.getByRole('radio', { name: '스탠더드 (STANDARD)' }))
+    fireEvent.click(screen.getByRole('radio', { name: '정핏 (STANDARD)' }))
     expect(next.disabled).toBe(false)
   })
 
@@ -62,7 +62,7 @@ describe('온보딩 기본 정보', () => {
   it('세션에 남아 있는 입력값을 화면에 복원한다', () => {
     saveOnboardingDraft({
       gender: 'FEMALE',
-      ageGroup: 'TWENTIES',
+      ageGroup: 'LATE_TWENTIES',
       heightCm: '168.5',
       weightKg: '',
       fit: 'STANDARD',
@@ -71,17 +71,17 @@ describe('온보딩 기본 정보', () => {
     render(<OnboardingEntry />)
 
     expect(screen.getByRole('button', { name: '여성' }).getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByRole('button', { name: '20대' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: '20대 후반' }).getAttribute('aria-pressed')).toBe('true')
     expect((screen.getByLabelText('키') as HTMLInputElement).value).toBe('168.5')
     expect(
-      (screen.getByRole('radio', { name: '스탠더드 (STANDARD)' }) as HTMLInputElement).checked,
+      (screen.getByRole('radio', { name: '정핏 (STANDARD)' }) as HTMLInputElement).checked,
     ).toBe(true)
   })
 
   it('새 로그인에서는 이전 온보딩 초안을 비운다', () => {
     saveOnboardingDraft({
       gender: 'FEMALE',
-      ageGroup: 'TWENTIES',
+      ageGroup: 'LATE_TWENTIES',
       heightCm: '168',
       weightKg: '55',
       fit: 'STANDARD',

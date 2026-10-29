@@ -1,6 +1,6 @@
 # 02. 온보딩
 
-API: USER-02 온보딩 저장, COLOR-01 ~ 02 · 상세 명세 `api/user.md` · 에픽 S15P31A104-3 · 결정 [#19 #22 #23 #49~#51 #57](../DECISIONS.md)
+API: USER-02 온보딩 저장, COLOR-01 ~ 02 · 상세 명세 `api/user.md` · 에픽 S15P31A104-3 · 결정 [#19 #22 #23 #49~#51 #57 #68](../DECISIONS.md)
 
 ## 목적
 

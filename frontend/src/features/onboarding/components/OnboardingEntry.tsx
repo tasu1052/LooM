@@ -21,8 +21,9 @@ const GENDERS: { label: string; value: Gender }[] = [
 ]
 
 const AGE_GROUPS: { label: string; value: AgeGroup }[] = [
-  { label: '20세 미만', value: 'UNDER_20' },
-  { label: '20대', value: 'TWENTIES' },
+  { label: '10대', value: 'UNDER_20' },
+  { label: '20대 초반', value: 'EARLY_TWENTIES' },
+  { label: '20대 후반', value: 'LATE_TWENTIES' },
   { label: '30대 이상', value: 'THIRTIES_PLUS' },
 ]
 
@@ -34,19 +35,19 @@ const FIT_OPTIONS: {
 }[] = [
   {
     value: 'SLIM',
-    label: '슬림',
+    label: '슬림핏',
     description: '몸에 맞게 떨어지는',
     silhouette: 'w-18',
   },
   {
     value: 'STANDARD',
-    label: '스탠더드',
+    label: '정핏',
     description: '적당히 여유 있는',
     silhouette: 'w-24',
   },
   {
     value: 'OVER',
-    label: '오버',
+    label: '오버핏',
     description: '실루엣이 넉넉한',
     silhouette: 'w-36',
   },
