@@ -85,6 +85,22 @@ public class EmailVerificationService {
         return new VerificationTokenResponse(token, TOKEN_VALIDITY.toSeconds());
     }
 
+    /**
+     * AUTH-03 · 05. verificationToken 이 (email, purpose) 의 확인된 · 미사용 · 미만료 토큰이면 사용 처리한다. 호출한 쪽
+     * 트랜잭션에 묶이므로 가입 · 재설정이 실패하면 사용 처리도 되돌려진다.
+     */
+    @Transactional
+    public void consumeToken(String email, VerificationPurpose purpose, String token) {
+        LocalDateTime now = LocalDateTime.now(clock);
+        EmailVerification verification =
+                verificationRepository
+                        .findLatestVerifiedForUpdate(email, purpose)
+                        .filter(v -> v.isTokenUsable(now))
+                        .filter(v -> hasher.matches(token, v.getSecretHash()))
+                        .orElseThrow(() -> new BusinessException(ErrorCode.VERIFICATION_FAILED));
+        verification.consume(now);
+    }
+
     private void checkMembership(String email, VerificationPurpose purpose) {
         switch (purpose) {
             case SIGNUP -> {

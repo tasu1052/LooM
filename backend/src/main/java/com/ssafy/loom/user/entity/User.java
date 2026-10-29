@@ -8,10 +8,11 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 import lombok.AccessLevel;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/** 추천에 필요한 컬럼만. 나머지는 AUTH/USER 작업(S15P31A104-39)에서 채운다. */
+/** 회원. 탈퇴는 soft delete(deleted_at) 이고 users.email UNIQUE 라 탈퇴한 이메일로 재가입할 수 없다. */
 @Entity
 @Table(name = "users")
 @Getter
@@ -49,6 +50,22 @@ public class User {
 
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
+
+    /** 이메일 가입 (AUTH-03). 이메일 인증을 마쳤으므로 email_verified_at = now. */
+    @Builder
+    private User(String email, String passwordHash, String username, LocalDateTime now) {
+        this.email = email;
+        this.passwordHash = passwordHash;
+        this.username = username;
+        this.role = "USER";
+        this.emailVerifiedAt = now;
+        this.createdAt = now;
+        this.updatedAt = now;
+    }
+
+    public boolean isDeleted() {
+        return deletedAt != null;
+    }
 
     public boolean isOnboardingCompleted() {
         return onboardingCompletedAt != null;

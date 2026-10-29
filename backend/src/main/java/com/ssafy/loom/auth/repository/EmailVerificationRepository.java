@@ -26,6 +26,19 @@ public interface EmailVerificationRepository extends JpaRepository<EmailVerifica
             """)
     Optional<EmailVerification> findLatestForUpdate(String email, VerificationPurpose purpose);
 
+    /** verificationToken 사용(AUTH-03 · 05)용. 확인된 · 미사용 행 중 최근 것. 같은 토큰 동시 사용을 막으려고 잠근다. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query(
+            """
+            select v from EmailVerification v
+            where v.email = :email and v.purpose = :purpose
+              and v.verifiedAt is not null and v.consumedAt is null
+            order by v.createdAt desc, v.id desc
+            limit 1
+            """)
+    Optional<EmailVerification> findLatestVerifiedForUpdate(
+            String email, VerificationPurpose purpose);
+
     /** 새 코드를 만들기 전에 아직 살아 있는 이전 코드(미확인)를 끝낸다. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(

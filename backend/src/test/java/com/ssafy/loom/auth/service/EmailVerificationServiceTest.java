@@ -192,6 +192,60 @@ class EmailVerificationServiceTest {
                 () -> service.confirmCode(EMAIL, SIGNUP, "123456"), ErrorCode.VERIFICATION_FAILED);
     }
 
+    // ── AUTH-03 · 05 토큰 사용 ─────────────────────────────
+
+    @Test
+    void 유효한_토큰이면_사용_처리한다() {
+        EmailVerification row = verifiedRow(NOW.minusMinutes(1));
+        givenVerifiedRow(row);
+
+        service.consumeToken(EMAIL, SIGNUP, "the-token");
+
+        assertThat(row.getConsumedAt()).isEqualTo(NOW);
+    }
+
+    @Test
+    void 토큰이_다르면_400_사용_처리하지_않는다() {
+        EmailVerification row = verifiedRow(NOW.minusMinutes(1));
+        givenVerifiedRow(row);
+
+        assertErrorCode(
+                () -> service.consumeToken(EMAIL, SIGNUP, "other-token"),
+                ErrorCode.VERIFICATION_FAILED);
+        assertThat(row.getConsumedAt()).isNull();
+    }
+
+    @Test
+    void 토큰이_10분_지났으면_400() {
+        givenVerifiedRow(verifiedRow(NOW.minusMinutes(10)));
+
+        assertErrorCode(
+                () -> service.consumeToken(EMAIL, SIGNUP, "the-token"),
+                ErrorCode.VERIFICATION_FAILED);
+    }
+
+    @Test
+    void 쓸_수_있는_토큰이_없으면_400() {
+        when(verificationRepository.findLatestVerifiedForUpdate(EMAIL, SIGNUP))
+                .thenReturn(Optional.empty());
+
+        assertErrorCode(
+                () -> service.consumeToken(EMAIL, SIGNUP, "the-token"),
+                ErrorCode.VERIFICATION_FAILED);
+    }
+
+    /** verifiedAt 에 확인을 마치고 토큰 the-token 을 받은 행 (토큰 유효 10분) */
+    private EmailVerification verifiedRow(LocalDateTime verifiedAt) {
+        EmailVerification row = row(verifiedAt.minusMinutes(1));
+        row.verify(hasher.hash("the-token"), verifiedAt, verifiedAt.plusMinutes(10));
+        return row;
+    }
+
+    private void givenVerifiedRow(EmailVerification row) {
+        when(verificationRepository.findLatestVerifiedForUpdate(EMAIL, SIGNUP))
+                .thenReturn(Optional.of(row));
+    }
+
     /** 코드 123456 으로 createdAt 에 만든 행 (유효 5분) */
     private EmailVerification row(LocalDateTime createdAt) {
         return EmailVerification.builder()
