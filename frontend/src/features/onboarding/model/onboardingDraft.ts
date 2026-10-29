@@ -1,9 +1,9 @@
 import { ONBOARDING_DRAFT_STORAGE_KEY } from '../../../shared/auth/storageKeys'
 import { session } from '../../../shared/auth/session'
+import type { Situation, Style } from '../../../shared/types/preferences'
+export type { Situation, Style } from '../../../shared/types/preferences'
 
 export type Fit = 'SLIM' | 'STANDARD' | 'OVER'
-export type Style = 'FORMAL_CLASSIC' | 'CASUAL_DAILY' | 'STREET_HIPHOP' | 'AMEKAJI_GORPCORE'
-export type Situation = 'DAILY' | 'WORK' | 'FORMAL' | 'DATE' | 'EXERCISE' | 'TRAVEL'
 export type OnboardingStep = 1 | 2 | 3
 
 export type OnboardingDraft = {
