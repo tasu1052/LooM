@@ -88,7 +88,7 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 
 | Domain | 범위 |
 |---|---|
-| `AUTH` | 이메일 인증 · 회원가입 · 로그인 · 비밀번호 재설정 · (조건부) 토큰 재발급 · 로그아웃 |
+| `AUTH` | 이메일 인증 · 회원가입(가입 프로필·이용약관 동의) · 로그인 · 소셜 가입/로그인(계약 TBD, [가입 규칙](spec/01-auth.md)) · 비밀번호 재설정 · (조건부) 토큰 재발급 · 로그아웃 |
 | `USER` | 내 정보 조회 · 온보딩 저장 · 부분 수정 · 비밀번호 변경 |
 | `RECOM` | 추천 생성 · 결과 조회 · 좋아요/싫어요 (구 REC, #54 #55) |
 | `CLOSET` | 옷장 조회 · 단품/세트 추가·삭제 |
@@ -98,7 +98,7 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 
 ---
 
-# 3. 활성 API 목록 (27개)
+# 3. 활성 API 목록 (27개, 소셜 신규 API 계약 TBD #71)
 
 상태: `시작 전` · `진행 중` · `완료` · `보류`.
 
@@ -106,13 +106,13 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 |---|---|---|---|---|---|
 | AUTH-01 | 인증 이메일 요청 | `POST` | `/auth/email-verifications` | X | 시작 전 |
 | AUTH-02 | 인증 코드 확인 → verificationToken 발급 | `POST` | `/auth/email-verifications/confirm` | X | 시작 전 |
-| AUTH-03 | 유저 생성(회원가입) | `POST` | `/auth/signup` | X | 시작 전 |
+| AUTH-03 | 유저 생성(성별·연령대·이용약관 동의 포함, #70) | `POST` | `/auth/signup` | X | 시작 전 |
 | AUTH-04 | 로그인 | `POST` | `/auth/login` | X | 시작 전 |
 | AUTH-05 | 비밀번호 재설정 (verificationToken) | `POST` | `/auth/password-reset` | X | 시작 전 |
 | AUTH-06 | 토큰 재발급 ⚠️ 선행: refresh 저장소 (#53) | `POST` | `/auth/refresh` | X | 보류 |
 | AUTH-07 | 로그아웃 ⚠️ 선행: 세션 폐기 정책 (#53) | `POST` | `/auth/logout` | O | 보류 |
-| USER-01 | 내 정보 조회 | `GET` | `/users` | O | 시작 전 |
-| USER-02 | 온보딩 저장 (전체 교체, 최초 완료 시 completed_at) | `PUT` | `/users/onboarding` | O | 시작 전 |
+| USER-01 | 내 정보 조회 (온보딩 전에도 가입 성별·연령대 반환, #70) | `GET` | `/users` | O | 시작 전 |
+| USER-02 | 온보딩 저장 (전체 교체, 가입 필드 처리 TBD #70) | `PUT` | `/users/onboarding` | O | 시작 전 |
 | USER-03 | 개인정보 부분 수정 | `PATCH` | `/users` | O | 시작 전 |
 | USER-04 | 비밀번호 변경 | `PUT` | `/users/password` | O | 시작 전 |
 | RECOM-01 | 추천 생성 (단벌·단계별 공용, 동기) | `POST` | `/recommendations` | O | 진행 중 |
