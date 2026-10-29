@@ -35,6 +35,9 @@
 | 16 | 10-26 | 비밀번호 찾기는 AUTH-01/02 인증 플로우 재사용 | | AUTH-05 |
 | 17 | 10-26 | 이메일 발송 Gmail SMTP | | BE 설정 |
 | 18 | 10-26 | ~~회원 탈퇴 추가 (soft delete)~~ | **변경됨 → #63** (보류) | API 목록에 USER-05 |
+| 70 | 10-28 | 비밀번호 특수문자 **허용, 필수 아님** (영문 1 + 숫자 1 필수, 공백 · 비ASCII 금지). 비밀번호 찾기에서 미가입 이메일은 **404 로 알린다** (가입 여부 비노출보다 안내 우선) | #13 보완 | [api/auth.md](api/auth.md) · AUTH-01/03/05 |
+| 71 | 10-28 | 인증 코드 · verificationToken 은 서버 비밀키 HMAC 으로 `email_verifications.secret_hash` 에만 저장. verificationToken 은 일회용 랜덤값, 유효 **10분**, 사용 시 `consumed_at` | 서명 토큰 대신 DB 방식 — 재사용 차단이 쉬움 | [api/auth.md](api/auth.md) · AUTH-02/03/05 |
+| 72 | 10-28 | dev · test 프로필은 인증 메일 대신 **서버 로그에 코드 출력**. prod 만 Gmail SMTP | Gmail 계정 없이 로컬 개발 | AUTH-01 · BE 설정 |
 
 ### 온보딩 · 프로필
 
