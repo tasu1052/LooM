@@ -21,8 +21,8 @@
 | 인증 코드 | 6자리 숫자, 유효 5분, 재요청 60초, 실패 5회면 무효 (#12). 평문 저장 금지 — 서버 비밀키 HMAC-SHA256 을 `email_verifications.secret_hash` 에 |
 | verificationToken | AUTH-02 성공 시 발급하는 **일회용 랜덤 토큰**(32바이트, base64url). 유효 10분 (#71). 같은 행의 `secret_hash` 를 토큰 HMAC 으로 교체하고, 가입 · 재설정에 쓰면 `consumed_at` 기록. 이메일 · purpose · verificationId 에 결속 |
 | accessToken | JWT HS256, `sub`=userId, `role` 클레임, 30분. refresh 없음 (#53). 검증 · 401 처리는 S15P31A104-34 |
-| 메일 발송 | Gmail SMTP, 발신 계정은 환경변수 (#17). **dev · test 프로필은 메일 대신 서버 로그에 코드 출력** (#72). 발송은 커밋 후 비동기 — 응답은 접수(202)만 뜻한다 |
-| 비밀값 | `JWT_SECRET` · `VERIFICATION_SECRET` · `MAIL_USERNAME` · `MAIL_PASSWORD` 는 환경변수만. 로그 · 응답에 코드 · 토큰 · 비밀번호를 남기지 않는다 (dev 메일 대체 로그만 예외) |
+| 메일 발송 | Gmail SMTP, 발신 계정은 환경변수 (#17). **dev · prod 모두 실제 발송, 자동 테스트만 로그 출력** (#76). 발송은 커밋 후 비동기 — 응답은 접수(202)만 뜻한다 |
+| 비밀값 | `JWT_SECRET` · `VERIFICATION_SECRET` · `MAIL_USERNAME` · `MAIL_PASSWORD` 는 환경변수만. 로그 · 응답에 코드 · 토큰 · 비밀번호를 남기지 않는다 (자동 테스트의 메일 대체 로그만 예외) |
 
 ## 이 도메인의 ErrorCode
 
