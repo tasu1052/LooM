@@ -89,4 +89,14 @@ public class EmailVerification {
         this.secretHash = tokenHash;
         this.expiresAt = tokenExpiresAt;
     }
+
+    /** 가입 · 재설정에 쓸 수 있는 verificationToken 인가: 확인됨 · 미사용 · 미만료. */
+    public boolean isTokenUsable(LocalDateTime now) {
+        return verifiedAt != null && consumedAt == null && now.isBefore(expiresAt);
+    }
+
+    /** verificationToken 을 썼다. 같은 토큰으로 다시 가입 · 재설정할 수 없다. */
+    public void consume(LocalDateTime now) {
+        this.consumedAt = now;
+    }
 }

@@ -8,6 +8,8 @@ public interface UserRepository extends JpaRepository<User, Integer> {
 
     Optional<User> findByIdAndDeletedAtIsNull(Integer id);
 
+    Optional<User> findByEmail(String email);
+
     boolean existsByEmail(String email);
 
     boolean existsByEmailAndDeletedAtIsNull(String email);
