@@ -165,11 +165,6 @@
   height: 20px;
   overflow: hidden;
 }
-.auth-provider-icon--naver img {
-  width: 48px;
-  max-width: none;
-  flex: 0 0 auto;
-}
 .auth-prompt {
   font-size: 12px;
   line-height: 1.5;

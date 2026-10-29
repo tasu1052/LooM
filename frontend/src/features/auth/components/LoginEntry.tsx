@@ -95,7 +95,24 @@ export function LoginEntry() {
         ].map((provider) => (
           <Button key={provider.name} variant="secondary" disabled>
             <span className={'auth-provider-icon auth-provider-icon--' + provider.style}>
-              <img src={provider.icon} alt="" />
+              {provider.style === 'naver' ? (
+                <svg viewBox="14 14 20 20" width="20" height="20" aria-hidden="true">
+                  <filter id="naver-transparent-icon" colorInterpolationFilters="sRGB">
+                    <feColorMatrix
+                      type="matrix"
+                      values="0 0 0 0 0.0118  0 0 0 0 0.6627  0 0 0 0 0.302  -1 0 0 0 1"
+                    />
+                  </filter>
+                  <image
+                    href={provider.icon}
+                    width="48"
+                    height="48"
+                    filter="url(#naver-transparent-icon)"
+                  />
+                </svg>
+              ) : (
+                <img src={provider.icon} alt="" />
+              )}
             </span>
             {provider.name}로 계속하기
           </Button>
