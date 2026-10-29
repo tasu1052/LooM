@@ -11,8 +11,6 @@ import type { OnboardingDraft } from '../model/onboardingDraft'
 
 function makeDraft(overrides: Partial<OnboardingDraft> = {}): OnboardingDraft {
   return {
-    gender: null,
-    ageGroup: null,
     heightCm: '',
     weightKg: '',
     fit: null,
@@ -35,7 +33,7 @@ afterEach(() => {
 })
 
 describe('온보딩 기본 정보', () => {
-  it('성별, 연령대, 선호 핏을 모두 선택해야 다음 단계 버튼이 활성화된다', () => {
+  it('가입 때 입력한 성별·연령대는 다시 묻지 않고 선호 핏을 선택해야 다음 단계로 이동한다', () => {
     render(<OnboardingEntry />)
 
     const next = screen.getByRole('button', { name: '다음 단계' }) as HTMLButtonElement
@@ -46,9 +44,8 @@ describe('온보딩 기본 정보', () => {
     expect(screen.getByLabelText('키').hasAttribute('required')).toBe(false)
     expect(screen.getByLabelText('몸무게').hasAttribute('required')).toBe(false)
 
-    fireEvent.click(screen.getByRole('button', { name: '여성' }))
-    fireEvent.click(screen.getByRole('button', { name: '20대 초반' }))
-    expect(next.disabled).toBe(true)
+    expect(screen.queryByText('성별')).toBeNull()
+    expect(screen.queryByText('연령대')).toBeNull()
 
     fireEvent.click(screen.getByRole('radio', { name: '정핏 (STANDARD)' }))
     expect(next.disabled).toBe(false)
@@ -57,15 +54,11 @@ describe('온보딩 기본 정보', () => {
   it('기본 정보를 세션 초안에 보관하고 취향 선택 단계로 이동한다', () => {
     render(<OnboardingEntry />)
 
-    fireEvent.click(screen.getByRole('button', { name: '남성' }))
-    fireEvent.click(screen.getByRole('button', { name: '30대 이상' }))
     fireEvent.change(screen.getByLabelText('키'), { target: { value: '168.5' } })
     fireEvent.click(screen.getByRole('radio', { name: '오버핏 (OVER)' }))
     fireEvent.click(screen.getByRole('button', { name: '다음 단계' }))
 
     expect(readOnboardingDraft()).toEqual({
-      gender: 'MALE',
-      ageGroup: 'THIRTIES_PLUS',
       heightCm: '168.5',
       weightKg: '',
       fit: 'OVER',
@@ -82,8 +75,6 @@ describe('온보딩 기본 정보', () => {
   it('세션에 남아 있는 입력값을 화면에 복원한다', () => {
     saveOnboardingDraft(
       makeDraft({
-        gender: 'FEMALE',
-        ageGroup: 'LATE_TWENTIES',
         heightCm: '168.5',
         weightKg: '',
         fit: 'STANDARD',
@@ -92,10 +83,6 @@ describe('온보딩 기본 정보', () => {
 
     render(<OnboardingEntry />)
 
-    expect(screen.getByRole('button', { name: '여성' }).getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByRole('button', { name: '20대 후반' }).getAttribute('aria-pressed')).toBe(
-      'true',
-    )
     expect((screen.getByLabelText('키') as HTMLInputElement).value).toBe('168.5')
     expect(
       (screen.getByRole('radio', { name: '정핏 (STANDARD)' }) as HTMLInputElement).checked,
@@ -105,8 +92,6 @@ describe('온보딩 기본 정보', () => {
   it('새 로그인에서는 이전 온보딩 초안을 비운다', () => {
     saveOnboardingDraft(
       makeDraft({
-        gender: 'FEMALE',
-        ageGroup: 'LATE_TWENTIES',
         heightCm: '168',
         weightKg: '55',
         fit: 'STANDARD',
@@ -123,8 +108,6 @@ describe('온보딩 기본 정보', () => {
     })
 
     expect(readOnboardingDraft()).toEqual({
-      gender: null,
-      ageGroup: null,
       heightCm: '',
       weightKg: '',
       fit: null,
@@ -137,8 +120,6 @@ describe('온보딩 기본 정보', () => {
 
   it('스타일과 상황을 각각 하나 이상 선택해야 다음 단계로 이동한다', () => {
     render(<OnboardingEntry />)
-    fireEvent.click(screen.getByRole('button', { name: '남성' }))
-    fireEvent.click(screen.getByRole('button', { name: '20대 후반' }))
     fireEvent.click(screen.getByRole('radio', { name: '정핏 (STANDARD)' }))
     fireEvent.click(screen.getByRole('button', { name: '다음 단계' }))
 
@@ -162,8 +143,6 @@ describe('온보딩 기본 정보', () => {
   it('이전 단계로 돌아와도 선택한 스타일과 상황을 유지한다', () => {
     saveOnboardingDraft(
       makeDraft({
-        gender: 'FEMALE',
-        ageGroup: 'EARLY_TWENTIES',
         fit: 'SLIM',
         styles: ['FORMAL_CLASSIC', 'CASUAL_DAILY'],
         situations: ['DATE'],
@@ -181,8 +160,8 @@ describe('온보딩 기본 정보', () => {
     expect(screen.getByRole('button', { name: '데이트' }).getAttribute('aria-pressed')).toBe('true')
 
     fireEvent.click(screen.getByRole('button', { name: '이전 단계' }))
-    expect(screen.getByRole('button', { name: '20대 초반' }).getAttribute('aria-pressed')).toBe(
-      'true',
+    expect((screen.getByRole('radio', { name: '슬림핏 (SLIM)' }) as HTMLInputElement).checked).toBe(
+      true,
     )
     fireEvent.click(screen.getByRole('button', { name: '다음 단계' }))
     expect(screen.getByRole('button', { name: '포멀 클래식' }).getAttribute('aria-pressed')).toBe(

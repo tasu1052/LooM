@@ -106,7 +106,7 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 |---|---|---|---|---|---|
 | AUTH-01 | 인증 이메일 요청 | `POST` | `/auth/email-verifications` | X | 시작 전 |
 | AUTH-02 | 인증 코드 확인 → verificationToken 발급 | `POST` | `/auth/email-verifications/confirm` | X | 시작 전 |
-| AUTH-03 | 유저 생성(성별·연령대·이용약관 동의 포함, #70) | `POST` | `/auth/signup` | X | 시작 전 |
+| AUTH-03 | 유저 생성(성별·연령대·`termsAgreed`, #70·#72) | `POST` | `/auth/signup` | X | 시작 전 |
 | AUTH-04 | 로그인 | `POST` | `/auth/login` | X | 시작 전 |
 | AUTH-05 | 비밀번호 재설정 (verificationToken) | `POST` | `/auth/password-reset` | X | 시작 전 |
 | AUTH-06 | 토큰 재발급 ⚠️ 선행: refresh 저장소 (#53) | `POST` | `/auth/refresh` | X | 보류 |

@@ -65,6 +65,9 @@ describe('인증 화면 API 흐름', () => {
     fireEvent.change(screen.getByLabelText('비밀번호'), { target: { value: 'loom1234' } })
     fireEvent.change(screen.getByLabelText('비밀번호 확인'), { target: { value: 'loom1234' } })
     fireEvent.change(screen.getByLabelText('닉네임'), { target: { value: '민우' } })
+    fireEvent.click(screen.getByRole('radio', { name: '여성' }))
+    fireEvent.click(screen.getByRole('radio', { name: '20대 초반' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: '이용약관에 동의합니다 (필수)' }))
     fireEvent.click(screen.getByRole('button', { name: '가입하고 취향 엮기 시작' }))
 
     expect(await screen.findByText('회원가입이 완료됐어요. 로그인해주세요.')).toBeDefined()
@@ -94,6 +97,9 @@ describe('인증 화면 API 흐름', () => {
       email: 'minwoo@example.com',
       password: 'loom1234',
       username: '민우',
+      gender: 'FEMALE',
+      ageGroup: 'EARLY_TWENTIES',
+      termsAgreed: true,
       verificationToken: 'signup-verification',
     })
     expect(requestBody(3)).toEqual({ email: 'minwoo@example.com', password: 'loom1234' })

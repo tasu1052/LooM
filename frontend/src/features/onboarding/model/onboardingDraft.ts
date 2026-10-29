@@ -1,16 +1,12 @@
 import { ONBOARDING_DRAFT_STORAGE_KEY } from '../../../shared/auth/storageKeys'
 import { session } from '../../../shared/auth/session'
 
-export type Gender = 'MALE' | 'FEMALE'
-export type AgeGroup = 'UNDER_20' | 'EARLY_TWENTIES' | 'LATE_TWENTIES' | 'THIRTIES_PLUS'
 export type Fit = 'SLIM' | 'STANDARD' | 'OVER'
 export type Style = 'FORMAL_CLASSIC' | 'CASUAL_DAILY' | 'STREET_HIPHOP' | 'AMEKAJI_GORPCORE'
 export type Situation = 'DAILY' | 'WORK' | 'FORMAL' | 'DATE' | 'EXERCISE' | 'TRAVEL'
 export type OnboardingStep = 1 | 2 | 3
 
 export type OnboardingDraft = {
-  gender: Gender | null
-  ageGroup: AgeGroup | null
   heightCm: string
   weightKg: string
   fit: Fit | null
@@ -28,8 +24,6 @@ const STYLE_VALUES: Style[] = [
 const SITUATION_VALUES: Situation[] = ['DAILY', 'WORK', 'FORMAL', 'DATE', 'EXERCISE', 'TRAVEL']
 
 const EMPTY_DRAFT: OnboardingDraft = {
-  gender: null,
-  ageGroup: null,
   heightCm: '',
   weightKg: '',
   fit: null,
@@ -54,12 +48,6 @@ function isDraft(value: unknown): value is OnboardingDraft {
 
   const draft = value as Record<string, unknown>
   return (
-    (draft.gender === null || draft.gender === 'MALE' || draft.gender === 'FEMALE') &&
-    (draft.ageGroup === null ||
-      draft.ageGroup === 'UNDER_20' ||
-      draft.ageGroup === 'EARLY_TWENTIES' ||
-      draft.ageGroup === 'LATE_TWENTIES' ||
-      draft.ageGroup === 'THIRTIES_PLUS') &&
     typeof draft.heightCm === 'string' &&
     typeof draft.weightKg === 'string' &&
     (draft.fit === null ||
@@ -81,8 +69,15 @@ export function readOnboardingDraft(): OnboardingDraft {
     if (raw) {
       const value: unknown = JSON.parse(raw)
       if (isDraft(value)) {
-        memoryDraft = { ...value }
-        return { ...value }
+        memoryDraft = {
+          heightCm: value.heightCm,
+          weightKg: value.weightKg,
+          fit: value.fit,
+          styles: value.styles,
+          situations: value.situations,
+          step: value.step,
+        }
+        return { ...memoryDraft }
       }
     }
     memoryDraft = { ...EMPTY_DRAFT }

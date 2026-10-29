@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router'
 import { Button } from '../../../shared/ui/Button'
 import { Input } from '../../../shared/ui/Input'
 import { AuthTabs } from './AuthTabs'
+import { SignupProfileFields } from './SignupProfileFields'
+import type { SignupProfileValues } from './SignupProfileFields'
 import { signup } from '../api'
 import { getErrorMessage } from '../../../shared/api/errorMessages'
 import { formatCountdown, useEmailVerification } from '../useEmailVerification'
@@ -14,9 +16,19 @@ export function SignupEntry() {
   const verification = useEmailVerification('SIGNUP')
   const [password, setPassword] = useState('')
   const [passwordConfirmation, setPasswordConfirmation] = useState('')
-  const [username, setUsername] = useState('')
+  const [profile, setProfile] = useState<SignupProfileValues>({
+    username: '',
+    gender: null,
+    ageGroup: null,
+    termsAgreed: false,
+  })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+
+  function updateProfile(values: Partial<SignupProfileValues>) {
+    setProfile((current) => ({ ...current, ...values }))
+    setError('')
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -37,8 +49,8 @@ export function SignupEntry() {
       setError('비밀번호가 일치하지 않아요.')
       return
     }
-    if (!username.trim()) {
-      setError('닉네임을 입력해주세요.')
+    if (!profile.username.trim() || !profile.gender || !profile.ageGroup || !profile.termsAgreed) {
+      setError('닉네임, 성별, 연령대와 이용약관 동의를 확인해주세요.')
       return
     }
 
@@ -48,7 +60,10 @@ export function SignupEntry() {
       await signup({
         email: verification.email.trim(),
         password,
-        username: username.trim(),
+        username: profile.username.trim(),
+        gender: profile.gender,
+        ageGroup: profile.ageGroup,
+        termsAgreed: true,
         verificationToken: verification.verificationToken,
       })
       navigate('/login', {
@@ -168,16 +183,11 @@ export function SignupEntry() {
         disabled={!verification.isVerified || verification.pending || busy}
         required
       />
-      <Input
-        label="닉네임"
-        name="username"
-        autoComplete="nickname"
-        value={username}
-        onChange={(event) => setUsername(event.currentTarget.value)}
+      <SignupProfileFields
+        values={profile}
+        onChange={updateProfile}
         disabled={!verification.isVerified || verification.pending || busy}
-        required
       />
-      <p className="auth-caption">성별과 연령대는 가입 후 취향을 설정할 때 알려주세요.</p>
       <Button type="submit" disabled={!verification.isVerified || verification.pending || busy}>
         {busy ? '가입 중…' : '가입하고 취향 엮기 시작'}
       </Button>

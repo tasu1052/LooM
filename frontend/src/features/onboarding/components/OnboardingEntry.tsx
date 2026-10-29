@@ -1,11 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '../../../shared/ui/Button'
-import { Chip } from '../../../shared/ui/Chip'
 import { MeasureInput } from '../../../shared/ui/MeasureInput'
 import { OnboardingLayout } from './OnboardingLayout'
 import { PersonalColorPendingStep } from './PersonalColorPendingStep'
 import { PreferenceEntry } from './PreferenceEntry'
-import { AGE_GROUPS, FIT_OPTIONS, GENDERS } from '../model/options'
+import { FIT_OPTIONS } from '../model/options'
 import {
   readOnboardingDraft,
   saveOnboardingDraft,
@@ -21,7 +20,7 @@ function toggleValue<T>(values: T[], value: T) {
 export function OnboardingEntry() {
   const [draft, setDraft] = useState<OnboardingDraft>(readOnboardingDraft)
   const [notice, setNotice] = useState('')
-  const hasRequiredAnswers = Boolean(draft.gender && draft.ageGroup && draft.fit)
+  const hasRequiredAnswers = Boolean(draft.fit)
 
   function updateDraft<Key extends keyof OnboardingDraft>(key: Key, value: OnboardingDraft[Key]) {
     setDraft((current) => {
@@ -77,7 +76,7 @@ export function OnboardingEntry() {
           <p className="font-mono text-label-mono uppercase text-fg-accent">Basic info</p>
           <h1 className="mt-3 break-keep text-heading-page text-fg">기본 정보를 알려주세요</h1>
           <p className="mt-3 break-keep text-body-default text-fg-muted">
-            성별과 연령대, 선호 핏을 알려주시면 더 잘 어울리는 옷을 추천해드릴게요.
+            선호 핏을 선택하고 키와 몸무게를 입력하면 더 잘 어울리는 옷을 추천해드릴게요.
           </p>
         </header>
 
@@ -86,44 +85,6 @@ export function OnboardingEntry() {
           onSubmit={handleContinue}
         >
           <div className="flex flex-col gap-8">
-            <fieldset className="m-0 grid gap-3 border-0 p-0">
-              <legend className="flex items-center gap-3 text-ui-field-label text-fg">
-                성별 <span className="font-mono text-label-mono text-fg-accent">Required</span>
-              </legend>
-              <div role="group" aria-label="성별 선택" className="flex flex-wrap gap-3">
-                {GENDERS.map((option) => (
-                  <Chip
-                    key={option.value}
-                    selected={draft.gender === option.value}
-                    size="lg"
-                    aria-label={option.label}
-                    onClick={() => updateDraft('gender', option.value)}
-                  >
-                    {option.label}
-                  </Chip>
-                ))}
-              </div>
-            </fieldset>
-
-            <fieldset className="m-0 grid gap-3 border-0 p-0">
-              <legend className="flex items-center gap-3 text-ui-field-label text-fg">
-                연령대 <span className="font-mono text-label-mono text-fg-accent">Required</span>
-              </legend>
-              <div role="group" aria-label="연령대 선택" className="flex flex-wrap gap-3">
-                {AGE_GROUPS.map((option) => (
-                  <Chip
-                    key={option.value}
-                    selected={draft.ageGroup === option.value}
-                    size="lg"
-                    aria-label={option.label}
-                    onClick={() => updateDraft('ageGroup', option.value)}
-                  >
-                    {option.label}
-                  </Chip>
-                ))}
-              </div>
-            </fieldset>
-
             <section className="grid gap-3">
               <h2 className="flex items-center gap-3 text-ui-field-label text-fg">
                 키 · 몸무게{' '}

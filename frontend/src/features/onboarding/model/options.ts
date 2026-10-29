@@ -1,16 +1,4 @@
-import type { AgeGroup, Fit, Gender, Situation, Style } from './onboardingDraft'
-
-export const GENDERS: { label: string; value: Gender }[] = [
-  { label: '남성', value: 'MALE' },
-  { label: '여성', value: 'FEMALE' },
-]
-
-export const AGE_GROUPS: { label: string; value: AgeGroup }[] = [
-  { label: '10대', value: 'UNDER_20' },
-  { label: '20대 초반', value: 'EARLY_TWENTIES' },
-  { label: '20대 후반', value: 'LATE_TWENTIES' },
-  { label: '30대 이상', value: 'THIRTIES_PLUS' },
-]
+import type { Fit, Situation, Style } from './onboardingDraft'
 
 export const FIT_OPTIONS: {
   value: Fit
@@ -53,10 +41,3 @@ export const SITUATION_OPTIONS: { label: string; value: Situation }[] = [
   { label: '운동', value: 'EXERCISE' },
   { label: '여행', value: 'TRAVEL' },
 ]
-
-export function optionLabel<T extends string>(
-  options: { label: string; value: T }[],
-  value: T | null,
-) {
-  return options.find((option) => option.value === value)?.label ?? '미선택'
-}

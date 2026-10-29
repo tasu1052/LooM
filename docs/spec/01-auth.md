@@ -1,6 +1,6 @@
 # 01. 회원가입 · 로그인
 
-API: AUTH-01 ~ AUTH-07 · 소셜 가입 API 계약 TBD · 상세 명세 `api/auth.md` · 에픽 S15P31A104-2 · 결정 [#12~#17 #53 #63 #70 #71](../DECISIONS.md)
+API: AUTH-01 ~ AUTH-07 · 소셜 가입 API 계약 TBD · 상세 명세 `api/auth.md` · 에픽 S15P31A104-2 · 결정 [#12~#17 #53 #63 #70~#72](../DECISIONS.md)
 
 ## 이메일 회원가입
 
@@ -13,7 +13,7 @@ API: AUTH-01 ~ AUTH-07 · 소셜 가입 API 계약 TBD · 상세 명세 `api/aut
 |---|---|---|
 | 인증 메일 요청 (AUTH-01) | Gmail SMTP 로 6자리 코드 발송 **접수** (202 — 전달 완료 아님) | purpose=SIGNUP 은 가입된 이메일 거부. 재요청 60초 제한 (#12, 429) |
 | 코드 확인 (AUTH-02) | 코드 일치 시 일회용 **verificationToken** 발급 | 유효 5분. 5회 실패 시 코드 무효 (#12). 토큰은 이메일 · purpose · verificationId 에 결속 |
-| 유저 생성 (AUTH-03) | verificationToken + 비밀번호 + 닉네임 + 성별 + 연령대 + 이용약관 동의 정보 | 비밀번호 8~64자 영문+숫자 (#13). 닉네임 중복 허용 (#14). 성별·연령대·이용약관 동의 필수 (#70) |
+| 유저 생성 (AUTH-03) | verificationToken + 비밀번호 + 닉네임 + 성별 + 연령대 + `termsAgreed: true` | 비밀번호 8~64자 영문+숫자 (#13). 닉네임 중복 허용 (#14). 성별·연령대·이용약관 동의 필수 (#70, #72) |
 
 - 코드는 `email_verifications.secret_hash` 에 HMAC/해시로만 저장 ([erd.md](../design/erd.md))
 - 이메일 가입 후 **자동 로그인 없음** — 로그인 토큰을 반환하지 않고 AUTH-04 를 호출한다 (#15). 첫 로그인 후 온보딩 ([02](02-onboarding.md))
@@ -27,10 +27,10 @@ API: AUTH-01 ~ AUTH-07 · 소셜 가입 API 계약 TBD · 상세 명세 `api/aut
 | 닉네임 (`username`) | 필수, 중복 허용 (#14) |
 | 성별 (`gender`) | 필수, `Gender`: MALE · FEMALE |
 | 연령대 (`ageGroup`) | 필수, `AgeGroup`: UNDER_20 · EARLY_TWENTIES · LATE_TWENTIES · THIRTIES_PLUS (#68) |
-| 이용약관 동의 | 필수. 미동의 상태에서는 가입 완료 불가. FE와 BE 모두 확인 |
+| 이용약관 동의 (`termsAgreed`) | 필수 Boolean. `true`만 가입 가능 (#72) |
 
 - 성별·연령대는 가입 완료 시 저장하며 온보딩에서 다시 입력받지 않는다.
-- 이용약관 본문·링크·버전, 동의 요청 필드 구조, 동의 이력 저장 방식은 TBD.
+- 이용약관 본문·링크·버전, 동의 이력 저장 방식은 TBD.
 - 별도 선택 동의 항목의 종류와 도입 여부는 TBD.
 
 ## 소셜 로그인 · 첫 가입 추가 정보 (#71)

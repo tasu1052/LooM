@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Logo } from '../../../shared/ui/Logo'
 import { Progress } from '../../../shared/ui/Progress'
-import { AGE_GROUPS, FIT_OPTIONS, GENDERS, optionLabel } from '../model/options'
+import { FIT_OPTIONS } from '../model/options'
 import type { OnboardingDraft } from '../model/onboardingDraft'
 
 const STEPS = ['기본 정보', '취향 선택', '퍼스널 컬러']
@@ -43,14 +43,6 @@ export function OnboardingLayout({ draft, children }: OnboardingLayoutProps) {
             </p>
           </div>
           <dl className="m-0 flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-3 text-body-small">
-              <dt className="text-fg-muted">성별</dt>
-              <dd className="m-0 text-fg">{optionLabel(GENDERS, draft.gender)}</dd>
-            </div>
-            <div className="flex items-center justify-between gap-3 text-body-small">
-              <dt className="text-fg-muted">연령대</dt>
-              <dd className="m-0 text-fg">{optionLabel(AGE_GROUPS, draft.ageGroup)}</dd>
-            </div>
             <div className="flex items-center justify-between gap-3 text-body-small">
               <dt className="text-fg-muted">선호 핏</dt>
               <dd className="m-0 text-fg">
