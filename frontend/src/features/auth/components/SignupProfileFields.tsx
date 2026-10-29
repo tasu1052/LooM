@@ -61,7 +61,7 @@ export function SignupProfileFields({
         <legend className="flex items-center gap-3 text-ui-field-label text-fg">
           연령대 <span className="font-mono text-label-mono text-fg-accent">필수</span>
         </legend>
-        <div className="flex flex-wrap gap-3">
+        <div className="grid grid-cols-2 gap-3">
           {AGE_GROUP_OPTIONS.map((option) => (
             <label key={option.value} className="block cursor-pointer">
               <input
@@ -73,7 +73,7 @@ export function SignupProfileFields({
                 onChange={() => onChange({ ageGroup: option.value })}
                 required
               />
-              <span className="inline-flex h-11 items-center justify-center border border-line bg-page px-5 text-body-default text-fg transition-colors peer-checked:border-line-strong peer-checked:bg-inverse peer-checked:text-fg-inverse peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-accent peer-focus-visible:outline-offset-1">
+              <span className="flex h-11 w-full items-center justify-center border border-line bg-page px-5 text-body-default text-fg transition-colors peer-checked:border-line-strong peer-checked:bg-inverse peer-checked:text-fg-inverse peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-accent peer-focus-visible:outline-offset-1">
                 {option.label}
               </span>
             </label>
