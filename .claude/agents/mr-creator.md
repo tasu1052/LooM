@@ -35,7 +35,7 @@ Load `.env` (`set -a; . ./.env; set +a`). Prefer `glab` if installed; otherwise 
 
 1. Confirm the remote is `lab.ssafy.com/s15-final/S15P31A104`.
 2. Confirm the current branch matches `[<fe|be|ai>/]<type>/<kebab-description>-S15P31A104-N` and ends in `ISSUE_KEY`.
-3. Refuse `master`, `main`, `develop`, `dev`, `dev-fe`, `dev-be`, `dev-ai`.
+3. Refuse `master`, `main`, `FE-main`, `BE-main`, `develop`, `dev`. Never push to `FE-main` or `BE-main`: they are deploy pointers fast-forwarded from `master` by a human (`.gitlab/CONTRIBUTING.md` §4).
 4. Inspect status and diff. Confirm every staged candidate is in `CHANGED_FILES` and belongs to this issue.
 5. Confirm no conflict marker, credential, `.env`, local settings, build artifact (`build/`, `dist/`, `node_modules/`), or unrelated user file is included.
 
@@ -60,7 +60,7 @@ curl -s -H "PRIVATE-TOKEN: $GITLAB_TOKEN" -H "Content-Type: application/json" \
        "description":"<template body>","squash":true,"remove_source_branch":true}'
 ```
 
-MR contract: target `master`; title = exact validated commit title; template `Fix.md` for `fix`/`hotfix`, `Docs.md` for `docs`, `Feature.md` for every other `WORK_TYPE` (keep all headings, describe the real scope, never invent user-facing behavior); fill "관련 이슈" with `ISSUE_KEY`; request a reviewer only when the parent named one; enable squash + remove-source-branch. Do not merge.
+MR contract: target `master` always (FE, BE, docs alike); title = exact validated commit title; template `Fix.md` for `fix`/`hotfix`, `Docs.md` for `docs`, `Feature.md` for every other `WORK_TYPE` (keep all headings, describe the real scope, never invent user-facing behavior); fill "관련 이슈" with `ISSUE_KEY`; request a reviewer only when the parent named one; enable squash + remove-source-branch. Do not merge.
 
 If MR creation is unavailable after a successful push, return the compare URL and mark the MR step blocked — do not claim full success:
 
