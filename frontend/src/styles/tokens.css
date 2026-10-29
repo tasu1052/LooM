@@ -1,0 +1,81 @@
+/*
+ * LooM 디자인 토큰 — 원본 값. Figma `LooM` Foundations(0:1) 변수와 1:1.
+ * 주석의 `bg/page` 같은 이름이 Figma 변수 이름이다.
+ * Tailwind 이름은 theme.css 에서 연결한다. 컴포넌트에서는 Tailwind 클래스로 쓰고, hex · px 를 직접 쓰지 않는다.
+ * 값을 바꾸려면 Figma 를 먼저 고친다 (docs/design/design-system/README.md).
+ *
+ * 글꼴 · 모서리 · 그림자 · easing · 텍스트 스타일은 Tailwind 네임스페이스라 theme.css 에 있다.
+ */
+:root {
+  /* ── 원색 ───────────────────────────────── */
+  --ink-900: #111111; /* 잉크. 기본 검정 */
+  --ink-800: #262626; /* 검정 위 한 단계 밝은 면 (홈 세트 카드, 착장 프리뷰) */
+  --ink-700: #2a2a2a; /* Primary 버튼 hover */
+  --ink-500: #474747;
+  --ink-950: #141414; /* 카메라 피드 배경 */
+  --grey-400: #767676;
+  --grey-300: #a8a8a8; /* 비활성 글자 · 검정 위 흐린 글자 */
+  --thread-700: #1f2a45; /* 인디고 hover */
+  --thread-500: #2f3e63; /* 인디고 = accent. 선으로만 쓴다 */
+  --thread-100: #e7eaf1; /* 인디고 옅은 면 */
+  --thread-on-dark: #5b6f9e; /* 검정 위 인디고 */
+
+  /* ── 면 (Tailwind: bg-page, bg-sunken …) ─ */
+  --bg-page: #ffffff; /* bg/page */
+  --bg-surface: #ffffff; /* bg/surface */
+  --bg-sunken: #f6f6f6; /* bg/sunken — 오목한 패널 */
+  --bg-placeholder: #f3f3f3; /* bg/placeholder — 이미지 자리 */
+  --line-soft: #e6e6e6; /* bg/placeholder-strong — 이미지 자리 진하게 */
+  --bg-inverse: var(--ink-900); /* bg/inverse — 검정 면 */
+  --accent-soft: var(--thread-100); /* bg/accent-soft */
+
+  /* ── 글자 (Tailwind: text-fg, text-fg-muted …) ─ */
+  --text-primary: var(--ink-900); /* text/primary */
+  --text-secondary: var(--ink-500); /* text/secondary */
+  --text-muted: var(--grey-400); /* text/muted */
+  --text-disabled: var(--grey-300); /* text/disabled */
+  --text-inverse: #ffffff; /* text/inverse — 검정 면 위 */
+  --text-accent: var(--thread-500); /* text/accent */
+
+  /* ── 선 (Tailwind: border-line, border-line-strong …) ─ */
+  --border-strong: var(--ink-900); /* border/strong — 입력됨 밑줄, 1px 잉크 보더 */
+  --border-default: #d4d4d4; /* border/default — 빈 입력 밑줄 */
+  --border-subtle: #e6e6e6; /* border/subtle — 구분선 */
+  --border-inverse: #ffffff; /* border/inverse — Figma 에 CSS 이름 없음 */
+  --border-inverse-subtle: var(--ink-800); /* border/inverse-subtle — Figma 에 CSS 이름 없음 */
+
+  /* ── 포인트 · 피드백 ───────────────────── */
+  --accent: var(--thread-500); /* accent/default — 선택 아웃라인 · 활성 밑줄 · 진행선 */
+  --accent-hover: var(--thread-700); /* accent/hover */
+  --success-500: #3f6b4f; /* feedback/success */
+  --warning-500: #9a6a14; /* feedback/warning */
+  --danger-500: #b3261e; /* feedback/danger — 입력 오류 문구 */
+  --success-100: #e3ece5; /* feedback/success-soft */
+  --warning-100: #f3ead9; /* feedback/warning-soft */
+  --danger-100: #f6e1df; /* feedback/danger-soft */
+  --danger: var(--danger-500); /* -36 CSS 호환용 구 이름. 새 코드는 Tailwind `danger` */
+
+  /* ── 간격 (Figma space/1~11). Tailwind 기본 4px 배수와 같아서 p-4 = 16 을 쓴다 ─ */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px; /* Tailwind 8 */
+  --space-8: 40px; /* Tailwind 10 */
+  --space-9: 56px; /* Tailwind 14 */
+  --space-10: 80px; /* Tailwind 20 */
+  --space-11: 120px; /* Tailwind 30 */
+
+  /* ── 움직임 시간. Tailwind 에서는 duration-(--dur-fast) ─ */
+  --dur-fast: 120ms; /* hover · 칩 선택 · 포커스 */
+  --dur-base: 220ms; /* 토스트 · 다이얼로그 등장 */
+  --dur-slow: 480ms; /* 홈 카드 폭 전환 */
+  --dur-weave: 1600ms; /* 실 그리기 연출 */
+
+  /* ── 레이아웃 ─────────────────────────── */
+  --nav-height: 76px; /* TopNav. 핸드오프 tokens 의 64px 는 구버전 */
+  --control-lg: 52px; /* Button Large */
+  --control-md: 44px; /* Button Medium · Select */
+}

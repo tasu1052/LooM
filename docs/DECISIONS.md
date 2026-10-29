@@ -117,8 +117,10 @@
 | 63 | 10-27 | USER-05 회원 탈퇴 · OUTFIT-04 코디 수정은 **보류** (명세 제외, 재논의) | #18 변경. 코디는 삭제 후 재생성 | USER · OUTFIT |
 | 64 | 10-26 | ~~SLIM · REGULAR · OVER 는 체형이 아니라 **선호 핏** `FitPreference`. 체형은 받지 않음 (키 · 몸무게로 충분)~~ | master 구 #48. 취지 유지, 값·이름 **변경됨 → #51** (`Fit` SLIM·STANDARD·OVER, 의류 fit 공용) | USER-02 · erd |
 | 65 | 10-26 | Jira 유형은 `작업` 만. 라벨은 플랫폼 + `loom` + `loom-<domain>` | master 구 #49 — 번호 충돌로 이동 | create-jira 스킬 |
-| 67 | 10-28 | `AgeGroup` **4구간**: UNDER_20(10대) · EARLY_TWENTIES(20대 초반) · LATE_TWENTIES(20대 후반) · THIRTIES_PLUS(30대 이상) | #50 변경. DB 는 V2 마이그레이션으로 CHECK 교체. FE 온보딩(-43) 선택지 갱신 필요 | USER-02/03 · 추천 입력 · `user_information.age_group` |
-| 66 | 10-28 | **통합은 `master` 하나, 배포는 포인터**: 모든 MR 은 `master`. `FE-main` · `BE-main` 은 배포 시 `master` 를 fast-forward 하는 브랜치 (push 하면 Jenkins 가 자기 폴더 바뀐 것만 배포) | 세 갈래 갈라짐 방지. `BE-main` 은 !10 머지 후 생성, `FE-main` 의 -37 은 `master` 로 먼저 합침. `dev-*` 폐기 | [CONTRIBUTING §4](../.gitlab/CONTRIBUTING.md) · Jenkinsfile · mr-creator |
+| 66 | 10-28 | FE access token과 만료 시각은 **sessionStorage + 메모리**에 보관. 새로고침 시 USER-01로 온보딩 상태를 확인한 뒤 보호 화면 표시. 저장소 불가 시 메모리로 동작 | #53 단일 토큰 유지. refresh 없음, 만료와 보호 API 401에서 폐기. 비밀번호와 verificationToken은 영속 저장하지 않음 | [frontend-foundation](design/frontend-foundation.md) · S15P31A104-36 |
+| 67 | 10-28 | FE 스타일은 **Tailwind CSS v4** + CSS 변수 토큰, 애니메이션은 **Motion**(`motion/react`), 컴포넌트 미리보기는 개발 전용 `/dev/ui`. 디자인 기준 파일은 Figma `LooM` | CODE-STYLE 스타일 TBD 확정. Tailwind 기본 색 · 모서리 제거, 토큰 밖 값 금지. Storybook 안 씀 | [design-system](design/design-system/README.md) · CODE-STYLE · S15P31A104-37 |
+| 68 | 10-28 | `AgeGroup` **4구간**: UNDER_20(10대) · EARLY_TWENTIES(20대 초반) · LATE_TWENTIES(20대 후반) · THIRTIES_PLUS(30대 이상) | #50 변경. DB 는 V2 마이그레이션으로 CHECK 교체. FE 온보딩(-43) 선택지 갱신 필요 | USER-02/03 · 추천 입력 · `user_information.age_group` |
+| 69 | 10-28 | **통합은 `master` 하나, 배포는 포인터**: 모든 MR 은 `master`. `FE-main` · `BE-main` 은 배포 시 `master` 를 fast-forward 하는 브랜치 (push 하면 Jenkins 가 자기 폴더 바뀐 것만 배포) | 세 갈래 갈라짐 방지. `BE-main` 은 !10 머지 후 생성, `FE-main` 의 -37 은 `master` 로 먼저 합침. `dev-*` 폐기 | [CONTRIBUTING §4](../.gitlab/CONTRIBUTING.md) · Jenkinsfile · mr-creator |
 
 ## 추후 (범위 밖, 나중에 다시 논의)
 

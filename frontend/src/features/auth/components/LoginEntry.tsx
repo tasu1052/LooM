@@ -1,0 +1,109 @@
+import { useState, type FormEvent } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router'
+import { Button } from '../../../shared/ui/Button'
+import { Input } from '../../../shared/ui/Input'
+import { Checkbox } from '../../../shared/ui/Checkbox'
+import { getErrorMessage } from '../../../shared/api/errorMessages'
+import { session } from '../../../shared/auth/session'
+import divider from '../../../assets/figma/divider.svg'
+import { AuthTabs } from './AuthTabs'
+import { login } from '../api'
+
+type LoginLocationState = { notice?: unknown; email?: unknown }
+
+export function LoginEntry() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const routeState = location.state as LoginLocationState | null
+  const [email, setEmail] = useState(() =>
+    typeof routeState?.email === 'string' ? routeState.email : '',
+  )
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState(() =>
+    typeof routeState?.notice === 'string' ? routeState.notice : '',
+  )
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy) return
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try {
+      const result = await login(email.trim(), password)
+      session.signIn(result)
+      navigate(result.onboardingCompleted ? '/' : '/onboarding', { replace: true })
+    } catch (loginError) {
+      setError(getErrorMessage(loginError, '로그인하지 못했어요. 잠시 후 다시 시도해주세요.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form className="auth-form" onSubmit={submit} aria-busy={busy}>
+      <AuthTabs active="login" />
+      <Input
+        label="이메일"
+        name="email"
+        type="email"
+        autoComplete="username"
+        value={email}
+        onChange={(event) => setEmail(event.currentTarget.value)}
+        required
+      />
+      <Input
+        label="비밀번호"
+        name="password"
+        type="password"
+        autoComplete="current-password"
+        value={password}
+        onChange={(event) => setPassword(event.currentTarget.value)}
+        required
+      />
+      <div className="auth-options">
+        <Checkbox
+          label="로그인 유지"
+          defaultChecked
+          disabled
+          title="로그인은 30분 동안 유지돼요."
+        />
+        <Link to="/password-reset">비밀번호 찾기</Link>
+      </div>
+      <Button type="submit" disabled={busy}>
+        {busy ? '로그인 중…' : '로그인'}
+      </Button>
+      <div className="auth-divider">
+        <span className="auth-divider-line">
+          <img src={divider} alt="" />
+        </span>
+        <span className="auth-divider-label">간편 로그인은 준비 중이에요</span>
+        <span className="auth-divider-line">
+          <img src={divider} alt="" />
+        </span>
+      </div>
+      <div className="auth-providers" aria-label="간편 로그인 준비 중">
+        {['Google', '카카오', '네이버'].map((provider) => (
+          <Button key={provider} variant="secondary" disabled>
+            {provider}로 계속하기
+          </Button>
+        ))}
+      </div>
+      <p className="auth-prompt">
+        처음이신가요? <Link to="/signup">회원가입</Link>
+      </p>
+      {error && (
+        <p className="auth-inline-message auth-inline-message--error" role="alert">
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p className="auth-inline-message" role="status">
+          {notice}
+        </p>
+      )}
+    </form>
+  )
+}

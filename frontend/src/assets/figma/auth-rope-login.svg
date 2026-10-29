@@ -1,0 +1,12 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="720" height="900" viewBox="0 0 720 900" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Rope (static)" clip-path="url(#clip0_0_26)">
+<path id="Vector" d="M430 -10C470 140 380 230 420 360C460 490 470 560 405 700C340 840 440 860 420 910" stroke-width="2.5" stroke="#5B6F9E"/>
+<path id="Vector_2" d="M470 -10C400 160 470 250 395 380C320 510 400 580 445 710C490 840 395 860 430 910" stroke-width="2.5" stroke="white"/>
+<path id="Vector_3" d="M380 -10C440 120 440 260 450 370C460 480 380 590 425 690C470 790 470 850 410 910" stroke-width="2.5" stroke="#B3261E"/>
+</g>
+<defs>
+<clipPath id="clip0_0_26">
+<rect width="720" height="900" fill="white"/>
+</clipPath>
+</defs>
+</svg>
