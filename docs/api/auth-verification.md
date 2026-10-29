@@ -45,7 +45,7 @@ Content-Type: application/json
 - 같은 (email, purpose) 의 마지막 요청이 60초 안이면 `429 RATE_LIMITED`. 응답 전에 검사하고 행을 만들지 않는다
 - 통과하면 이전에 발급한 미사용 코드는 `expires_at = now` 로 끝내고, 새 행을 만든다: `secret_hash = HMAC(code)` · `expires_at = now + 5분` · `attempt_count = 0`
 - 메일은 트랜잭션 커밋 **후** 비동기로 보낸다. 발송 실패는 응답을 바꾸지 않고 로그만 남긴다 → 사용자는 60초 뒤 재요청
-- 로그에 코드 금지. dev · test 프로필은 메일 대신 로그로 코드를 출력한다 (#72)
+- 로그에 코드 금지. 자동 테스트(test 프로필)만 메일 대신 로그로 코드를 출력한다 (#76)
 
 ### Response
 
@@ -82,19 +82,19 @@ Content-Type: application/json
 Transaction 범위: 가입 여부 확인 + 이전 코드 만료 + 새 행 저장. 메일은 AFTER_COMMIT 이벤트 + @Async
 멱등성 / 재전송 제한: (email, purpose) 최신 created_at 기준 60초. 동시 요청 2건은 둘 다 통과할 수 있음 — 허용 (최신 코드만 유효)
 외부 API: Gmail SMTP (spring-boot-starter-mail). 타임아웃 connection · read 5초
-Index: email_verifications (email, purpose, created_at DESC) — V2 마이그레이션에서 추가
+Index: email_verifications (email, purpose, created_at DESC) — V3 마이그레이션에서 추가
 ```
 
 ### 테스트 체크리스트
 
-- [ ] 정상 요청 (SIGNUP · PASSWORD_RESET 각각 202, 행 저장 · 평문 코드 없음)
-- [ ] 인증 실패 — 해당 없음 (공개 API)
-- [ ] 남의 리소스 접근 — 해당 없음
-- [ ] 잘못된 입력값 (이메일 형식, purpose 누락)
-- [ ] 데이터 없음 (PASSWORD_RESET 미가입 404)
-- [ ] 동일 요청 재전송 (60초 안 429, 60초 뒤 202 + 이전 코드 무효)
-- [ ] 외부 API 실패 (메일 실패해도 202)
-- [ ] Swagger 와 문서 일치
+- [x] 정상 요청 (SIGNUP · PASSWORD_RESET 각각 202, 행 저장 · 평문 코드 없음)
+- [x] 인증 실패 — 해당 없음 (공개 API)
+- [x] 남의 리소스 접근 — 해당 없음
+- [x] 잘못된 입력값 (이메일 형식, purpose 누락)
+- [x] 데이터 없음 (PASSWORD_RESET 미가입 404)
+- [x] 동일 요청 재전송 (60초 안 429, 60초 뒤 202 + 이전 코드 무효)
+- [x] 외부 API 실패 (메일 실패해도 202)
+- [ ] Swagger 와 문서 일치 — Swagger(springdoc) 미도입, 도입 후 확인
 
 ## AUTH-02 인증 코드 확인
 
@@ -178,11 +178,11 @@ Index: AUTH-01 과 같은 (email, purpose, created_at DESC)
 
 ### 테스트 체크리스트
 
-- [ ] 정상 요청 (200, verified_at · 토큰 HMAC 저장, 응답 토큰 평문은 DB 에 없음)
-- [ ] 인증 실패 — 해당 없음 (공개 API)
-- [ ] 남의 리소스 접근 — 다른 이메일 · purpose 의 코드로 확인 시 400
-- [ ] 잘못된 입력값 (code 5자리 · 문자)
-- [ ] 데이터 없음 (요청 기록 없음 400)
-- [ ] 동일 요청 재전송 (확인된 코드 재사용 400, 5회 실패 후 맞는 코드도 400, 만료 400)
-- [ ] 외부 API 실패 — 해당 없음
-- [ ] Swagger 와 문서 일치
+- [x] 정상 요청 (200, verified_at · 토큰 HMAC 저장, 응답 토큰 평문은 DB 에 없음)
+- [x] 인증 실패 — 해당 없음 (공개 API)
+- [x] 남의 리소스 접근 — 다른 이메일 · purpose 의 코드로 확인 시 400
+- [x] 잘못된 입력값 (code 5자리 · 문자)
+- [x] 데이터 없음 (요청 기록 없음 400)
+- [x] 동일 요청 재전송 (확인된 코드 재사용 400, 5회 실패 후 맞는 코드도 400, 만료 400)
+- [x] 외부 API 실패 — 해당 없음
+- [ ] Swagger 와 문서 일치 — Swagger(springdoc) 미도입, 도입 후 확인

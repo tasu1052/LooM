@@ -7,4 +7,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface UserRepository extends JpaRepository<User, Integer> {
 
     Optional<User> findByIdAndDeletedAtIsNull(Integer id);
+
+    boolean existsByEmail(String email);
+
+    boolean existsByEmailAndDeletedAtIsNull(String email);
 }

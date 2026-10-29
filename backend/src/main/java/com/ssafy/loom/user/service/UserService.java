@@ -25,6 +25,16 @@ public class UserService {
     private final UserStyleRepository userStyleRepository;
     private final UserSituationRepository userSituationRepository;
 
+    /** 가입 이력이 있는 이메일인가. 탈퇴(soft delete) 회원도 포함 — users.email UNIQUE 라 재가입 불가. */
+    public boolean isEmailTaken(String email) {
+        return userRepository.existsByEmail(email);
+    }
+
+    /** 지금 쓰는(탈퇴하지 않은) 회원의 이메일인가. */
+    public boolean isActiveMemberEmail(String email) {
+        return userRepository.existsByEmailAndDeletedAtIsNull(email);
+    }
+
     /** 온보딩 미완료면 403 ONBOARDING_REQUIRED (#62). */
     public RecommendProfile getRecommendProfile(Integer userId) {
         User user =
