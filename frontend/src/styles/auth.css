@@ -72,6 +72,14 @@
   width: 440px;
   gap: 28px;
 }
+.signup-age-container {
+  container-type: inline-size;
+}
+@container (min-width: 400px) {
+  .signup-age-options {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
 .auth-verification-fields {
   display: flex;
   flex-direction: column;
@@ -130,6 +138,32 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+.auth-provider-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+.auth-provider-icon--google {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  overflow: hidden;
+}
+.auth-provider-icon--google img {
+  position: absolute;
+  width: 40px;
+  max-width: none;
+}
+.auth-provider-icon--kakao img {
+  width: 20px;
+  height: 20px;
+}
+.auth-provider-icon--naver {
+  width: 20px;
+  height: 20px;
+  overflow: hidden;
 }
 .auth-prompt {
   font-size: 12px;

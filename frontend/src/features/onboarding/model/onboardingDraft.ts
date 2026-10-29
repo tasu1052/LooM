@@ -1,24 +1,35 @@
 import { ONBOARDING_DRAFT_STORAGE_KEY } from '../../../shared/auth/storageKeys'
 import { session } from '../../../shared/auth/session'
 
-export type Gender = 'MALE' | 'FEMALE'
-export type AgeGroup = 'UNDER_20' | 'TWENTIES' | 'THIRTIES_PLUS'
 export type Fit = 'SLIM' | 'STANDARD' | 'OVER'
+export type Style = 'FORMAL_CLASSIC' | 'CASUAL_DAILY' | 'STREET_HIPHOP' | 'AMEKAJI_GORPCORE'
+export type Situation = 'DAILY' | 'WORK' | 'FORMAL' | 'DATE' | 'EXERCISE' | 'TRAVEL'
+export type OnboardingStep = 1 | 2 | 3
 
-export type OnboardingBasicInfo = {
-  gender: Gender | null
-  ageGroup: AgeGroup | null
+export type OnboardingDraft = {
   heightCm: string
   weightKg: string
   fit: Fit | null
+  styles: Style[]
+  situations: Situation[]
+  step: OnboardingStep
 }
 
-const EMPTY_DRAFT: OnboardingBasicInfo = {
-  gender: null,
-  ageGroup: null,
+const STYLE_VALUES: Style[] = [
+  'FORMAL_CLASSIC',
+  'CASUAL_DAILY',
+  'STREET_HIPHOP',
+  'AMEKAJI_GORPCORE',
+]
+const SITUATION_VALUES: Situation[] = ['DAILY', 'WORK', 'FORMAL', 'DATE', 'EXERCISE', 'TRAVEL']
+
+const EMPTY_DRAFT: OnboardingDraft = {
   heightCm: '',
   weightKg: '',
   fit: null,
+  styles: [],
+  situations: [],
+  step: 1,
 }
 
 let memoryDraft = { ...EMPTY_DRAFT }
@@ -32,31 +43,41 @@ function resetForNewSession() {
   }
 }
 
-function isDraft(value: unknown): value is OnboardingBasicInfo {
+function isDraft(value: unknown): value is OnboardingDraft {
   if (!value || typeof value !== 'object') return false
 
   const draft = value as Record<string, unknown>
   return (
-    (draft.gender === null || draft.gender === 'MALE' || draft.gender === 'FEMALE') &&
-    (draft.ageGroup === null ||
-      draft.ageGroup === 'UNDER_20' ||
-      draft.ageGroup === 'TWENTIES' ||
-      draft.ageGroup === 'THIRTIES_PLUS') &&
     typeof draft.heightCm === 'string' &&
     typeof draft.weightKg === 'string' &&
-    (draft.fit === null || draft.fit === 'SLIM' || draft.fit === 'STANDARD' || draft.fit === 'OVER')
+    (draft.fit === null ||
+      draft.fit === 'SLIM' ||
+      draft.fit === 'STANDARD' ||
+      draft.fit === 'OVER') &&
+    Array.isArray(draft.styles) &&
+    draft.styles.every((style) => STYLE_VALUES.includes(style as Style)) &&
+    Array.isArray(draft.situations) &&
+    draft.situations.every((situation) => SITUATION_VALUES.includes(situation as Situation)) &&
+    (draft.step === 1 || draft.step === 2 || draft.step === 3)
   )
 }
 
-export function readOnboardingDraft(): OnboardingBasicInfo {
+export function readOnboardingDraft(): OnboardingDraft {
   resetForNewSession()
   try {
     const raw = sessionStorage.getItem(ONBOARDING_DRAFT_STORAGE_KEY)
     if (raw) {
       const value: unknown = JSON.parse(raw)
       if (isDraft(value)) {
-        memoryDraft = { ...value }
-        return { ...value }
+        memoryDraft = {
+          heightCm: value.heightCm,
+          weightKg: value.weightKg,
+          fit: value.fit,
+          styles: value.styles,
+          situations: value.situations,
+          step: value.step,
+        }
+        return { ...memoryDraft }
       }
     }
     memoryDraft = { ...EMPTY_DRAFT }
@@ -67,7 +88,7 @@ export function readOnboardingDraft(): OnboardingBasicInfo {
   return { ...memoryDraft }
 }
 
-export function saveOnboardingDraft(draft: OnboardingBasicInfo) {
+export function saveOnboardingDraft(draft: OnboardingDraft) {
   resetForNewSession()
   memoryDraft = { ...draft }
   try {

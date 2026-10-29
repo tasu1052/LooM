@@ -1,5 +1,4 @@
 # AUTH 계정 (AUTH-03 · 04)
-
 공통 규칙(이메일 정규화 · 비밀번호 · 토큰)은 [auth.md](auth.md).
 
 ## AUTH-03 회원가입
@@ -10,7 +9,7 @@ Progress: `진행 중`
 인증: `없음` (verificationToken 으로 이메일 소유 증명)
 사용 화면: `회원가입`
 
-이메일 인증을 마친 뒤 비밀번호 · 닉네임을 넣고 [가입]을 누를 때. 가입 후 자동 로그인하지 않는다 (#15).
+이메일 인증을 마친 뒤 비밀번호 · 닉네임 · 성별 · 연령대와 이용약관 동의를 제출한다 (#73·#75). 가입 후 자동 로그인하지 않는다 (#15).
 
 ### Request
 
@@ -34,6 +33,9 @@ Content-Type: application/json
   "email": "user@example.com",
   "password": "{password}",
   "username": "지수",
+  "gender": "FEMALE",
+  "ageGroup": "EARLY_TWENTIES",
+  "termsAgreed": true,
   "verificationToken": "{verificationToken}"
 }
 ```
@@ -43,6 +45,9 @@ Content-Type: application/json
 | `email` | String | Y | AUTH-01 · 02 와 같은 이메일 |
 | `password` | String | Y | 8~64자, 영문 + 숫자 필수, 특수문자 허용 |
 | `username` | String | Y | 닉네임 1~50자, 중복 허용 |
+| `gender` | Gender | Y | MALE · FEMALE |
+| `ageGroup` | AgeGroup | Y | API.md에 정의된 4구간 |
+| `termsAgreed` | Boolean | Y | true 필수 |
 | `verificationToken` | String | Y | AUTH-02 (purpose=SIGNUP) 응답값 |
 
 ### 처리 기준
@@ -51,6 +56,8 @@ Content-Type: application/json
 - 토큰은 (email, SIGNUP) 의 최근 **확인된 · 미사용 · 미만료** 행의 `secret_hash` 와 HMAC 상수 시간 비교. 아니면 `400 VERIFICATION_FAILED`
 - 이미 가입된 이메일(탈퇴 포함 — `users.email` UNIQUE) → `409 EMAIL_ALREADY_EXISTS`. 동시 가입은 DB UNIQUE 위반을 잡아 같은 409
 - 저장: `password_hash = BCrypt` · `role = USER` · `email_verified_at = now` · `onboarding_completed_at = null`
+- 가입 시 `user_information`에 성별과 연령대를 저장한다. 약관 본문·버전 및 동의 이력 저장 방식은 TBD (#73).
+- 성별·연령대 누락 또는 이용약관 미동의는 `400 VALIDATION_ERROR`로 거부한다.
 - 같은 트랜잭션에서 verification 행 `consumed_at = now` → 토큰 재사용 불가
 - 토큰을 응답하지 않는다 (#15)
 

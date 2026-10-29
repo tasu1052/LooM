@@ -1,4 +1,5 @@
 import { apiRequest } from '../../shared/api/client'
+import type { AgeGroup, Gender } from '../../shared/types/userProfile'
 
 export type VerificationPurpose = 'SIGNUP' | 'PASSWORD_RESET'
 
@@ -43,6 +44,9 @@ export async function signup(input: {
   email: string
   password: string
   username: string
+  gender: Gender
+  ageGroup: AgeGroup
+  termsAgreed: true
   verificationToken: string
 }) {
   return apiRequest<{ userId: number }>('/auth/signup', {

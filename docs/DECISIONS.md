@@ -43,7 +43,7 @@
 
 | # | 날짜 | 결정 | 비고 | 영향 |
 |---|---|---|---|---|
-| 19 | 10-26 | 온보딩 항목: 연령대 · 성별 · 키 · 몸무게 · 선호 핏(#51) · 선호 스타일 · 자주 입는 상황 · 퍼스널 컬러 | 일단 전부 받음 | USER-02 · [spec/02](spec/02-onboarding.md) |
+| 19 | 10-26 | ~~온보딩 항목: 연령대 · 성별 · 키 · 몸무게 · 선호 핏(#51) · 선호 스타일 · 자주 입는 상황 · 퍼스널 컬러~~ | 성별·연령대 수집 위치 **변경됨 → #73**, 나머지 온보딩 항목 유지 | USER-02 · [spec/02](spec/02-onboarding.md) |
 | 20 | 10-26 | Enum: `Style` FORMAL_CLASSIC · CASUAL_DAILY · STREET_HIPHOP · AMEKAJI_GORPCORE / `Situation` DAILY · WORK · FORMAL · DATE · EXERCISE · TRAVEL / ~~`AgeGroup` TEENS ~ SIXTIES_PLUS~~ | AgeGroup **변경됨 → #50** | [API.md 4장](API.md) |
 | 21 | 10-26 | ~~스타일 · 상황은 사진 고르기로 **점수**를 만든다~~ | **변경됨 → #49** | USER-02 · 추천 입력 |
 | 22 | 10-26 | 온보딩 스킵 없음. 미완료면 추천 진입 불가 | | FE 가드 |
@@ -124,6 +124,9 @@
 | 67 | 10-28 | FE 스타일은 **Tailwind CSS v4** + CSS 변수 토큰, 애니메이션은 **Motion**(`motion/react`), 컴포넌트 미리보기는 개발 전용 `/dev/ui`. 디자인 기준 파일은 Figma `LooM` | CODE-STYLE 스타일 TBD 확정. Tailwind 기본 색 · 모서리 제거, 토큰 밖 값 금지. Storybook 안 씀 | [design-system](design/design-system/README.md) · CODE-STYLE · S15P31A104-37 |
 | 68 | 10-28 | `AgeGroup` **4구간**: UNDER_20(10대) · EARLY_TWENTIES(20대 초반) · LATE_TWENTIES(20대 후반) · THIRTIES_PLUS(30대 이상) | #50 변경. DB 는 V2 마이그레이션으로 CHECK 교체. FE 온보딩(-43) 선택지 갱신 필요 | USER-02/03 · 추천 입력 · `user_information.age_group` |
 | 69 | 10-28 | **통합은 `master` 하나, 배포는 포인터**: 모든 MR 은 `master`. `FE-main` · `BE-main` 은 배포 시 `master` 를 fast-forward 하는 브랜치 (push 하면 Jenkins 가 자기 폴더 바뀐 것만 배포) | 세 갈래 갈라짐 방지. `BE-main` 은 !10 머지 후 생성, `FE-main` 의 -37 은 `master` 로 먼저 합침. `dev-*` 폐기 | [CONTRIBUTING §4](../.gitlab/CONTRIBUTING.md) · Jenkinsfile · mr-creator |
+| 73 | 10-29 | 이메일·소셜 회원가입에서 **성별·연령대 입력과 이용약관 동의 필수**. 이메일 가입은 기존 닉네임·비밀번호·이메일 인증도 유지. 성별·연령대는 가입 때 저장하고 온보딩에서 재입력하지 않음 | #19 수집 위치 변경. `AgeGroup` 4구간(#68) 유지. 약관 본문·버전·동의 이력 저장, USER-02의 가입 필드 처리 계약 TBD. 동의 필드명은 #75에서 확정 | AUTH-03 · USER-01/02 · [spec/01](spec/01-auth.md) · [spec/02](spec/02-onboarding.md) · ERD |
+| 74 | 10-29 | **소셜 첫 가입은 제공자 인증 후 닉네임·성별·연령대 입력과 이용약관 동의**를 거쳐 가입 완료. 기존 소셜 회원은 가입 추가 정보 화면을 반복하지 않고 온보딩 완료 여부로 분기 | 소셜 가입을 요구사항에 포함. 제공자·인증/콜백/가입 API·계정 연결·첫 가입 후 토큰 발급 시점 TBD. #15의 가입 후 로그인 이동은 이메일 가입 기준 | AUTH · [spec/01](spec/01-auth.md) · [spec/00](spec/00-overview.md) |
+| 75 | 10-29 | AUTH-03 이용약관 동의 요청 필드는 필수 Boolean `termsAgreed` | 약관 본문·버전 및 동의 이력 저장 방식은 #73에 따라 TBD | AUTH-03 · [spec/01](spec/01-auth.md) |
 
 ## 추후 (범위 밖, 나중에 다시 논의)
 
@@ -147,4 +150,6 @@
 | `cody.closet_outfit_id` NULL 허용 여부 (ERDCloud NOT NULL vs 명세 "세트 유래 아니면 NULL") | OUTFIT-01 구현 · Migration |
 | `clothesGender` (MALE·FEMALE·UNISEX) — 명세 Enum 에 있으나 `clothes` 컬럼 없음 | 크롤링 스키마 · 추천 필터 |
 | 비동기 진단 인프라 — 임시 사진 저장 위치 · 큐 · 유실 복구 · 타임아웃 | COLOR-01/02 구현 |
+| 이용약관 본문·링크·버전, 소셜 가입 동의 필드 구조와 이력 저장 방식 | 이메일·소셜 가입 (#73·#74) |
+| 소셜 제공자 지원 범위, 인증·콜백·가입 완료 API, 계정 연결 정책과 첫 가입 후 토큰 발급 시점 | 소셜 로그인·가입 (#74) |
 | ID 생성 전략(BIGINT 여부) · FK ON DELETE · updated_at 자동 갱신 정책 | Migration |
