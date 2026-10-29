@@ -6,6 +6,9 @@ import { Checkbox } from '../../../shared/ui/Checkbox'
 import { getErrorMessage } from '../../../shared/api/errorMessages'
 import { session } from '../../../shared/auth/session'
 import divider from '../../../assets/figma/divider.svg'
+import googleIcon from '../../../assets/social/google-login-icon.png'
+import kakaoIcon from '../../../assets/social/kakao-login-icon.svg'
+import naverIcon from '../../../assets/social/naver-login-icon.png'
 import { AuthTabs } from './AuthTabs'
 import { login } from '../api'
 
@@ -85,9 +88,21 @@ export function LoginEntry() {
         </span>
       </div>
       <div className="auth-providers" aria-label="간편 로그인 준비 중">
-        {['Google', '카카오', '네이버'].map((provider) => (
-          <Button key={provider} variant="secondary" disabled>
-            {provider}로 계속하기
+        {[
+          { name: 'Google', icon: googleIcon, style: 'google' },
+          { name: '카카오', icon: kakaoIcon, style: 'kakao' },
+          { name: '네이버', icon: naverIcon, style: 'naver' },
+        ].map((provider) => (
+          <Button
+            key={provider.name}
+            variant="secondary"
+            className={'auth-provider auth-provider--' + provider.style}
+            disabled
+          >
+            <span className={'auth-provider-icon auth-provider-icon--' + provider.style}>
+              <img src={provider.icon} alt="" />
+            </span>
+            {provider.name}로 계속하기
           </Button>
         ))}
       </div>

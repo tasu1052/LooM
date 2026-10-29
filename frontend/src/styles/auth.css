@@ -139,6 +139,56 @@
   flex-direction: column;
   gap: 8px;
 }
+.auth-provider:disabled {
+  opacity: 1;
+}
+.auth-provider--google {
+  background: #fff;
+  border-color: #747775;
+  color: #1f1f1f;
+}
+.auth-provider--kakao {
+  background: #fee500;
+  border-color: #fee500;
+  color: #191919;
+  border-radius: 12px;
+}
+.auth-provider--naver {
+  background: #03a94d;
+  border-color: #03a94d;
+  color: #fff;
+}
+.auth-provider-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+.auth-provider-icon--google {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  overflow: hidden;
+}
+.auth-provider-icon--google img {
+  position: absolute;
+  width: 40px;
+  max-width: none;
+}
+.auth-provider-icon--kakao img {
+  width: 20px;
+  height: 20px;
+}
+.auth-provider-icon--naver {
+  width: 20px;
+  height: 20px;
+  overflow: hidden;
+}
+.auth-provider-icon--naver img {
+  width: 48px;
+  max-width: none;
+  flex: 0 0 auto;
+}
 .auth-prompt {
   font-size: 12px;
   line-height: 1.5;
