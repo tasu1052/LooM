@@ -115,6 +115,7 @@
 | 57 | 10-27 | COLOR-03 폐기. 퍼컬 프로필 반영은 USER-02/03 의 `personalColor` 로 — 진단 결과 또는 **직접 선택** 허용 | #40 변경 | COLOR · USER |
 | 58 | 10-27 | 12톤 코드 확정: MUTE→**SOFT**, DARK→**DEEP** (`SPRING_LIGHT` 등 12개). 한글명·설명·팔레트(톤당 1~8색)는 `personal_color`·`personal_color_palette` DB 시드 | #37 코드명 · #42 위치 확정 | COLOR · 추천 |
 | 59 | 10-27 | TRYON: **FE ↔ Decart WebRTC 직통** (SDK 가 연결 처리). BE 는 TRYON-01 단기 토큰(60초) 발급만 — 세션 테이블·TRYON-02~04 없음. 영구 키는 서버 환경변수 | #35 #47 변경 · 착장 대상 코디만(#36)은 유지 | TRYON · ERD |
+| 77 | 10-30 | 착장 연결이 끊기면 **자동 토큰 재발급과 자동 재연결을 하지 않고 종료 상태를 유지**한다. 사용자가 다시 시작할 때 새 토큰을 발급한다 | #59 연결 흐름 보완. 토큰 만료만으로 기존 연결을 끊지 않음 | TRYON · [spec/05](spec/05-tryon.md) |
 | 60 | 10-27 | soft delete 는 `users` · `clothes` 만. 옷장·세트·코디·피드백은 **hard delete**. 코디·세트는 JSON ID 참조라 상호 삭제 연쇄 없음 | #11 #33 변경 (코디 유지 효과는 동일) | DB 전체 |
 | 61 | 10-27 | 가격 `DECIMAL(12,2)`, API 응답은 KRW **문자열** | #24 가격 타입 변경 | `clothes` |
 | 62 | 10-27 | 타인 소유 리소스는 **404** (존재 비노출) · 온보딩 미완료는 **403 ONBOARDING_REQUIRED** | 구 `COMMON_ACCESS_DENIED`(403) · `USER_ONBOARDING_REQUIRED`(409) 대체 | API 전체 |
