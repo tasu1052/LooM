@@ -14,17 +14,28 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
 class TryOnControllerTest {
     @Test
     void mapsProviderApiKeyAndRemainingLifetime() throws Exception {
+        AtomicReference<String> requestBody = new AtomicReference<>();
+        AtomicReference<String> requestMethod = new AtomicReference<>();
+        AtomicReference<String> expiresAt = new AtomicReference<>("2026-10-30T00:00:30Z");
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext(
                 "/v1/client/tokens",
                 exchange -> {
+                    requestMethod.set(exchange.getRequestMethod());
+                    requestBody.set(
+                            new String(
+                                    exchange.getRequestBody().readAllBytes(),
+                                    StandardCharsets.UTF_8));
                     byte[] body =
-                            "{\"apiKey\":\"fake-short-key\",\"expiresAt\":\"2026-10-30T00:01:00Z\"}"
+                            ("{\"apiKey\":\"fake-short-key\",\"expiresAt\":\""
+                                            + expiresAt.get()
+                                            + "\"}")
                                     .getBytes(StandardCharsets.UTF_8);
                     exchange.getResponseHeaders().add("Content-Type", "application/json");
                     exchange.sendResponseHeaders(200, body.length);
@@ -42,7 +53,11 @@ class TryOnControllerTest {
                             clock);
             var result = client.issue();
             assertEquals("fake-short-key", result.token());
-            assertEquals(50, result.expiresIn());
+            assertEquals(20, result.expiresIn());
+            assertEquals("POST", requestMethod.get());
+            assertTrue(requestBody.get().matches("(?s).*\\\"expiresIn\\\"\\s*:\\s*30\\s*[,}].*"));
+            expiresAt.set("2026-10-30T00:01:00Z");
+            assertEquals(30, client.issue().expiresIn());
         } finally {
             server.stop(0);
         }

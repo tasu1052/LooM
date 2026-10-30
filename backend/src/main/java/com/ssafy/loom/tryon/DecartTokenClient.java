@@ -14,6 +14,7 @@ import org.springframework.web.client.RestClientException;
 
 @Component
 public class DecartTokenClient {
+    private static final int TOKEN_TTL_SECONDS = 30;
     private final RestClient client;
     private final String apiKey;
     private final Clock clock;
@@ -41,7 +42,7 @@ public class DecartTokenClient {
                     client.post()
                             .uri("/v1/client/tokens")
                             .header("X-API-KEY", apiKey)
-                            .body(Map.of("expiresIn", 60))
+                            .body(Map.of("expiresIn", TOKEN_TTL_SECONDS))
                             .retrieve()
                             .body(ProviderResponse.class);
             if (response == null
@@ -50,7 +51,7 @@ public class DecartTokenClient {
                     || response.expiresAt() == null) throw failure();
             long remaining =
                     Math.min(
-                            60,
+                            TOKEN_TTL_SECONDS,
                             Duration.between(clock.instant(), response.expiresAt()).getSeconds());
             if (remaining <= 0) throw failure();
             return new TokenResponse(response.apiKey(), remaining);
