@@ -45,7 +45,7 @@
 |---|---|
 | 이영주 | COLOR-01~03 (FastAPI 호출 · 비동기 job · 사진 삭제) · USER-03~05 · 온보딩 ② 선택 기록 저장 · 점수 산출 호출 |
 | 채원찬 | CLOSET-01~05 · OUTFIT-01~05 BE · FE 단계별 추천 화면(상황 태그 · 8후보 · 단계 진행 · 완성) · FE 옷장 · 코디 만들기 |
-| 송민우 | FE 온보딩 ② 사진 고르기 · 마이페이지 · TRYON-01 BE(Decart 단기 토큰, #59) · `/write-api-spec tryon` · [61번 계획](tryon-token.md) |
+| 송민우 | FE 온보딩 ② 사진 고르기 · 마이페이지 · TRYON-01 BE(시그널링 프록시, #80) · `/write-api-spec tryon` · [61번 계획](tryon-token.md) |
 | 김태수 | 퍼컬 API 실데이터 검증 · 확신도 · FE 퍼컬 결과 화면(12톤 · 팔레트 정적 테이블) · FE 착장 화면 골격(웹캠 권한 · WebRTC 연결) |
 | 김인송 | FastAPI `/recommend/step` (사용자 점수 vs 의류 점수, 앞 단계 반영, 피드백 가중치) · 온보딩 사진 풀 + 점수 산식 · Lucy VTON 연동 구현(FastAPI 경유) |
 | 김상현 | CI → 배포 자동화(`FE-main` · `BE-main` 머지 시, #69) · FastAPI 배포 · HTTPS(웹캠은 https 필수) · 로그 · 헬스체크 · 시연 환경 |
