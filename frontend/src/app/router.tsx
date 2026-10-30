@@ -28,6 +28,9 @@ const SocialSignupPreviewPage = import.meta.env.DEV
 const MypagePreviewPage = import.meta.env.DEV
   ? lazy(() => import('../pages/dev/MypagePreviewPage'))
   : null
+const PhotoSelectionPreviewPage = import.meta.env.DEV
+  ? lazy(() => import('../pages/dev/PhotoSelectionPreviewPage'))
+  : null
 export function AppRouter() {
   return (
     <Suspense fallback={<p role="status">화면을 불러오고 있어요.</p>}>
@@ -35,6 +38,9 @@ export function AppRouter() {
         {UiCatalogPage && <Route path="/dev/ui" element={<UiCatalogPage />} />}
         {OnboardingPreviewPage && (
           <Route path="/dev/onboarding-preview" element={<OnboardingPreviewPage />} />
+        )}
+        {PhotoSelectionPreviewPage && (
+          <Route path="/dev/onboarding-style-preview" element={<PhotoSelectionPreviewPage />} />
         )}
         {SocialSignupPreviewPage && (
           <Route element={<AuthLayout />}>
