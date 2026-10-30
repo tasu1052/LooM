@@ -75,7 +75,7 @@ export function PhotoSelectionPreview() {
         <div
           role="group"
           aria-label={`${selection.page + 1}번째 옷 선택`}
-          className="mt-5 grid grid-cols-3 gap-2 sm:gap-3 lg:mt-8 lg:gap-4"
+          className="mt-5 grid grid-cols-3 gap-1 lg:mt-8"
         >
           {Array.from({ length: PHOTOS_PER_PAGE }, (_, index) => {
             const id = selection.page * PHOTOS_PER_PAGE + index + 1
@@ -90,7 +90,7 @@ export function PhotoSelectionPreview() {
                   setSelection((current) => togglePhoto(current, id))
                   setComplete(false)
                 }}
-                className={`relative aspect-square max-h-[min(14svh,180px)] min-w-0 border-0 bg-sunken text-left transition-colors sm:aspect-[4/3] lg:aspect-[4/3] lg:max-h-52 ${checked ? 'outline-2 outline-accent outline-offset-2' : 'hover:outline hover:outline-line-strong'}`}
+                className={`relative h-[min(14svh,180px)] w-full min-w-0 border-0 bg-sunken text-left transition-colors lg:h-52 ${checked ? 'outline-2 outline-accent -outline-offset-2' : 'hover:outline hover:-outline-offset-1 hover:outline-line-strong'}`}
               >
                 <span className="absolute top-2 left-2 font-mono text-label-mono text-fg-muted">
                   {String(id).padStart(2, '0')}
