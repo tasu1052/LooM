@@ -129,7 +129,7 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 | OUTFIT-05 | 코디 삭제 (hard, 연쇄 없음) | `DELETE` | `/outfits/{outfitId}` | O | 진행 중 |
 | COLOR-01 | 진단 접수 (사진 업로드, 202) | `POST` | `/personal-color/diagnoses` | O | 시작 전 |
 | COLOR-02 | 진단 상태/결과 조회 (폴링) | `GET` | `/personal-color/diagnoses/{diagnosisId}` | O | 시작 전 |
-| TRYON-01 | Decart 단기 토큰 발급 (60초) | `POST` | `/try-on/token` | O | 진행 중 |
+| TRYON-01 | Decart 단기 토큰 발급 (30초, #78) | `POST` | `/try-on/token` | O | 진행 중 |
 
 ### 제거·보류 (구 목록 대비)
 

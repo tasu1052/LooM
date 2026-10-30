@@ -25,12 +25,12 @@
 ## API 계약과 처리 흐름
 
 - `POST /api/try-on/token`, `Authorization: Bearer {accessToken}`, 요청 본문 없음.
-- 정상 응답은 `{ "data": { "token": "{clientToken}", "expiresIn": 60 } }` 형태다.
-- 60초는 토큰 발급 시 설정하는 TTL이다. 응답 `expiresIn`은 Decart의 `expiresAt`과 서버 시각으로 계산한 남은 초이며 최대 60초다. FE와 계약을 확인해야 한다.
+- 정상 응답은 `{ "data": { "token": "{clientToken}", "expiresIn": 29 } }` 형태다.
+- 30초는 토큰 발급 시 설정하는 TTL이다 (#78). 응답 `expiresIn`은 Decart의 `expiresAt`과 서버 시각으로 계산한 남은 초이며 최대 30초다. FE와 계약을 확인해야 한다.
 
 1. 기존 JWT 필터로 인증한다. 실패하면 `401 UNAUTHORIZED`, 외부 호출은 하지 않는다.
 2. 서비스에서 활성 사용자와 온보딩 완료를 확인한다. 미완료는 `403 ONBOARDING_REQUIRED`로 처리하는 안을 상세 명세에 명시한다.
-3. 서버의 영구 키로 Decart 토큰 생성 API를 호출한다. 공급자에게 `expiresIn: 60`을 명시한다.
+3. 서버의 영구 키로 Decart 토큰 생성 API를 호출한다. 공급자에게 `expiresIn: 30`을 명시한다.
 4. 발급 응답의 자격증명과 만료 시각을 검증한 후 Loom 응답으로 매핑한다.
 5. 네트워크 오류, 타임아웃, 공급자 비정상 상태와 잘못된 응답은 `503 TRYON_PROVIDER_UNAVAILABLE`로 변환한다.
 
@@ -81,7 +81,7 @@ API 계약 변경은 API 정본, 상세 명세, 구현, 테스트와 Swagger를 
 
 - 인증 없음·만료 JWT → 401, 탈퇴 사용자 → 401, 온보딩 미완료 → 403. 이때 Decart 호출 0회.
 - 정상 요청 → 공통 래퍼와 토큰, 계약에 맞는 `expiresIn`, `no-store` 응답 확인.
-- 공급자 요청 → 발급 경로, 인증 헤더, TTL 60과 허용 범위 설정 확인.
+- 공급자 요청 → 발급 경로, 인증 헤더, TTL 30과 허용 범위 설정 확인.
 - 공급자 4xx·429·5xx, 타임아웃, 연결 실패, 빈 응답, 토큰 누락, 유효하지 않은 만료값 → 503 확인.
 - 실패 메시지와 로그에 영구 키·단기 토큰·공급자 원문 응답이 남지 않는지 확인.
 - 구현 후 `./gradlew spotlessApply`, 관련 테스트, BE 빌드와 Swagger 확인을 수행한다.

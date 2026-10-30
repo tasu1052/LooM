@@ -10,8 +10,8 @@
 
 - `POST /api/try-on/token`, 로그인과 온보딩 완료 필요.
 - Header: `Authorization: Bearer {accessToken}`. Path, Query, Body 없음.
-- 성공: 200, `Cache-Control: no-store`, `{"data":{"token":"{clientToken}","expiresIn":59}}`.
-- `token`은 Decart 응답의 단기 `apiKey`. `expiresIn`은 응답 시점 남은 초(최대 60초, 내림)다. 발급 요청 TTL은 60초다.
+- 성공: 200, `Cache-Control: no-store`, `{"data":{"token":"{clientToken}","expiresIn":29}}`.
+- `token`은 Decart 응답의 단기 `apiKey`. `expiresIn`은 응답 시점 남은 초(최대 30초, 내림)다. 발급 요청 TTL은 30초다 (#78).
 - 인증 실패 또는 탈퇴 사용자 401 `UNAUTHORIZED`, 온보딩 미완료 403 `ONBOARDING_REQUIRED`, 제공자 실패 또는 키 미설정 503 `TRYON_PROVIDER_UNAVAILABLE`.
 - 서버는 `DECART_API_KEY`로 Decart 토큰을 요청한다. 실제 키와 토큰은 로그 및 문서에 적지 않는다.
 - FE는 연결 직전에 토큰을 발급한다. 연결이 끊기면 자동 재발급·재연결 없이 종료 상태를 유지하며, 사용자가 다시 시작할 때 새 토큰을 요청한다 (#77). 이미 연결된 세션은 토큰 만료로 종료되지 않는다.
