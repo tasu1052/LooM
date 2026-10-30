@@ -1,6 +1,6 @@
 import { Button } from '../../../shared/ui/Button'
 import { cn } from '../../../shared/utils/cn'
-import { formatPrice } from '../formatPrice'
+import { formatPrice } from '../../../shared/utils/formatPrice'
 import type { Feedback, RecommendItem } from '../types'
 
 type Props = {

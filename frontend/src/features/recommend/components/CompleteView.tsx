@@ -1,6 +1,6 @@
 import { Button } from '../../../shared/ui/Button'
 import { STEPS, type RecommendItem, type StepCategory } from '../types'
-import { formatPrice } from '../formatPrice'
+import { formatPrice } from '../../../shared/utils/formatPrice'
 
 type Props = {
   selected: Partial<Record<StepCategory, RecommendItem>>
