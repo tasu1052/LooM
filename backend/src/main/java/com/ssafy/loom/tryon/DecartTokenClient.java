@@ -15,6 +15,7 @@ import org.springframework.web.client.RestClientException;
 @Component
 public class DecartTokenClient {
     private static final int TOKEN_TTL_SECONDS = 30;
+    private static final int MAX_SESSION_SECONDS = 30;
     private final RestClient client;
     private final String apiKey;
     private final Clock clock;
@@ -31,7 +32,12 @@ public class DecartTokenClient {
         this.clock = clock;
     }
 
-    public record ProviderResponse(String apiKey, Instant expiresAt) {}
+    public record RealtimeConstraints(Integer maxSessionDuration) {}
+
+    public record TokenConstraints(RealtimeConstraints realtime) {}
+
+    public record ProviderResponse(
+            String apiKey, Instant expiresAt, TokenConstraints constraints) {}
 
     public record TokenResponse(String token, long expiresIn) {}
 
@@ -42,13 +48,27 @@ public class DecartTokenClient {
                     client.post()
                             .uri("/v1/client/tokens")
                             .header("X-API-KEY", apiKey)
-                            .body(Map.of("expiresIn", TOKEN_TTL_SECONDS))
+                            .body(
+                                    Map.of(
+                                            "expiresIn",
+                                            TOKEN_TTL_SECONDS,
+                                            "constraints",
+                                            Map.of(
+                                                    "realtime",
+                                                    Map.of(
+                                                            "maxSessionDuration",
+                                                            MAX_SESSION_SECONDS))))
                             .retrieve()
                             .body(ProviderResponse.class);
             if (response == null
                     || response.apiKey() == null
                     || response.apiKey().isBlank()
-                    || response.expiresAt() == null) throw failure();
+                    || response.expiresAt() == null
+                    || response.constraints() == null
+                    || response.constraints().realtime() == null
+                    || !Integer.valueOf(MAX_SESSION_SECONDS)
+                            .equals(response.constraints().realtime().maxSessionDuration()))
+                throw failure();
             long remaining =
                     Math.min(
                             TOKEN_TTL_SECONDS,
