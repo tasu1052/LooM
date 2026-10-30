@@ -96,9 +96,9 @@ SP: 1=1h · 2=반나절 · 3=하루 · 5=이틀. 라벨: 플랫폼(`be`/`fe`/`in
 
 | # | 제목 | 담당 | SP | 핵심 요구 | 완료 조건 |
 |---|---|---|---|---|---|
-| [T1 60](https://ssafy.atlassian.net/browse/S15P31A104-60) | [AI] Lucy VTON 연동 구현 — FastAPI 경유 세션 · 시그널링 · 의상 전달 | 김인송 | 5 | S2 결과 기준. 30초 (#47) | 로컬 e2e 1회 |
-| [T2 61](https://ssafy.atlassian.net/browse/S15P31A104-61) | [BE] TRYON-01 Decart 단기 토큰 발급 (세션 API 폐기) | 송민우 | 3 | #59·#78, 토큰 TTL 30초, BE 토큰 발급만 | [구현·검증 계획](tryon-token.md) |
-| [T3 62](https://ssafy.atlassian.net/browse/S15P31A104-62) | [FE] 착장 화면 골격 — 웹캠 권한 · WebRTC 연결 · 상태 · 남은 시간 · 코디 목록 | 김태수 | 5 | 권한 거부 · 미지원 안내 | 로컬 연결 성공 |
+| [T1 60](https://ssafy.atlassian.net/browse/S15P31A104-60) | [AI] Decart 착장 준비 — 상품 try-on 프롬프트 사전 생성 · 이미지 CORS | 김인송 | 5 | FE ↔ Decart 직통 (#59), 프롬프트 · 이미지 접근 | 프롬프트와 CORS 확인 |
+| [T2 61](https://ssafy.atlassian.net/browse/S15P31A104-61) | [BE] TRYON-01 Decart 단기 토큰 발급 (세션 API 폐기) | 송민우 | 3 | #59·#78·#79, 토큰 TTL 30초와 세션 최대 30초 | [구현·검증 계획](tryon-token.md) |
+| [T3 62](https://ssafy.atlassian.net/browse/S15P31A104-62) | [FE] 착장 화면 — 웹캠 권한 · Decart SDK 직통 연결 · 코디 목록 | 김태수 | 5 | 최대 30초 종료 · 연결 정리 · 자동 재연결 없음 (#77·#79) | 로컬 연결 및 종료 확인 |
 
 ### 인프라
 
