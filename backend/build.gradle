@@ -26,6 +26,10 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-security'
 	// JWT 발급 · 검증 (Nimbus, HS256). OAuth 로그인이 아니라 JWT 도구만 쓴다
 	implementation 'org.springframework.security:spring-security-oauth2-jose'
+	// 인증 메일 (Gmail SMTP, prod 만 실제 발송 — dev · test 는 로그)
+	implementation 'org.springframework.boot:spring-boot-starter-mail'
+	// API 문서 화면 (Swagger UI: /swagger-ui/index.html, OpenAPI: /v3/api-docs). prod 는 비활성
+	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.1'
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 	compileOnly 'org.projectlombok:lombok'

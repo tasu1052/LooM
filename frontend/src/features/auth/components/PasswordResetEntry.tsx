@@ -5,7 +5,7 @@ import { Input } from '../../../shared/ui/Input'
 import { getErrorMessage } from '../../../shared/api/errorMessages'
 import { resetPassword } from '../api'
 import { formatCountdown, useEmailVerification } from '../useEmailVerification'
-import { isValidPassword, PASSWORD_REQUIREMENTS } from '../password'
+import { isValidPassword, PASSWORD_REQUIREMENTS } from '../../../shared/utils/password'
 
 export function PasswordResetEntry() {
   const navigate = useNavigate()

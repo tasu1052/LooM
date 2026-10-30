@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isValidPassword } from './password'
+import { isValidPassword } from '../../shared/utils/password'
 
 describe('비밀번호 규칙', () => {
   it('영문과 숫자를 포함한 ASCII 출력 문자만 8~64자 허용한다', () => {

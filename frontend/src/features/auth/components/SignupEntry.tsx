@@ -8,7 +8,7 @@ import type { SignupProfileValues } from './SignupProfileFields'
 import { signup } from '../api'
 import { getErrorMessage } from '../../../shared/api/errorMessages'
 import { formatCountdown, useEmailVerification } from '../useEmailVerification'
-import { isValidPassword, PASSWORD_REQUIREMENTS } from '../password'
+import { isValidPassword, PASSWORD_REQUIREMENTS } from '../../../shared/utils/password'
 
 export function SignupEntry() {
   const navigate = useNavigate()

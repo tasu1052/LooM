@@ -52,4 +52,15 @@ public class UserInformation {
 
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
+
+    /** 가입 시 성별 · 연령대만 채워 만든다 (#73). 나머지는 온보딩(USER-02) 전까지 null. */
+    public static UserInformation ofSignup(
+            Integer userId, Gender gender, AgeGroup ageGroup, LocalDateTime now) {
+        UserInformation info = new UserInformation();
+        info.userId = userId;
+        info.gender = gender;
+        info.ageGroup = ageGroup;
+        info.updatedAt = now;
+        return info;
+    }
 }

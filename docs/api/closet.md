@@ -24,4 +24,4 @@
 - [x] 담당 API 전부 위 템플릿으로 작성
 - [x] URI · Method 가 `docs/API.md` 3장과 일치
 - [x] Enum · ErrorCode 가 `docs/API.md` 4·5장 값만 사용 (`ClosetType` 4장에 추가, -56)
-- [ ] 다른 도메인이 의존하는 필드명 충돌 없음 — OUTFIT-01 이 `clothesList` 슬롯 키를 그대로 쓰는지 -57 에서 확인
+- [x] 다른 도메인이 의존하는 필드명 충돌 없음 — OUTFIT 이 `clothesList` 슬롯 키 · `ClothesSummary` 를 그대로 씀 (-57)

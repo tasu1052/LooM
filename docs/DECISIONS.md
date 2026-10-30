@@ -37,7 +37,7 @@
 | 18 | 10-26 | ~~회원 탈퇴 추가 (soft delete)~~ | **변경됨 → #63** (보류) | API 목록에 USER-05 |
 | 70 | 10-28 | 비밀번호 특수문자 **허용, 필수 아님** (영문 1 + 숫자 1 필수, 공백 · 비ASCII 금지). 비밀번호 찾기에서 미가입 이메일은 **404 로 알린다** (가입 여부 비노출보다 안내 우선) | #13 보완 | [api/auth.md](api/auth.md) · AUTH-01/03/05 |
 | 71 | 10-28 | 인증 코드 · verificationToken 은 서버 비밀키 HMAC 으로 `email_verifications.secret_hash` 에만 저장. verificationToken 은 일회용 랜덤값, 유효 **10분**, 사용 시 `consumed_at` | 서명 토큰 대신 DB 방식 — 재사용 차단이 쉬움 | [api/auth.md](api/auth.md) · AUTH-02/03/05 |
-| 72 | 10-28 | dev · test 프로필은 인증 메일 대신 **서버 로그에 코드 출력**. prod 만 Gmail SMTP | Gmail 계정 없이 로컬 개발 | AUTH-01 · BE 설정 |
+| 72 | 10-28 | ~~dev · test 프로필은 인증 메일 대신 **서버 로그에 코드 출력**. prod 만 Gmail SMTP~~ | **변경됨 → #76** | AUTH-01 · BE 설정 |
 
 ### 온보딩 · 프로필
 
@@ -68,6 +68,7 @@
 | 31 | 10-26 | 단계별 추천으로 만든 세트를 옷장에 담으면 **세트 + 구성 단품** 둘 다 들어간다. 담은 세트는 수정 불가 | | CLOSET-03 |
 | 32 | 10-26 | 코디 필수 슬롯 상의 + 하의, 나머지 선택, 슬롯당 1개 | | OUTFIT-01 |
 | 33 | 10-26 | 옷장에서 단품 삭제해도 코디는 유지 | soft delete 라 참조 가능 | CLOSET-04 |
+| 76 | 10-29 | `cody.closet_outfit_id` 는 **NULL 허용**, FK `ON DELETE SET NULL`. 슬롯 조합 코디는 NULL, 세트 유래만 기록. 세트를 지우면 출처만 비우고 코디는 유지 | ERD 열린 질문 확정. #60 연쇄 없음과 일치. Migration V3 | OUTFIT-01 · CLOSET-05 · [api/outfit.md](api/outfit.md) · ERD |
 
 ### 가상 착장
 
@@ -127,6 +128,7 @@
 | 73 | 10-29 | 이메일·소셜 회원가입에서 **성별·연령대 입력과 이용약관 동의 필수**. 이메일 가입은 기존 닉네임·비밀번호·이메일 인증도 유지. 성별·연령대는 가입 때 저장하고 온보딩에서 재입력하지 않음 | #19 수집 위치 변경. `AgeGroup` 4구간(#68) 유지. 약관 본문·버전·동의 이력 저장, USER-02의 가입 필드 처리 계약 TBD. 동의 필드명은 #75에서 확정 | AUTH-03 · USER-01/02 · [spec/01](spec/01-auth.md) · [spec/02](spec/02-onboarding.md) · ERD |
 | 74 | 10-29 | **소셜 첫 가입은 제공자 인증 후 닉네임·성별·연령대 입력과 이용약관 동의**를 거쳐 가입 완료. 기존 소셜 회원은 가입 추가 정보 화면을 반복하지 않고 온보딩 완료 여부로 분기 | 소셜 가입을 요구사항에 포함. 제공자·인증/콜백/가입 API·계정 연결·첫 가입 후 토큰 발급 시점 TBD. #15의 가입 후 로그인 이동은 이메일 가입 기준 | AUTH · [spec/01](spec/01-auth.md) · [spec/00](spec/00-overview.md) |
 | 75 | 10-29 | AUTH-03 이용약관 동의 요청 필드는 필수 Boolean `termsAgreed` | 약관 본문·버전 및 동의 이력 저장 방식은 #73에 따라 TBD | AUTH-03 · [spec/01](spec/01-auth.md) |
+| 76 | 10-29 | **dev 도 진짜 Gmail 로 인증 메일을 보낸다.** 메일 대신 로그 출력은 자동 테스트(test 프로필)에만. `MAIL_USERNAME` · `MAIL_PASSWORD` 가 없으면 dev · prod 기동 실패 | #72 변경. 실제 발송을 개발 중에 확인. 팀원은 `backend/.env` 에 팀 Gmail 계정 · 앱 비밀번호 필요. 교육장 망처럼 SMTP 포트(587)가 막힌 곳에서는 발송 실패(응답은 202) | AUTH-01 · BE 설정 · [api/auth.md](api/auth.md) |
 
 ## 추후 (범위 밖, 나중에 다시 논의)
 
@@ -147,7 +149,6 @@
 
 | 항목 | 막히는 것 |
 |---|---|
-| `cody.closet_outfit_id` NULL 허용 여부 (ERDCloud NOT NULL vs 명세 "세트 유래 아니면 NULL") | OUTFIT-01 구현 · Migration |
 | `clothesGender` (MALE·FEMALE·UNISEX) — 명세 Enum 에 있으나 `clothes` 컬럼 없음 | 크롤링 스키마 · 추천 필터 |
 | 비동기 진단 인프라 — 임시 사진 저장 위치 · 큐 · 유실 복구 · 타임아웃 | COLOR-01/02 구현 |
 | 이용약관 본문·링크·버전, 소셜 가입 동의 필드 구조와 이력 저장 방식 | 이메일·소셜 가입 (#73·#74) |

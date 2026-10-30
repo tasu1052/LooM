@@ -1,8 +1,6 @@
-import { PageFrame } from '../shared/ui/PageFrame'
+import { MypageEntry } from '../features/mypage/components/MypageEntry'
+import { useSession } from '../shared/auth/useSession'
 export default function MypagePage() {
-  return (
-    <PageFrame title="마이페이지">
-      <p>프로필 화면을 준비하고 있어요.</p>
-    </PageFrame>
-  )
+  const { accessToken } = useSession()
+  return <MypageEntry key={accessToken} />
 }

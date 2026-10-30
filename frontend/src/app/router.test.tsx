@@ -36,12 +36,34 @@ describe('라우트 접근 제어', () => {
   })
   it('공통 내비게이션의 메뉴가 실제 보호 경로에 연결된다', async () => {
     login(true)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        Response.json({
+          data: {
+            email: 'user@example.com',
+            username: '민우',
+            information: {
+              gender: 'MALE',
+              ageGroup: 'EARLY_TWENTIES',
+              heightCm: null,
+              weightKg: null,
+              personalFit: 'STANDARD',
+              personalColor: 'SPRING_LIGHT',
+            },
+            styles: ['CASUAL_DAILY'],
+            situations: ['DAILY'],
+            onboardingCompleted: true,
+          },
+        }),
+      ),
+    )
     open('/')
     await screen.findByRole('heading', { name: '나만의 스타일을 만나보세요' })
     fireEvent.click(screen.getByRole('link', { name: '옷장' }))
     expect(await screen.findByRole('heading', { name: '나의 옷장' })).toBeDefined()
     fireEvent.click(screen.getByRole('link', { name: '마이페이지' }))
-    expect(await screen.findByRole('heading', { name: '마이페이지' })).toBeDefined()
+    expect(await screen.findByRole('heading', { name: '민우님' })).toBeDefined()
     fireEvent.click(screen.getByRole('link', { name: '추천' }))
     expect(await screen.findByRole('heading', { name: '나에게 어울리는 옷' })).toBeDefined()
   })

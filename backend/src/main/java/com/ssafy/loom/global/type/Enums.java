@@ -64,4 +64,9 @@ public final class Enums {
         LIKE,
         DISLIKE
     }
+
+    public enum VerificationPurpose {
+        SIGNUP,
+        PASSWORD_RESET
+    }
 }
