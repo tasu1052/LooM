@@ -1,25 +1,53 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
+import { useNavigate } from 'react-router'
+import { getErrorMessage } from '../../../shared/api/errorMessages'
+import { session } from '../../../shared/auth/session'
+import type { PersonalColor } from '../../../shared/types/personalColor'
 import { Button } from '../../../shared/ui/Button'
 import { MeasureInput } from '../../../shared/ui/MeasureInput'
 import { OnboardingLayout } from './OnboardingLayout'
-import { PersonalColorPendingStep } from './PersonalColorPendingStep'
 import { PreferenceEntry } from './PreferenceEntry'
+import { saveOnboarding } from '../api'
 import { FIT_OPTIONS } from '../model/options'
 import {
   readOnboardingDraft,
+  resetOnboardingDraft,
   saveOnboardingDraft,
   type OnboardingDraft,
   type Situation,
   type Style,
 } from '../model/onboardingDraft'
 
+// 퍼스널 컬러 단계 UI 는 features/personal-color 가 구현하고, feature 간 직접 import 를
+// 피하려고 pages 가 이 계약으로 조립해 내려준다 (CODE-STYLE FE 폴더 규칙).
+export type PersonalColorStepProps = {
+  onBack: () => void
+  onConfirm: (personalColor: PersonalColor) => void
+  confirming: boolean
+  confirmError: string
+}
+
+type OnboardingEntryProps = {
+  renderPersonalColorStep: (props: PersonalColorStepProps) => ReactNode
+}
+
+function toMeasure(value: string) {
+  const trimmed = value.trim()
+  if (!trimmed) return null
+  const parsed = Number(trimmed)
+  return Number.isFinite(parsed) ? parsed : null
+}
+
 function toggleValue<T>(values: T[], value: T) {
   return values.includes(value) ? values.filter((current) => current !== value) : [...values, value]
 }
 
-export function OnboardingEntry() {
+export function OnboardingEntry({ renderPersonalColorStep }: OnboardingEntryProps) {
+  const navigate = useNavigate()
   const [draft, setDraft] = useState<OnboardingDraft>(readOnboardingDraft)
   const [notice, setNotice] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
   const hasRequiredAnswers = Boolean(draft.fit)
 
   function updateDraft<Key extends keyof OnboardingDraft>(key: Key, value: OnboardingDraft[Key]) {
@@ -46,6 +74,33 @@ export function OnboardingEntry() {
     updateDraft('situations', toggleValue(draft.situations, value))
   }
 
+  async function handleComplete(personalColor: PersonalColor) {
+    if (saving) return
+    if (!draft.fit || draft.styles.length === 0 || draft.situations.length === 0) {
+      updateDraft('step', draft.fit ? 2 : 1)
+      return
+    }
+    setSaving(true)
+    setSaveError('')
+    const token = session.getSnapshot().accessToken
+    try {
+      await saveOnboarding({
+        heightCm: toMeasure(draft.heightCm),
+        weightKg: toMeasure(draft.weightKg),
+        personalFit: draft.fit,
+        styles: draft.styles,
+        situations: draft.situations,
+        personalColor,
+      })
+      if (token) session.verify(token, true)
+      resetOnboardingDraft()
+      navigate('/', { replace: true })
+    } catch (error) {
+      setSaveError(getErrorMessage(error, '온보딩 저장에 실패했어요. 잠시 후 다시 시도해주세요.'))
+      setSaving(false)
+    }
+  }
+
   if (draft.step === 2) {
     return (
       <OnboardingLayout draft={draft}>
@@ -64,7 +119,12 @@ export function OnboardingEntry() {
   if (draft.step === 3) {
     return (
       <OnboardingLayout draft={draft}>
-        <PersonalColorPendingStep onBack={() => updateDraft('step', 2)} />
+        {renderPersonalColorStep({
+          onBack: () => updateDraft('step', 2),
+          onConfirm: (personalColor) => void handleComplete(personalColor),
+          confirming: saving,
+          confirmError: saveError,
+        })}
       </OnboardingLayout>
     )
   }
