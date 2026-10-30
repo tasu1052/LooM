@@ -4,7 +4,7 @@
   min-height: max(900px, 100svh);
 }
 .auth-shell--signup {
-  min-height: max(1160px, 100svh);
+  min-height: 100svh;
 }
 .auth-brand-panel {
   position: relative;
@@ -207,6 +207,20 @@
   color: var(--text-secondary);
   font-size: 14px;
 }
+@media (min-width: 701px) and (max-height: 1000px) {
+  .auth-shell--signup .auth-content {
+    padding-block: 20px;
+  }
+  .auth-form--signup {
+    gap: 10px;
+  }
+  .auth-form--signup input:not([type='radio']):not([type='checkbox']) {
+    height: 36px;
+  }
+  .auth-form--signup fieldset {
+    gap: 6px;
+  }
+}
 @media (max-width: 1000px) {
   .auth-brand-panel {
     padding-inline: 32px;
@@ -225,6 +239,9 @@
   }
 }
 @media (max-width: 700px) {
+  body:has(.auth-shell--login, .auth-shell--signup) {
+    min-width: 0;
+  }
   .auth-shell {
     display: flex;
     flex-direction: column;
@@ -251,12 +268,35 @@
     flex: 1;
     padding: 40px 24px 56px;
   }
-  .auth-email-row .button {
+  .auth-email-row > button {
     padding-inline: 14px;
     white-space: nowrap;
+  }
+  .auth-shell--signup .auth-email-row > div {
+    flex: 1;
+    min-width: 0;
   }
   .auth-brand-copy .label-mono,
   .auth-lead {
     display: none;
+  }
+  .auth-shell--login .auth-brand-panel,
+  .auth-shell--signup .auth-brand-panel {
+    min-height: 0;
+    padding: 20px 24px;
+    gap: 16px;
+  }
+  .auth-shell--login .auth-display,
+  .auth-shell--signup .auth-display {
+    font-size: 30px;
+  }
+  .auth-shell--login .auth-content,
+  .auth-shell--signup .auth-content {
+    padding: 24px 24px 32px;
+    align-items: flex-start;
+  }
+  .auth-shell--login .auth-form,
+  .auth-shell--signup .auth-form {
+    gap: 16px;
   }
 }
