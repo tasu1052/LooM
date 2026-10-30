@@ -218,6 +218,7 @@ describe('인증 화면 API 흐름', () => {
     ])
     expect(requestBody(0)).toEqual({ email: 'minwoo@example.com', purpose: 'PASSWORD_RESET' })
     expect(requestBody(2)).toEqual({
+      email: 'minwoo@example.com',
       verificationToken: 'reset-verification',
       newPassword: 'newpass123',
     })
