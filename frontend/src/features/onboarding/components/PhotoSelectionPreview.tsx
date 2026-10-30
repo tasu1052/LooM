@@ -90,7 +90,7 @@ export function PhotoSelectionPreview() {
                   setSelection((current) => togglePhoto(current, id))
                   setComplete(false)
                 }}
-                className={`relative h-[min(14svh,180px)] w-full min-w-0 border-0 bg-sunken text-left transition-colors lg:h-52 ${checked ? 'outline-2 outline-accent -outline-offset-2' : 'hover:outline hover:-outline-offset-1 hover:outline-line-strong'}`}
+                className={`relative h-[min(14svh,180px)] w-full min-w-0 border-0 bg-sunken text-left transition-colors lg:h-[min(16svh,208px)] ${checked ? 'outline-2 outline-accent -outline-offset-2' : 'hover:outline hover:-outline-offset-1 hover:outline-line-strong'}`}
               >
                 <span className="absolute top-2 left-2 font-mono text-label-mono text-fg-muted">
                   {String(id).padStart(2, '0')}
