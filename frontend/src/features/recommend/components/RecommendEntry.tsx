@@ -1,0 +1,256 @@
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router'
+import { ApiError } from '../../../shared/api/apiError'
+import { getErrorMessage } from '../../../shared/api/errorMessages'
+import { Button } from '../../../shared/ui/Button'
+import { Stepper } from '../../../shared/ui/Stepper'
+import { useToast } from '../../../shared/ui/toastContext'
+import { addClosetClothes, addClosetOutfit, createRecommendation, sendFeedback } from '../api'
+import {
+  STEPS,
+  type Feedback,
+  type RecommendConditions,
+  type RecommendItem,
+  type StepCategory,
+} from '../types'
+import { CandidateCard } from './CandidateCard'
+import { CompleteView } from './CompleteView'
+import { ConditionForm } from './ConditionForm'
+
+const EMPTY_CONDITIONS: RecommendConditions = { situation: null, season: null, budget: null }
+const STEP_LABELS = STEPS.map((step) => step.label)
+
+type Phase = { name: 'condition' } | { name: 'step'; index: number } | { name: 'complete' }
+
+/**
+ * 단계별 추천 흐름 (spec/03). 조건 → 상의 → 하의 → (아우터 → 신발 → 모자) → 완성.
+ * 뒷 단계 요청에 앞 단계 선택을 selectedItems 로 누적한다 (#46).
+ */
+export function RecommendEntry() {
+  const navigate = useNavigate()
+  const showToast = useToast()
+  const [conditions, setConditions] = useState(EMPTY_CONDITIONS)
+  const [phase, setPhase] = useState<Phase>({ name: 'condition' })
+  const [selected, setSelected] = useState<Partial<Record<StepCategory, RecommendItem>>>({})
+  const [items, setItems] = useState<RecommendItem[] | null>(null)
+  const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  const [feedbacks, setFeedbacks] = useState<Record<number, Feedback>>({})
+  const [savedIds, setSavedIds] = useState<number[]>([])
+  const [isSaving, setIsSaving] = useState(false)
+
+  const stepIndex = phase.name === 'step' ? phase.index : -1
+  const step = stepIndex >= 0 ? STEPS[stepIndex] : null
+  const selectedItems = STEPS.slice(0, Math.max(stepIndex, 0))
+    .map((s) => selected[s.category]?.clothesId)
+    .filter((id): id is number => id !== undefined)
+
+  useEffect(() => {
+    if (!step) return
+    const controller = new AbortController()
+    createRecommendation(
+      {
+        category: step.category,
+        situation: conditions.situation ?? undefined,
+        season: conditions.season ?? undefined,
+        budget: conditions.budget ?? undefined,
+        selectedItems: selectedItems.length ? selectedItems : undefined,
+      },
+      controller.signal,
+    )
+      .then((result) => {
+        if (!controller.signal.aborted) setItems(result.items)
+      })
+      .catch((err: unknown) => {
+        if (controller.signal.aborted) return
+        setError(
+          err instanceof ApiError && err.status === 503
+            ? '추천 서버가 잠시 바빠요. 잠시 후 다시 시도해주세요.'
+            : getErrorMessage(err, '추천을 불러오지 못했어요.'),
+        )
+      })
+    return () => controller.abort()
+    // selectedItems 는 stepIndex · selected 에서 파생되고, 둘 다 phase 와 함께 바뀐다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, attempt, conditions])
+
+  if (phase.name === 'condition')
+    return (
+      <ConditionForm
+        value={conditions}
+        onChange={setConditions}
+        onStart={() => setPhase({ name: 'step', index: 0 })}
+      />
+    )
+
+  function resetResults() {
+    setItems(null)
+    setError('')
+  }
+
+  function retry() {
+    resetResults()
+    setAttempt((n) => n + 1)
+  }
+
+  function goNext(index: number, next: Partial<Record<StepCategory, RecommendItem>>) {
+    resetResults()
+    setSelected(next)
+    setPhase(index + 1 < STEPS.length ? { name: 'step', index: index + 1 } : { name: 'complete' })
+  }
+
+  function restart() {
+    resetResults()
+    setSelected({})
+    setPhase({ name: 'condition' })
+  }
+
+  async function handleFeedback(clothesId: number, feedback: Feedback) {
+    setFeedbacks((prev) => ({ ...prev, [clothesId]: feedback }))
+    try {
+      await sendFeedback(clothesId, feedback)
+    } catch (err) {
+      // 409 = 이미 보냈음 → 잠근 채로 둔다 (#54)
+      if (err instanceof ApiError && err.status === 409) return
+      setFeedbacks((prev) => {
+        const rest = { ...prev }
+        delete rest[clothesId]
+        return rest
+      })
+      showToast({ message: getErrorMessage(err, '피드백을 보내지 못했어요.') })
+    }
+  }
+
+  async function handleSaveClothes(clothesId: number) {
+    try {
+      await addClosetClothes(clothesId)
+      showToast({
+        message: '옷장에 담았어요',
+        action: { label: '옷장 보기', onClick: () => navigate('/closet') },
+      })
+    } catch (err) {
+      if (!(err instanceof ApiError && err.status === 409)) {
+        showToast({ message: getErrorMessage(err, '옷장에 담지 못했어요.') })
+        return
+      }
+    }
+    setSavedIds((prev) => [...prev, clothesId])
+  }
+
+  async function handleSaveOutfit() {
+    const clothesIds = Object.fromEntries(
+      STEPS.filter((s) => selected[s.category]).map((s) => [
+        s.category.toLowerCase(),
+        selected[s.category]!.clothesId,
+      ]),
+    )
+    setIsSaving(true)
+    try {
+      await addClosetOutfit(clothesIds)
+      showToast({
+        message: '세트와 구성 단품을 옷장에 담았어요',
+        action: { label: '옷장 보기', onClick: () => navigate('/closet') },
+      })
+    } catch (err) {
+      showToast({
+        message:
+          err instanceof ApiError && err.status === 409
+            ? '이미 옷장에 있는 세트예요'
+            : getErrorMessage(err, '옷장에 담지 못했어요.'),
+      })
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  if (phase.name === 'complete')
+    return (
+      <CompleteView
+        selected={selected}
+        isSaving={isSaving}
+        onSaveOutfit={handleSaveOutfit}
+        onRestart={restart}
+      />
+    )
+
+  const current = step!
+  const index = stepIndex
+  return (
+    <section className="flex flex-col gap-8">
+      <Stepper steps={STEP_LABELS} current={index + 1} aria-label="추천 진행" />
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <h2 className="text-heading-section text-fg">
+          {current.label}을 골라주세요
+          {!current.required && (
+            <span className="ml-2 text-body-small text-fg-muted">선택 단계</span>
+          )}
+        </h2>
+        <div className="flex gap-2">
+          {index > 0 && (
+            <Button
+              variant="ghost"
+              size="md"
+              onClick={() => {
+                const rest = { ...selected }
+                delete rest[STEPS[index - 1].category]
+                resetResults()
+                setSelected(rest)
+                setPhase({ name: 'step', index: index - 1 })
+              }}
+            >
+              이전
+            </Button>
+          )}
+          <Button variant="secondary" size="md" disabled={items === null && !error} onClick={retry}>
+            다른 추천 보기
+          </Button>
+          {!current.required && (
+            <Button variant="secondary" size="md" onClick={() => goNext(index, selected)}>
+              건너뛰기
+            </Button>
+          )}
+        </div>
+      </div>
+      {error && (
+        <div className="flex flex-col items-start gap-4">
+          <p role="alert" className="text-body-small text-danger">
+            {error}
+          </p>
+          <Button variant="secondary" size="md" onClick={retry}>
+            다시 시도
+          </Button>
+        </div>
+      )}
+      {!error && items === null && (
+        <p role="status" className="text-body-small text-fg-muted">
+          어울리는 {current.label}를 찾고 있어요.
+        </p>
+      )}
+      {items !== null && items.length === 0 && (
+        <div className="flex flex-col items-start gap-4">
+          <p role="status" className="text-body-small text-fg-muted">
+            조건에 맞는 옷이 없어요. 조건을 바꿔 다시 시도해보세요.
+          </p>
+          <Button variant="secondary" size="md" onClick={restart}>
+            조건 바꾸기
+          </Button>
+        </div>
+      )}
+      {items !== null && items.length > 0 && (
+        <ul className="m-0 grid list-none grid-cols-2 gap-6 p-0 md:grid-cols-4">
+          {items.map((item) => (
+            <CandidateCard
+              key={item.clothesId}
+              item={item}
+              feedback={feedbacks[item.clothesId]}
+              isSaved={savedIds.includes(item.clothesId)}
+              onSelect={() => goNext(index, { ...selected, [current.category]: item })}
+              onFeedback={(feedback) => handleFeedback(item.clothesId, feedback)}
+              onSave={() => handleSaveClothes(item.clothesId)}
+            />
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
