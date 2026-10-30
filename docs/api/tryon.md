@@ -6,8 +6,10 @@
 
 - 경로: `GET /api/try-on/signal` WebSocket 업그레이드. 브라우저에서는 `wss://`를 사용한다. Spring의 기본 동일 출처 정책을 사용하므로 개발 환경도 같은 출처의 리버스 프록시가 필요하다.
 - 연결 직후 5초 이내 첫 텍스트 메시지: `{"type":"authenticate","token":"{Loom accessToken}"}`. 토큰을 URL에 넣지 않는다. 서버가 JWT, 활성 사용자와 온보딩 완료를 검증한다.
-- 인증 실패, 미온보딩, 잘못된 메시지 또는 키 미설정 시 연결을 종료한다. 인증 메시지는 Decart에 전달하지 않는다.
-- 인증 성공 후 서버가 `lucy-vton-latest`의 Decart 시그널링에 연결한다. 서버의 `{"type":"ready"}`를 받은 뒤 클라이언트는 Decart 시그널링 메시지를 주고받는다. 현재 SDK의 `livekit_join` 및 `livekit_room_info` 흐름에 맞춰 미디어 룸을 연결해야 한다. 성공 응답은 HTTP 공통 래퍼가 아니다.
+- 인증 실패, 미온보딩, 잘못된 메시지 또는 제한 검증 전 기본 차단 상태면 연결을 종료한다. 인증 메시지는 Decart에 전달하지 않는다.
+- `DECART_SESSION_LIMIT_VERIFIED`는 기본 `false`다. Decart 측 30초 제한이 실제 영상 생성과 과금을 종료하는지 검증하기 전에는 유료 세션을 열지 않는다. 이 설정을 켜는 행위 자체가 제한 작동을 증명하지 않는다.
+- 활성화된 경우 인증 성공 후 BE는 Decart에 TTL 30초와 `constraints.realtime.maxSessionDuration=30`인 단기 키를 발급받고, 제한 응답이 30이 아니거나 누락되면 연결하지 않는다. 이 키는 BE의 공급자 연결에만 사용한다.
+- BE가 `lucy-vton-latest`의 Decart 시그널링에 연결하면 `{"type":"ready"}`를 보낸다. 클라이언트는 Decart 시그널링 메시지를 주고받는다. 현재 SDK의 `livekit_join` 및 `livekit_room_info` 흐름에 맞춰 미디어 룸을 연결해야 한다. 성공 응답은 HTTP 공통 래퍼가 아니다.
 - 인증 완료부터 30초 후 BE가 양쪽 WebSocket을 닫고, 중간에 한쪽이 종료되거나 오류가 생겨도 상대편 연결을 정리한다. 연결 준비 중 시간도 포함된다. 자동 재연결과 자동 발급은 하지 않는다.
 - WebRTC 영상은 FE와 Decart 사이에서 직접 전달한다. FE는 WebSocket 종료 시 peer connection과 미디어 트랙을 종료해야 한다. 새로고침이나 사용자의 재시작으로 새 연결은 가능하다.
 - `POST /api/try-on/token`은 제거했다. 브라우저에 Decart 키 또는 단기 토큰을 제공하지 않는다. 서버의 `DECART_API_KEY`는 로그와 문서에 기록하지 않는다.
@@ -17,6 +19,7 @@
 ## 검증
 
 - [x] 모의 테스트: 인증 실패 시 공급자 연결 없음, 서버 타이머의 양쪽 연결 종료, 연결 중 사용자 종료 시 늦게 도착한 공급자 연결 정리.
+- [x] 모의 테스트: 미검증 시 공급자 호출 차단, 단기 키의 TTL·세션 제한 요청과 응답 제한 검증.
 - [ ] 실제 WebSocket 핸드셰이크와 사용자 인증, 동일 출처 배포 확인.
 - [ ] FE WebRTC와 Decart VTON 실제 영상 생성 및 신호 메시지 호환성 확인.
 - [ ] 공급자 생성 종료 이벤트와 사용량을 확인하여 BE 종료 후 과금 중단 여부 검증.
