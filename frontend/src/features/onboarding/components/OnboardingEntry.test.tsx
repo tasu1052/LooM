@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { OnboardingEntry } from './OnboardingEntry'
+import { OnboardingEntry, type PersonalColorStepProps } from './OnboardingEntry'
 import { session } from '../../../shared/auth/session'
 import {
   readOnboardingDraft,
@@ -21,6 +22,44 @@ function makeDraft(overrides: Partial<OnboardingDraft> = {}): OnboardingDraft {
   }
 }
 
+function StubPersonalColorStep({
+  onBack,
+  onConfirm,
+  confirming,
+  confirmError,
+}: PersonalColorStepProps) {
+  return (
+    <main>
+      <h1>퍼스널 컬러 진단 단계</h1>
+      {confirmError && <p role="alert">{confirmError}</p>}
+      <button type="button" disabled={confirming} onClick={() => onConfirm('SPRING_BRIGHT')}>
+        진단 결과 저장
+      </button>
+      <button type="button" onClick={onBack}>
+        이전 단계
+      </button>
+    </main>
+  )
+}
+
+function renderEntry() {
+  return render(
+    <MemoryRouter initialEntries={['/onboarding']}>
+      <Routes>
+        <Route
+          path="/onboarding"
+          element={
+            <OnboardingEntry
+              renderPersonalColorStep={(props) => <StubPersonalColorStep {...props} />}
+            />
+          }
+        />
+        <Route path="/" element={<p>추천 홈</p>} />
+      </Routes>
+    </MemoryRouter>,
+  )
+}
+
 beforeEach(() => {
   sessionStorage.clear()
   resetOnboardingDraft()
@@ -29,12 +68,13 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  session.signOut()
   vi.unstubAllGlobals()
 })
 
 describe('온보딩 기본 정보', () => {
   it('가입 때 입력한 성별·연령대는 다시 묻지 않고 선호 핏을 선택해야 다음 단계로 이동한다', () => {
-    render(<OnboardingEntry />)
+    renderEntry()
 
     const next = screen.getByRole('button', { name: '다음 단계' }) as HTMLButtonElement
     expect(next.disabled).toBe(true)
@@ -52,7 +92,7 @@ describe('온보딩 기본 정보', () => {
   })
 
   it('기본 정보를 세션 초안에 보관하고 취향 선택 단계로 이동한다', () => {
-    render(<OnboardingEntry />)
+    renderEntry()
 
     fireEvent.change(screen.getByLabelText('키'), { target: { value: '168.5' } })
     fireEvent.click(screen.getByRole('radio', { name: '오버핏 (OVER)' }))
@@ -81,7 +121,7 @@ describe('온보딩 기본 정보', () => {
       }),
     )
 
-    render(<OnboardingEntry />)
+    renderEntry()
 
     expect((screen.getByLabelText('키') as HTMLInputElement).value).toBe('168.5')
     expect(
@@ -119,7 +159,7 @@ describe('온보딩 기본 정보', () => {
   })
 
   it('스타일과 상황을 각각 하나 이상 선택해야 다음 단계로 이동한다', () => {
-    render(<OnboardingEntry />)
+    renderEntry()
     fireEvent.click(screen.getByRole('radio', { name: '정핏 (STANDARD)' }))
     fireEvent.click(screen.getByRole('button', { name: '다음 단계' }))
 
@@ -131,7 +171,7 @@ describe('온보딩 기본 정보', () => {
     expect(next.disabled).toBe(false)
 
     fireEvent.click(next)
-    expect(screen.getByRole('heading', { name: '퍼스널 컬러를 선택해요' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: '퍼스널 컬러 진단 단계' })).toBeTruthy()
     expect(readOnboardingDraft()).toMatchObject({
       styles: ['CASUAL_DAILY'],
       situations: ['WORK'],
@@ -150,7 +190,7 @@ describe('온보딩 기본 정보', () => {
       }),
     )
 
-    render(<OnboardingEntry />)
+    renderEntry()
     expect(screen.getByRole('button', { name: '포멀 클래식' }).getAttribute('aria-pressed')).toBe(
       'true',
     )
@@ -168,5 +208,64 @@ describe('온보딩 기본 정보', () => {
       'true',
     )
     expect(screen.getByRole('button', { name: '데이트' }).getAttribute('aria-pressed')).toBe('true')
+  })
+})
+
+describe('온보딩 저장 (USER-02)', () => {
+  const completedDraft = () =>
+    makeDraft({
+      heightCm: '172.5',
+      weightKg: '',
+      fit: 'STANDARD',
+      styles: ['CASUAL_DAILY'],
+      situations: ['WORK', 'DAILY'],
+      step: 3,
+    })
+
+  beforeEach(() => {
+    session.signIn({ accessToken: 'test-token', expiresIn: 1800, onboardingCompleted: false })
+    saveOnboardingDraft(completedDraft())
+  })
+
+  it('진단 결과 확인 후 저장하면 ①②③을 한 번에 PUT 하고 홈으로 이동한다', async () => {
+    const fetchMock = fetch as ReturnType<typeof vi.fn>
+    fetchMock.mockResolvedValueOnce(Response.json({ data: { onboardingCompleted: true } }))
+
+    renderEntry()
+    fireEvent.click(screen.getByRole('button', { name: '진단 결과 저장' }))
+
+    expect(await screen.findByText('추천 홈')).toBeTruthy()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe('/api/users/onboarding')
+    expect(init.method).toBe('PUT')
+    expect(JSON.parse(String(init.body))).toEqual({
+      heightCm: 172.5,
+      weightKg: null,
+      personalFit: 'STANDARD',
+      styles: ['CASUAL_DAILY'],
+      situations: ['WORK', 'DAILY'],
+      personalColor: 'SPRING_BRIGHT',
+    })
+    expect(session.getSnapshot().onboardingCompleted).toBe(true)
+    expect(readOnboardingDraft()).toEqual(makeDraft())
+  })
+
+  it('저장에 실패하면 오류를 보여주고 단계를 유지한다', async () => {
+    const fetchMock = fetch as ReturnType<typeof vi.fn>
+    fetchMock.mockResolvedValueOnce(
+      Response.json(
+        { error: { code: 'INTERNAL_ERROR', message: '서버 오류가 발생했어요.' } },
+        { status: 500 },
+      ),
+    )
+
+    renderEntry()
+    fireEvent.click(screen.getByRole('button', { name: '진단 결과 저장' }))
+
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: '퍼스널 컬러 진단 단계' })).toBeTruthy()
+    expect(session.getSnapshot().onboardingCompleted).toBe(false)
+    expect(readOnboardingDraft()).toMatchObject({ step: 3 })
   })
 })

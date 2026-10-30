@@ -10,11 +10,11 @@
 | 문서 | 도메인 | 담당 |
 |---|---|---|
 | `api/auth.md` | AUTH 인증 (7) | 이영주 |
-| `api/user.md` | USER 내 정보·온보딩 (4) | TBD |
+| `api/user.md` | USER 내 정보·온보딩 (4) | 채원찬 |
 | `api/rec.md` | RECOM 추천 (4) | TBD |
 | `api/closet.md` | CLOSET 옷장 (5) | 채원찬 |
 | `api/outfit.md` | OUTFIT 코디 (4) | 채원찬 |
-| `api/color.md` | COLOR 퍼스널 컬러 (2) | TBD |
+| `api/color.md` | COLOR 퍼스널 컬러 (2) | 채원찬 |
 | `api/tryon.md` | TRYON 가상 착장 (1) | TBD |
 
 ---
@@ -110,10 +110,10 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 | AUTH-05 | 비밀번호 재설정 (verificationToken) | `POST` | `/auth/password-reset` | X | 진행 중 |
 | AUTH-06 | 토큰 재발급 ⚠️ 선행: refresh 저장소 (#53) | `POST` | `/auth/refresh` | X | 보류 |
 | AUTH-07 | 로그아웃 ⚠️ 선행: 세션 폐기 정책 (#53) | `POST` | `/auth/logout` | O | 보류 |
-| USER-01 | 내 정보 조회 (온보딩 전에도 가입 성별·연령대 반환, #73) | `GET` | `/users` | O | 시작 전 |
-| USER-02 | 온보딩 저장 (전체 교체, 가입 필드 처리 TBD #73) | `PUT` | `/users/onboarding` | O | 시작 전 |
-| USER-03 | 개인정보 부분 수정 | `PATCH` | `/users` | O | 시작 전 |
-| USER-04 | 비밀번호 변경 | `PUT` | `/users/password` | O | 시작 전 |
+| USER-01 | 내 정보 조회 (온보딩 전에도 가입 성별·연령대 반환, #73) | `GET` | `/users` | O | 진행 중 |
+| USER-02 | 온보딩 저장 (전체 교체, 가입 성별·연령대는 받지 않음 #73) | `PUT` | `/users/onboarding` | O | 진행 중 |
+| USER-03 | 개인정보 부분 수정 | `PATCH` | `/users` | O | 진행 중 |
+| USER-04 | 비밀번호 변경 | `PUT` | `/users/password` | O | 진행 중 |
 | RECOM-01 | 추천 생성 (단벌·단계별 공용, 동기) | `POST` | `/recommendations` | O | 진행 중 |
 | RECOM-02 | 추천 결과 조회 | `GET` | `/recommendations/{recommendationId}` | O | 진행 중 |
 | RECOM-03 | 좋아요 등록 (1회, 변경 불가) | `POST` | `/clothes/{clothesId}/like` | O | 진행 중 |
@@ -127,8 +127,8 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 | OUTFIT-02 | 코디 목록 | `GET` | `/outfits` | O | 진행 중 |
 | OUTFIT-03 | 코디 상세 | `GET` | `/outfits/{outfitId}` | O | 진행 중 |
 | OUTFIT-05 | 코디 삭제 (hard, 연쇄 없음) | `DELETE` | `/outfits/{outfitId}` | O | 진행 중 |
-| COLOR-01 | 진단 접수 (사진 업로드, 202) | `POST` | `/personal-color/diagnoses` | O | 시작 전 |
-| COLOR-02 | 진단 상태/결과 조회 (폴링) | `GET` | `/personal-color/diagnoses/{diagnosisId}` | O | 시작 전 |
+| COLOR-01 | 진단 접수 (사진 업로드, 202) | `POST` | `/personal-color/diagnoses` | O | 진행 중 |
+| COLOR-02 | 진단 상태/결과 조회 (폴링) | `GET` | `/personal-color/diagnoses/{diagnosisId}` | O | 진행 중 |
 | TRYON-01 | 착장 시그널링 프록시, 인증 후 30초 종료 (#80) | `WS` | `/try-on/signal` | O | 진행 중 |
 
 ### 제거·보류 (구 목록 대비)

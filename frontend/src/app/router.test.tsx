@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router'
 import { AppRouter } from './router'
 import { AuthProvider } from './providers/AuthProvider'
+import { ToastProvider } from '../shared/ui/Toast'
 import { session } from '../shared/auth/session'
 import { apiRequest } from '../shared/api/client'
 
@@ -12,7 +13,9 @@ function open(path: string) {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <AuthProvider>
-        <AppRouter />
+        <ToastProvider>
+          <AppRouter />
+        </ToastProvider>
       </AuthProvider>
     </MemoryRouter>,
   )

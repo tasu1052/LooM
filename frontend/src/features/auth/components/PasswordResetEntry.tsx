@@ -38,7 +38,7 @@ export function PasswordResetEntry() {
     setBusy(true)
     setError('')
     try {
-      await resetPassword(verification.verificationToken, newPassword)
+      await resetPassword(verification.email.trim(), verification.verificationToken, newPassword)
       navigate('/login', {
         replace: true,
         state: {

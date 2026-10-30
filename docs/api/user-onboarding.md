@@ -1,0 +1,125 @@
+# USER 온보딩 저장
+
+색인 · 도메인 공통 규칙은 [user.md](user.md).
+
+## USER-02 온보딩 저장
+
+Method: `PUT`
+URI: `/api/users/onboarding`
+Progress: `진행 중`
+인증: `필요`
+사용 화면: `온보딩 ①②③ 완료 시 1회`
+
+온보딩 세 단계(기본 정보 · 취향 · 퍼스널 컬러)의 입력을 마지막에 **한 번에 전체 교체 저장**한다 ([spec/02](../spec/02-onboarding.md)). 중간 단계는 서버에 저장하지 않는다.
+
+### Request
+
+#### Header
+
+```http
+Content-Type: application/json
+Authorization: Bearer {accessToken}
+```
+
+#### Path Variable
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+
+#### Query Parameter
+
+| 필드 | 타입 | 필수 | 기본값 | 설명 |
+|---|---|---|---|---|
+
+#### Body
+
+```json
+{
+  "heightCm": 172.5,
+  "weightKg": null,
+  "personalFit": "STANDARD",
+  "styles": ["CASUAL_DAILY"],
+  "situations": ["WORK", "DAILY"],
+  "personalColor": "SUMMER_COOL"
+}
+```
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `heightCm` | Number \| null | N | 키(cm). 선택 입력, 범위 TBD |
+| `weightKg` | Number \| null | N | 몸무게(kg). 선택 입력, 범위 TBD |
+| `personalFit` | `Fit` | Y | 선호 핏 (#51) |
+| `styles` | `Style[]` | Y | 1개 이상, 중복 없음 |
+| `situations` | `Situation[]` | Y | 1개 이상, 중복 없음 |
+| `personalColor` | `PersonalColor` | Y | 진단 결과 또는 직접 선택 (#57) |
+
+`gender` · `ageGroup` 은 **받지 않는다** — 가입(AUTH-03) 값 유지 (#73). 보내면 허용 키 밖 필드로 `400`.
+
+### 처리 기준
+
+- 사용자는 토큰에서 결정
+- 전체 교체: `user_information` 의 키 · 몸무게 · 선호 핏 · 퍼스널 컬러를 요청 값으로 덮고, `user_styles` · `user_situations` 행을 전부 지우고 다시 만든다
+- `personalColor` 는 `personal_color.code` 와 매칭해 FK 저장. 없는 코드는 `400`
+- 최초 성공 시 `users.onboarding_completed_at` 설정, 이후 재호출은 완료 시각 유지
+- Transaction: 위 전체가 한 트랜잭션
+
+### Response
+
+#### 200 OK
+
+[USER-01](user-profile.md)과 같은 프로필 구조. `onboardingCompleted` 는 항상 `true`.
+
+```json
+{
+  "data": {
+    "email": "user@example.com",
+    "username": "루미",
+    "information": {
+      "gender": "MALE",
+      "ageGroup": "EARLY_TWENTIES",
+      "heightCm": 172.5,
+      "weightKg": null,
+      "personalFit": "STANDARD",
+      "personalColor": "SUMMER_COOL"
+    },
+    "styles": ["CASUAL_DAILY"],
+    "situations": ["WORK", "DAILY"],
+    "onboardingCompleted": true,
+    "createdAt": "2026-10-27T06:30:00Z"
+  }
+}
+```
+
+### Exception
+
+| HTTP | Code | 조건 |
+|---|---|---|
+| `400` | `VALIDATION_ERROR` | 필수 누락 · 빈 배열 · 배열 중복 · enum 밖 값 · 범위 밖(TBD) · 허용 키 밖 필드 |
+| `401` | `UNAUTHORIZED` | 토큰 없음 · 만료 |
+
+### 프론트 처리
+
+```text
+온보딩 ③ 진단 결과 [저장] → PUT → 성공 시 session.verify(token, true) + 초안 삭제 → 추천 홈
+실패 시 결과 화면 유지 + 오류 안내, 재시도 가능
+```
+
+### Backend 메모
+
+```text
+Transaction 범위: user_information 갱신 + styles/situations 전체 교체 + 최초 완료 시각
+멱등성 / 재전송 제한: 같은 본문 재호출은 같은 결과 (완료 시각만 유지)
+외부 API: 없음
+Index: user_styles(user_id) · user_situations(user_id)
+```
+
+### 테스트 체크리스트
+
+- [ ] 정상 요청 (최초 완료 · 재호출 전체 교체)
+- [ ] 인증 실패 (인증 필요 API 만)
+- [ ] 남의 리소스 접근 — 해당 없음 (본인 고정)
+- [ ] 잘못된 입력값 (빈 배열 · 중복 · enum 밖 · gender/ageGroup 포함)
+- [ ] 데이터 없음 — 해당 없음
+- [ ] 동일 요청 재전송
+- [ ] 외부 API 실패 — 해당 없음
+- [ ] Swagger 와 문서 일치

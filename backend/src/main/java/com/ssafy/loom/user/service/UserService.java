@@ -74,6 +74,17 @@ public class UserService {
         return user.getId();
     }
 
+    /** 비밀번호 재설정 (AUTH-05). 비밀번호는 이미 BCrypt 인 값을 받는다. 없거나 탈퇴 → 404. */
+    @Transactional
+    public void resetPassword(String email, String passwordHash, LocalDateTime now) {
+        User user =
+                userRepository
+                        .findByEmail(email)
+                        .filter(found -> !found.isDeleted())
+                        .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND));
+        user.changePassword(passwordHash, now);
+    }
+
     /** 로그인 대상: 탈퇴하지 않은 회원만. */
     public Optional<LoginMember> findLoginMember(String email) {
         return userRepository

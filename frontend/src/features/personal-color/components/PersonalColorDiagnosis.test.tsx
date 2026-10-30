@@ -1,0 +1,130 @@
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { session } from '../../../shared/auth/session'
+import { DIAGNOSIS_POLL_INTERVAL_MS } from '../hooks/useColorDiagnosis'
+import { PersonalColorDiagnosis } from './PersonalColorDiagnosis'
+
+const fetchMock = vi.fn<typeof fetch>()
+
+const accepted = () => Response.json({ data: { diagnosisId: 7 } }, { status: 202 })
+const statusResponse = (data: Record<string, unknown>) =>
+  Response.json({
+    data: { diagnosisId: 7, personalColor: null, confidence: null, failureReason: null, ...data },
+  })
+
+function renderDiagnosis(overrides: Partial<Parameters<typeof PersonalColorDiagnosis>[0]> = {}) {
+  return render(<PersonalColorDiagnosis onBack={vi.fn()} onConfirm={vi.fn()} {...overrides} />)
+}
+
+function uploadPhoto() {
+  const file = new File(['fake'], 'face.png', { type: 'image/png' })
+  fireEvent.change(screen.getByLabelText('진단용 사진 업로드'), { target: { files: [file] } })
+}
+
+beforeEach(() => {
+  fetchMock.mockReset()
+  vi.stubGlobal('fetch', fetchMock)
+  session.signIn({ accessToken: 'test-token', expiresIn: 1800, onboardingCompleted: false })
+})
+
+afterEach(() => {
+  cleanup()
+  session.signOut()
+  vi.unstubAllGlobals()
+  vi.useRealTimers()
+})
+
+describe('퍼스널 컬러 진단 화면', () => {
+  it('촬영 가이드에서 시작하고 사진 업로드로 대체할 수 있다', async () => {
+    renderDiagnosis()
+
+    expect(screen.getByRole('heading', { name: '퍼스널 컬러를 진단해요' })).toBeTruthy()
+    expect(screen.getByText('정면 응시')).toBeTruthy()
+    expect(screen.getByText('자연광')).toBeTruthy()
+
+    uploadPhoto()
+    expect(screen.getByRole('heading', { name: '이 사진으로 진단할까요?' })).toBeTruthy()
+    // FileReader 가 data URL 을 읽은 뒤에 미리보기 이미지가 나타난다.
+    const preview = (await screen.findByAltText('진단에 사용할 사진 미리보기')) as HTMLImageElement
+    expect(preview.src.startsWith('data:image/png')).toBe(true)
+
+    // 업로드한 사진의 미리보기에는 재촬영 대신 업로드 중심의 버튼을 보여준다.
+    expect(screen.getByRole('button', { name: '다른 사진 업로드' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '웹캠으로 촬영하기' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: '다시 촬영하기' })).toBeNull()
+    const replacement = new File(['other'], 'other.jpg', { type: 'image/jpeg' })
+    fireEvent.change(screen.getByLabelText('진단용 사진 업로드'), {
+      target: { files: [replacement] },
+    })
+    expect(screen.getByRole('heading', { name: '이 사진으로 진단할까요?' })).toBeTruthy()
+    await screen.findByAltText('진단에 사용할 사진 미리보기')
+  })
+
+  it('진단 완료까지 폴링한 뒤 톤 · 확신도 · 팔레트를 보여주고 저장을 넘긴다', async () => {
+    vi.useFakeTimers()
+    const onConfirm = vi.fn()
+    renderDiagnosis({ onConfirm, confirmLabel: '저장하고 시작하기' })
+
+    uploadPhoto()
+    fetchMock.mockResolvedValueOnce(accepted())
+    fireEvent.click(screen.getByRole('button', { name: '이 사진으로 진단하기' }))
+    await act(async () => {})
+    expect(screen.getByRole('heading', { name: '사진을 분석하고 있어요' })).toBeTruthy()
+
+    fetchMock.mockResolvedValueOnce(
+      statusResponse({ status: 'COMPLETED', personalColor: 'SUMMER_COOL', confidence: 0.8215 }),
+    )
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(DIAGNOSIS_POLL_INTERVAL_MS)
+    })
+
+    expect(screen.getByRole('heading', { name: '여름 쿨 트루' })).toBeTruthy()
+    expect(screen.getByText('확신도 82%')).toBeTruthy()
+    expect(screen.getByText('#84B4DA')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '저장하고 시작하기' }))
+    expect(onConfirm).toHaveBeenCalledWith('SUMMER_COOL')
+  })
+
+  it('진단 실패 시 사유를 보여주고 재촬영으로 돌아간다', async () => {
+    vi.useFakeTimers()
+    renderDiagnosis()
+
+    uploadPhoto()
+    fetchMock.mockResolvedValueOnce(accepted())
+    fireEvent.click(screen.getByRole('button', { name: '이 사진으로 진단하기' }))
+    await act(async () => {})
+
+    fetchMock.mockResolvedValueOnce(
+      statusResponse({ status: 'FAILED', failureReason: '사진에서 얼굴을 찾지 못했어요.' }),
+    )
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(DIAGNOSIS_POLL_INTERVAL_MS)
+    })
+
+    expect(screen.getByRole('alert').textContent).toContain('사진에서 얼굴을 찾지 못했어요.')
+
+    // 재촬영 경로: jsdom 에는 웹캠이 없어 업로드 대체 안내까지 확인한다.
+    fireEvent.click(screen.getByRole('button', { name: '다시 촬영하기' }))
+    expect(screen.getByRole('heading', { name: '정면을 보고 촬영해주세요' })).toBeTruthy()
+    expect(screen.getByRole('status').textContent).toContain('웹캠을 쓸 수 없어요')
+  })
+
+  it('저장 오류 메시지를 결과 화면에 보여준다', async () => {
+    vi.useFakeTimers()
+    renderDiagnosis({ confirmError: '온보딩 저장에 실패했어요. 잠시 후 다시 시도해주세요.' })
+
+    uploadPhoto()
+    fetchMock.mockResolvedValueOnce(accepted())
+    fireEvent.click(screen.getByRole('button', { name: '이 사진으로 진단하기' }))
+    await act(async () => {})
+    fetchMock.mockResolvedValueOnce(
+      statusResponse({ status: 'COMPLETED', personalColor: 'WINTER_COOL', confidence: 0.5 }),
+    )
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(DIAGNOSIS_POLL_INTERVAL_MS)
+    })
+
+    expect(screen.getByRole('alert').textContent).toContain('온보딩 저장에 실패했어요.')
+  })
+})
