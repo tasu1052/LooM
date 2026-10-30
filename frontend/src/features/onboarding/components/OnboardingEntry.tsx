@@ -6,7 +6,6 @@ import type { PersonalColor } from '../../../shared/types/personalColor'
 import { Button } from '../../../shared/ui/Button'
 import { MeasureInput } from '../../../shared/ui/MeasureInput'
 import { OnboardingLayout } from './OnboardingLayout'
-import { PreferenceEntry } from './PreferenceEntry'
 import { PhotoSelectionPreview } from './PhotoSelectionPreview'
 import { saveOnboarding } from '../api'
 import { FIT_OPTIONS } from '../model/options'
@@ -15,8 +14,6 @@ import {
   resetOnboardingDraft,
   saveOnboardingDraft,
   type OnboardingDraft,
-  type Situation,
-  type Style,
 } from '../model/onboardingDraft'
 
 // 퍼스널 컬러 단계 UI 는 features/personal-color 가 구현하고, feature 간 직접 import 를
@@ -39,17 +36,12 @@ function toMeasure(value: string) {
   return Number.isFinite(parsed) ? parsed : null
 }
 
-function toggleValue<T>(values: T[], value: T) {
-  return values.includes(value) ? values.filter((current) => current !== value) : [...values, value]
-}
-
 export function OnboardingEntry({ renderPersonalColorStep }: OnboardingEntryProps) {
   const navigate = useNavigate()
   const [draft, setDraft] = useState<OnboardingDraft>(readOnboardingDraft)
   const [notice, setNotice] = useState('')
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
-  const [showSituations, setShowSituations] = useState(false)
   const hasRequiredAnswers = Boolean(draft.fit)
 
   function updateDraft<Key extends keyof OnboardingDraft>(key: Key, value: OnboardingDraft[Key]) {
@@ -66,14 +58,6 @@ export function OnboardingEntry({ renderPersonalColorStep }: OnboardingEntryProp
     if (!hasRequiredAnswers) return
 
     updateDraft('step', 2)
-  }
-
-  function handleToggleStyle(value: Style) {
-    updateDraft('styles', toggleValue(draft.styles, value))
-  }
-
-  function handleToggleSituation(value: Situation) {
-    updateDraft('situations', toggleValue(draft.situations, value))
   }
 
   async function handleComplete(personalColor: PersonalColor) {
@@ -108,28 +92,13 @@ export function OnboardingEntry({ renderPersonalColorStep }: OnboardingEntryProp
   }
 
   if (draft.step === 2) {
-    if (!showSituations) {
-      return (
-        <PhotoSelectionPreview
-          initialSelection={draft.photoSelection}
-          onSelectionChange={(selection) => updateDraft('photoSelection', selection)}
-          onBack={() => updateDraft('step', 1)}
-          onComplete={() => setShowSituations(true)}
-        />
-      )
-    }
     return (
-      <OnboardingLayout draft={draft}>
-        <PreferenceEntry
-          styles={draft.styles}
-          situations={draft.situations}
-          showStyle={false}
-          onToggleStyle={handleToggleStyle}
-          onToggleSituation={handleToggleSituation}
-          onBack={() => setShowSituations(false)}
-          onContinue={() => updateDraft('step', 3)}
-        />
-      </OnboardingLayout>
+      <PhotoSelectionPreview
+        initialSelection={draft.photoSelection}
+        onSelectionChange={(selection) => updateDraft('photoSelection', selection)}
+        onBack={() => updateDraft('step', 1)}
+        onComplete={() => updateDraft('step', 3)}
+      />
     )
   }
 
@@ -137,10 +106,7 @@ export function OnboardingEntry({ renderPersonalColorStep }: OnboardingEntryProp
     return (
       <OnboardingLayout draft={draft}>
         {renderPersonalColorStep({
-          onBack: () => {
-            setShowSituations(true)
-            updateDraft('step', 2)
-          },
+          onBack: () => updateDraft('step', 2),
           onConfirm: (personalColor) => void handleComplete(personalColor),
           confirming: saving,
           confirmError: saveError,

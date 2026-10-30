@@ -156,7 +156,7 @@ describe('온보딩 기본 정보', () => {
     session.signOut()
   })
 
-  it('옷 선택 5화면과 상황 선택을 거쳐 퍼스널 컬러로 이동한다', () => {
+  it('옷 선택 5화면 후 상황 선택 없이 퍼스널 컬러로 이동한다', () => {
     renderEntry()
     fireEvent.click(screen.getByRole('radio', { name: '정핏 (STANDARD)' }))
     fireEvent.click(screen.getByRole('button', { name: '다음 단계' }))
@@ -172,17 +172,16 @@ describe('온보딩 기본 정보', () => {
       fireEvent.click(screen.getByRole('button', { name: `옷 ${id}` }))
       fireEvent.click(screen.getByRole('button', { name: id === '37' ? '선택 완료' : '다음' }))
     }
-    const next = screen.getByRole('button', { name: '다음 단계' }) as HTMLButtonElement
-    expect(next.disabled).toBe(true)
-    fireEvent.click(screen.getByRole('button', { name: '출근' }))
-    fireEvent.click(next)
     expect(screen.getByRole('heading', { name: '퍼스널 컬러 진단 단계' })).toBeTruthy()
+    expect(screen.queryByText('자주 입는 상황')).toBeNull()
     expect(readOnboardingDraft()).toMatchObject({
       photoSelection: { page: 4, selectedByPage: [[1], [10], [19], [28], [37]] },
-      situations: ['WORK'],
+      situations: [],
       step: 3,
     })
     expect(fetch).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: '이전 단계' }))
+    expect(screen.getByRole('button', { name: '옷 37' }).getAttribute('aria-pressed')).toBe('true')
   })
 
   it('이전 단계로 돌아와도 선택한 옷을 유지한다', () => {
