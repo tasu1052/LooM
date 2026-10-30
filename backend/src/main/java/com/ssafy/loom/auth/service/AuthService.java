@@ -1,6 +1,7 @@
 package com.ssafy.loom.auth.service;
 
 import com.ssafy.loom.auth.dto.request.LoginRequest;
+import com.ssafy.loom.auth.dto.request.PasswordResetRequest;
 import com.ssafy.loom.auth.dto.request.SignupRequest;
 import com.ssafy.loom.auth.dto.response.LoginResponse;
 import com.ssafy.loom.auth.dto.response.SignupResponse;
@@ -18,7 +19,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** AUTH-03 회원가입 · AUTH-04 로그인 (docs/api/auth-account.md). */
+/** AUTH-03 회원가입 · AUTH-04 로그인 (docs/api/auth-account.md) · AUTH-05 비밀번호 재설정 (auth-password.md). */
 @Service
 @Transactional(readOnly = true)
 public class AuthService {
@@ -60,6 +61,17 @@ public class AuthService {
                         request.ageGroup(),
                         LocalDateTime.now(clock));
         return new SignupResponse(userId);
+    }
+
+    /** AUTH-05. 토큰 사용 처리와 비밀번호 교체를 한 트랜잭션으로. 이미 발급된 accessToken 은 만료까지 유효하다 (#53 — 폐기 저장소 없음). */
+    @Transactional
+    public void resetPassword(PasswordResetRequest request) {
+        emailVerificationService.consumeToken(
+                request.email(), VerificationPurpose.PASSWORD_RESET, request.verificationToken());
+        userService.resetPassword(
+                request.email(),
+                passwordEncoder.encode(request.newPassword()),
+                LocalDateTime.now(clock));
     }
 
     /** AUTH-04. 회원 없음 · 탈퇴 · 비밀번호 불일치는 구분하지 않고 모두 401. */

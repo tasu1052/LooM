@@ -11,6 +11,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.ssafy.loom.auth.dto.request.LoginRequest;
+import com.ssafy.loom.auth.dto.request.PasswordResetRequest;
 import com.ssafy.loom.auth.dto.request.SignupRequest;
 import com.ssafy.loom.auth.dto.response.LoginResponse;
 import com.ssafy.loom.global.exception.BusinessException;
@@ -134,6 +135,37 @@ class AuthServiceTest {
 
         assertErrorCode(
                 () -> service.login(new LoginRequest(EMAIL, "password1")), ErrorCode.UNAUTHORIZED);
+    }
+
+    // ── AUTH-05 ──────────────────────────────────────────
+
+    @Test
+    void 재설정하면_PASSWORD_RESET_토큰을_사용_처리하고_BCrypt_로_바꾼다() {
+        service.resetPassword(new PasswordResetRequest(EMAIL, "newpass1", "reset-token"));
+
+        verify(emailVerificationService)
+                .consumeToken(EMAIL, VerificationPurpose.PASSWORD_RESET, "reset-token");
+        ArgumentCaptor<String> hash = ArgumentCaptor.forClass(String.class);
+        verify(userService)
+                .resetPassword(
+                        eq(EMAIL),
+                        hash.capture(),
+                        eq(LocalDateTime.ofInstant(NOW, ZoneOffset.UTC)));
+        assertThat(passwordEncoder.matches("newpass1", hash.getValue())).isTrue();
+    }
+
+    @Test
+    void 재설정_토큰이_무효면_비밀번호를_바꾸지_않는다() {
+        doThrow(new BusinessException(ErrorCode.VERIFICATION_FAILED))
+                .when(emailVerificationService)
+                .consumeToken(any(), any(), any());
+
+        assertErrorCode(
+                () ->
+                        service.resetPassword(
+                                new PasswordResetRequest(EMAIL, "newpass1", "reset-token")),
+                ErrorCode.VERIFICATION_FAILED);
+        verify(userService, never()).resetPassword(any(), any(), any());
     }
 
     private SignupRequest signup() {

@@ -82,7 +82,7 @@ Content-Type: application/json
 Transaction 범위: 가입 여부 확인 + 이전 코드 만료 + 새 행 저장. 메일은 AFTER_COMMIT 이벤트 + @Async
 멱등성 / 재전송 제한: (email, purpose) 최신 created_at 기준 60초. 동시 요청 2건은 둘 다 통과할 수 있음 — 허용 (최신 코드만 유효)
 외부 API: Gmail SMTP (spring-boot-starter-mail). 타임아웃 connection · read 5초
-Index: email_verifications (email, purpose, created_at DESC) — V3 마이그레이션에서 추가
+Index: email_verifications (email, purpose, created_at DESC) — V4 마이그레이션에서 추가
 ```
 
 ### 테스트 체크리스트
