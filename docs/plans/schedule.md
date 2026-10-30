@@ -9,7 +9,7 @@
 |---|---|---|
 | 이영주 | BE | AUTH · USER · COLOR(BE↔AI 연동) · 공통 모듈 |
 | 채원찬 | Fullstack | BE REC · CLOSET · OUTFIT + FE 추천 · 옷장 · 코디 |
-| 송민우 | Fullstack | FE 공통 · 인증 · 온보딩 · 마이페이지 + BE TRYON 단기 토큰 발급 |
+| 송민우 | Fullstack | FE 공통 · 인증 · 온보딩 · 마이페이지 + BE TRYON 시그널링 프록시 |
 | 김태수 | AI · FE | 퍼컬 모델 · FastAPI 퍼컬 API + FE 퍼컬 · 착장 화면 |
 | 김인송 | AI | 무신사 크롤링 · Jev 스코어링 · 추천 API · Lucy VTON 연동 · **PPT** (11/13~) |
 | 김상현 | Infra | W1~W2 Docker · DB · GCS · CI/CD · 배포 · HTTPS. **인프라 끝난 뒤(W3~)** QA 리드 · BE 버그 수정 참여 |
@@ -70,7 +70,7 @@
 
 - 카테고리 상의 · 하의 · 아우터 (#27 기본 + 1차). 신발 · 모자는 일정 여유 시
 - 추천 피드백은 기록 + 단순 가중치 (#30)
-- 착장: 코디 1개 → 단기 토큰 발급 → FE와 Decart SDK 연결. 대상 교체와 종료는 SDK에서 처리 (#59)
+- 착장: 코디 1개 → BE 시그널링 프록시 → FE와 Decart WebRTC 영상 연결. BE가 30초에 제어 연결을 종료한다 (#80). 실제 생성·과금 종료는 검증 전이다.
 - 추후 목록(DECISIONS "추후") 전부 제외
 
 ## 리스크

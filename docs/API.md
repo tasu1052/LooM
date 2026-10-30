@@ -62,7 +62,7 @@ Authorization: Bearer {accessToken}
 
 ## 1.4 비동기 작업
 
-COLOR(퍼스널 컬러 진단)만 **접수 → 폴링** 모델. 접수는 `202 Accepted` + `diagnosisId`, COLOR-02 로 상태 조회 (`DiagnosisStatus`). TRYON 은 FE ↔ Decart WebRTC 직통이라 비동기 모델 아님 (#59).
+COLOR(퍼스널 컬러 진단)만 **접수 → 폴링** 모델. 접수는 `202 Accepted` + `diagnosisId`, COLOR-02 로 상태 조회 (`DiagnosisStatus`). TRYON은 WebSocket 시그널링과 WebRTC 영상 연결을 사용한다 (#80).
 
 ## 1.5 목록 조회 공통
 
@@ -93,7 +93,7 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 | `CLOSET` | 옷장 조회 · 단품/세트 추가·삭제 |
 | `OUTFIT` | 코디(착장 프리셋) 생성 · 목록 · 상세 · 삭제 |
 | `COLOR` | 퍼스널 컬러 진단 접수 · 상태/결과 조회 |
-| `TRYON` | Decart 실시간 착장용 단기 토큰 발급 (#59) |
+| `TRYON` | Decart 실시간 착장 시그널링 프록시 (#80) |
 
 ---
 
@@ -129,7 +129,7 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 | OUTFIT-05 | 코디 삭제 (hard, 연쇄 없음) | `DELETE` | `/outfits/{outfitId}` | O | 진행 중 |
 | COLOR-01 | 진단 접수 (사진 업로드, 202) | `POST` | `/personal-color/diagnoses` | O | 시작 전 |
 | COLOR-02 | 진단 상태/결과 조회 (폴링) | `GET` | `/personal-color/diagnoses/{diagnosisId}` | O | 시작 전 |
-| TRYON-01 | Decart 단기 토큰 발급 (TTL 30초, 세션 최대 30초 #78·#79) | `POST` | `/try-on/token` | O | 진행 중 |
+| TRYON-01 | 착장 시그널링 프록시, 인증 후 30초 종료 (#80) | `WS` | `/try-on/signal` | O | 진행 중 |
 
 ### 제거·보류 (구 목록 대비)
 
@@ -139,7 +139,7 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 | USER-05 회원 탈퇴 | 명세에서 빠짐 → 보류, 재논의 (#63) |
 | OUTFIT-04 코디 수정 | 명세에서 빠짐 → 보류, 코디는 삭제 후 재생성 (#63) |
 | COLOR-03 퍼컬 프로필 저장 | USER-02/03 의 `personalColor` 로 통합 (#57) |
-| TRYON-02~04 세션 상태·교체·종료 | FE ↔ Decart 직통, BE 세션 관리 없음 (#59) |
+| TRYON-02~04 세션 상태·교체·종료 | 별도 HTTP 세션 API 없음. 시그널링 프록시 연결 종료로 처리 (#80) |
 
 ---
 
@@ -183,7 +183,7 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 | `429` | `RATE_LIMITED` | 재전송 제한 등 (AUTH-01 60초) |
 | `500` | `INTERNAL_ERROR` | 서버 오류 |
 | `503` | `AI_SERVICE_UNAVAILABLE` | AI 서버 실패 (COLOR · RECOM) |
-| `503` | `TRYON_PROVIDER_UNAVAILABLE` | Decart 토큰 발급 실패 |
+| `503` | `TRYON_PROVIDER_UNAVAILABLE` | 착장 제공자 오류 코드 (WebSocket 오류는 연결 종료로 처리) |
 
 실제 ErrorCode enum 과 항상 일치. 409 도메인 코드 명칭은 상세 명세 작성 시 확정.
 
