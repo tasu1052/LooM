@@ -28,6 +28,9 @@ class TryOnSignalHandlerTest {
         var builder = mock(WebSocket.Builder.class);
         var upstream = mock(WebSocket.class);
         var downstream = mock(WebSocketSession.class);
+        var tokenClient = mock(DecartTokenClient.class);
+        when(tokenClient.issue())
+                .thenReturn(new DecartTokenClient.TokenResponse("short-lived", 29));
         when(jwt.parse("valid")).thenReturn(Optional.of(new AuthUser(1, "USER")));
         when(users.findByIdAndDeletedAtIsNull(1)).thenReturn(Optional.of(user));
         when(user.isOnboardingCompleted()).thenReturn(true);
@@ -41,7 +44,8 @@ class TryOnSignalHandlerTest {
                 new TryOnSignalHandler(
                         jwt,
                         users,
-                        "fake",
+                        tokenClient,
+                        true,
                         http,
                         Executors.newScheduledThreadPool(1),
                         Duration.ofMillis(100));
@@ -62,6 +66,7 @@ class TryOnSignalHandlerTest {
         var users = mock(UserRepository.class);
         var http = mock(HttpClient.class);
         var socket = mock(WebSocketSession.class);
+        var tokenClient = mock(DecartTokenClient.class);
         when(socket.getId()).thenReturn("bad");
         when(socket.isOpen()).thenReturn(true);
         when(jwt.parse("bad")).thenReturn(Optional.empty());
@@ -69,7 +74,8 @@ class TryOnSignalHandlerTest {
                 new TryOnSignalHandler(
                         jwt,
                         users,
-                        "fake",
+                        tokenClient,
+                        true,
                         http,
                         Executors.newScheduledThreadPool(1),
                         Duration.ofSeconds(30));
@@ -78,7 +84,7 @@ class TryOnSignalHandlerTest {
             handler.handleTextMessage(
                     socket, new TextMessage("{\"type\":\"authenticate\",\"token\":\"bad\"}"));
             verify(socket).close(CloseStatus.POLICY_VIOLATION);
-            verifyNoInteractions(http, users);
+            verifyNoInteractions(http, users, tokenClient);
         } finally {
             handler.shutdown();
         }
@@ -94,6 +100,9 @@ class TryOnSignalHandlerTest {
         var upstream = mock(WebSocket.class);
         var socket = mock(WebSocketSession.class);
         var future = new CompletableFuture<WebSocket>();
+        var tokenClient = mock(DecartTokenClient.class);
+        when(tokenClient.issue())
+                .thenReturn(new DecartTokenClient.TokenResponse("short-lived", 29));
         when(jwt.parse("valid")).thenReturn(Optional.of(new AuthUser(1, "USER")));
         when(users.findByIdAndDeletedAtIsNull(1)).thenReturn(Optional.of(user));
         when(user.isOnboardingCompleted()).thenReturn(true);
@@ -105,7 +114,8 @@ class TryOnSignalHandlerTest {
                 new TryOnSignalHandler(
                         jwt,
                         users,
-                        "fake",
+                        tokenClient,
+                        true,
                         http,
                         Executors.newScheduledThreadPool(1),
                         Duration.ofSeconds(30));
@@ -113,9 +123,43 @@ class TryOnSignalHandlerTest {
             handler.afterConnectionEstablished(socket);
             handler.handleTextMessage(
                     socket, new TextMessage("{\"type\":\"authenticate\",\"token\":\"valid\"}"));
+            verify(builder, timeout(1000)).buildAsync(any(), any());
             handler.afterConnectionClosed(socket, CloseStatus.NORMAL);
             future.complete(upstream);
             verify(upstream).abort();
+        } finally {
+            handler.shutdown();
+        }
+    }
+
+    @Test
+    void unverifiedProviderLimitDisablesPaidSessions() throws Exception {
+        var jwt = mock(JwtProvider.class);
+        var users = mock(UserRepository.class);
+        var user = mock(User.class);
+        var http = mock(HttpClient.class);
+        var tokenClient = mock(DecartTokenClient.class);
+        var socket = mock(WebSocketSession.class);
+        when(jwt.parse("valid")).thenReturn(Optional.of(new AuthUser(1, "USER")));
+        when(users.findByIdAndDeletedAtIsNull(1)).thenReturn(Optional.of(user));
+        when(user.isOnboardingCompleted()).thenReturn(true);
+        when(socket.getId()).thenReturn("disabled");
+        when(socket.isOpen()).thenReturn(true);
+        var handler =
+                new TryOnSignalHandler(
+                        jwt,
+                        users,
+                        tokenClient,
+                        false,
+                        http,
+                        Executors.newScheduledThreadPool(1),
+                        Duration.ofSeconds(30));
+        try {
+            handler.afterConnectionEstablished(socket);
+            handler.handleTextMessage(
+                    socket, new TextMessage("{\"type\":\"authenticate\",\"token\":\"valid\"}"));
+            verify(socket).close(CloseStatus.POLICY_VIOLATION);
+            verifyNoInteractions(tokenClient, http);
         } finally {
             handler.shutdown();
         }
