@@ -10,20 +10,41 @@ import {
   previousPhotoPage,
   selectedClothesIds,
   togglePhoto,
+  type PhotoSelection,
 } from '../model/photoSelection'
 
-export function PhotoSelectionPreview() {
-  const [selection, setSelection] = useState(createPhotoSelection)
+type Props = {
+  initialSelection?: PhotoSelection
+  onSelectionChange?: (selection: PhotoSelection) => void
+  onBack?: () => void
+  onComplete?: () => void
+}
+
+export function PhotoSelectionPreview({
+  initialSelection,
+  onSelectionChange,
+  onBack,
+  onComplete,
+}: Props) {
+  const [selection, setSelection] = useState(() => initialSelection ?? createPhotoSelection())
   const [complete, setComplete] = useState(false)
   const selected = selection.selectedByPage[selection.page]
   const total = selectedClothesIds(selection).length
 
+  function updateSelection(next: PhotoSelection) {
+    setSelection(next)
+    onSelectionChange?.(next)
+  }
+
   function continueSelection() {
     if (selection.page === PHOTO_SELECTION_PAGES - 1) {
-      if (canCompletePhotoSelection(selection)) setComplete(true)
+      if (canCompletePhotoSelection(selection)) {
+        if (onComplete) onComplete()
+        else setComplete(true)
+      }
       return
     }
-    setSelection(nextPhotoPage)
+    updateSelection(nextPhotoPage(selection))
   }
 
   return (
@@ -87,7 +108,7 @@ export function PhotoSelectionPreview() {
                 aria-label={`옷 ${String(id).padStart(2, '0')}`}
                 aria-pressed={checked}
                 onClick={() => {
-                  setSelection((current) => togglePhoto(current, id))
+                  updateSelection(togglePhoto(selection, id))
                   setComplete(false)
                 }}
                 className={`relative h-[min(14svh,180px)] w-full min-w-0 border-0 bg-sunken text-left transition-colors lg:h-[min(16svh,208px)] ${checked ? 'outline-2 outline-accent -outline-offset-2' : 'hover:outline hover:-outline-offset-1 hover:outline-line-strong'}`}
@@ -112,9 +133,10 @@ export function PhotoSelectionPreview() {
           <Button
             variant="ghost"
             size="md"
-            disabled={selection.page === 0}
+            disabled={selection.page === 0 && !onBack}
             onClick={() => {
-              setSelection(previousPhotoPage)
+              if (selection.page === 0) onBack?.()
+              else updateSelection(previousPhotoPage(selection))
               setComplete(false)
             }}
           >

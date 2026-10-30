@@ -106,9 +106,7 @@ describe('온보딩 기본 정보', () => {
       situations: [],
       step: 2,
     })
-    expect(
-      screen.getByRole('progressbar', { name: '온보딩 진행' }).getAttribute('aria-valuenow'),
-    ).toBe('2')
+    expect(screen.getByRole('heading', { name: '선호하는 스타일을 골라주세요' })).toBeTruthy()
     expect(fetch).not.toHaveBeenCalled()
   })
 
@@ -158,29 +156,36 @@ describe('온보딩 기본 정보', () => {
     session.signOut()
   })
 
-  it('스타일과 상황을 각각 하나 이상 선택해야 다음 단계로 이동한다', () => {
+  it('옷 선택 5화면과 상황 선택을 거쳐 퍼스널 컬러로 이동한다', () => {
     renderEntry()
     fireEvent.click(screen.getByRole('radio', { name: '정핏 (STANDARD)' }))
     fireEvent.click(screen.getByRole('button', { name: '다음 단계' }))
 
+    for (const id of ['01', '10', '19', '28', '37']) {
+      expect(
+        (
+          screen.getByRole('button', {
+            name: id === '37' ? '선택 완료' : '다음',
+          }) as HTMLButtonElement
+        ).disabled,
+      ).toBe(true)
+      fireEvent.click(screen.getByRole('button', { name: `옷 ${id}` }))
+      fireEvent.click(screen.getByRole('button', { name: id === '37' ? '선택 완료' : '다음' }))
+    }
     const next = screen.getByRole('button', { name: '다음 단계' }) as HTMLButtonElement
     expect(next.disabled).toBe(true)
-    fireEvent.click(screen.getByRole('button', { name: '캐주얼 데일리' }))
-    expect(next.disabled).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: '출근' }))
-    expect(next.disabled).toBe(false)
-
     fireEvent.click(next)
     expect(screen.getByRole('heading', { name: '퍼스널 컬러 진단 단계' })).toBeTruthy()
     expect(readOnboardingDraft()).toMatchObject({
-      styles: ['CASUAL_DAILY'],
+      photoSelection: { page: 4, selectedByPage: [[1], [10], [19], [28], [37]] },
       situations: ['WORK'],
       step: 3,
     })
     expect(fetch).not.toHaveBeenCalled()
   })
 
-  it('이전 단계로 돌아와도 선택한 스타일과 상황을 유지한다', () => {
+  it('이전 단계로 돌아와도 선택한 옷을 유지한다', () => {
     saveOnboardingDraft(
       makeDraft({
         fit: 'SLIM',
@@ -191,23 +196,13 @@ describe('온보딩 기본 정보', () => {
     )
 
     renderEntry()
-    expect(screen.getByRole('button', { name: '포멀 클래식' }).getAttribute('aria-pressed')).toBe(
-      'true',
-    )
-    expect(screen.getByRole('button', { name: '캐주얼 데일리' }).getAttribute('aria-pressed')).toBe(
-      'true',
-    )
-    expect(screen.getByRole('button', { name: '데이트' }).getAttribute('aria-pressed')).toBe('true')
-
-    fireEvent.click(screen.getByRole('button', { name: '이전 단계' }))
+    fireEvent.click(screen.getByRole('button', { name: '옷 01' }))
+    fireEvent.click(screen.getByRole('button', { name: '이전' }))
     expect((screen.getByRole('radio', { name: '슬림핏 (SLIM)' }) as HTMLInputElement).checked).toBe(
       true,
     )
     fireEvent.click(screen.getByRole('button', { name: '다음 단계' }))
-    expect(screen.getByRole('button', { name: '포멀 클래식' }).getAttribute('aria-pressed')).toBe(
-      'true',
-    )
-    expect(screen.getByRole('button', { name: '데이트' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: '옷 01' }).getAttribute('aria-pressed')).toBe('true')
   })
 })
 
@@ -225,6 +220,22 @@ describe('온보딩 저장 (USER-02)', () => {
   beforeEach(() => {
     session.signIn({ accessToken: 'test-token', expiresIn: 1800, onboardingCompleted: false })
     saveOnboardingDraft(completedDraft())
+  })
+
+  it('목업 옷 ID는 저장 API가 준비되기 전 실제 계정에 저장하지 않는다', async () => {
+    saveOnboardingDraft(
+      makeDraft({
+        fit: 'STANDARD',
+        situations: ['WORK'],
+        step: 3,
+        photoSelection: { page: 4, selectedByPage: [[1], [10], [19], [28], [37]] },
+      }),
+    )
+    renderEntry()
+    fireEvent.click(screen.getByRole('button', { name: '진단 결과 저장' }))
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    expect(fetch).not.toHaveBeenCalled()
+    expect(session.getSnapshot().onboardingCompleted).toBe(false)
   })
 
   it('진단 결과 확인 후 저장하면 ①②③을 한 번에 PUT 하고 홈으로 이동한다', async () => {

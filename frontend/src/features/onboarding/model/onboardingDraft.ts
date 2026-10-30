@@ -1,6 +1,7 @@
 import { ONBOARDING_DRAFT_STORAGE_KEY } from '../../../shared/auth/storageKeys'
 import { session } from '../../../shared/auth/session'
 import type { Situation, Style } from '../../../shared/types/preferences'
+import type { PhotoSelection } from './photoSelection'
 export type { Situation, Style } from '../../../shared/types/preferences'
 
 export type Fit = 'SLIM' | 'STANDARD' | 'OVER'
@@ -13,6 +14,7 @@ export type OnboardingDraft = {
   styles: Style[]
   situations: Situation[]
   step: OnboardingStep
+  photoSelection?: PhotoSelection
 }
 
 const STYLE_VALUES: Style[] = [
@@ -58,7 +60,26 @@ function isDraft(value: unknown): value is OnboardingDraft {
     draft.styles.every((style) => STYLE_VALUES.includes(style as Style)) &&
     Array.isArray(draft.situations) &&
     draft.situations.every((situation) => SITUATION_VALUES.includes(situation as Situation)) &&
+    (draft.photoSelection === undefined || isPhotoSelection(draft.photoSelection)) &&
     (draft.step === 1 || draft.step === 2 || draft.step === 3)
+  )
+}
+
+function isPhotoSelection(value: unknown): value is PhotoSelection {
+  if (!value || typeof value !== 'object') return false
+  const selection = value as Record<string, unknown>
+  return (
+    typeof selection.page === 'number' &&
+    Number.isInteger(selection.page) &&
+    selection.page >= 0 &&
+    selection.page < 5 &&
+    Array.isArray(selection.selectedByPage) &&
+    selection.selectedByPage.length === 5 &&
+    selection.selectedByPage.every(
+      (page: unknown) =>
+        Array.isArray(page) &&
+        page.every((id: unknown) => typeof id === 'number' && Number.isSafeInteger(id) && id > 0),
+    )
   )
 }
 
@@ -76,6 +97,7 @@ export function readOnboardingDraft(): OnboardingDraft {
           styles: value.styles,
           situations: value.situations,
           step: value.step,
+          ...(value.photoSelection ? { photoSelection: value.photoSelection } : {}),
         }
         return { ...memoryDraft }
       }

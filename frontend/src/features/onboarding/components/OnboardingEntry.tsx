@@ -7,6 +7,7 @@ import { Button } from '../../../shared/ui/Button'
 import { MeasureInput } from '../../../shared/ui/MeasureInput'
 import { OnboardingLayout } from './OnboardingLayout'
 import { PreferenceEntry } from './PreferenceEntry'
+import { PhotoSelectionPreview } from './PhotoSelectionPreview'
 import { saveOnboarding } from '../api'
 import { FIT_OPTIONS } from '../model/options'
 import {
@@ -48,6 +49,7 @@ export function OnboardingEntry({ renderPersonalColorStep }: OnboardingEntryProp
   const [notice, setNotice] = useState('')
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
+  const [showSituations, setShowSituations] = useState(false)
   const hasRequiredAnswers = Boolean(draft.fit)
 
   function updateDraft<Key extends keyof OnboardingDraft>(key: Key, value: OnboardingDraft[Key]) {
@@ -76,6 +78,10 @@ export function OnboardingEntry({ renderPersonalColorStep }: OnboardingEntryProp
 
   async function handleComplete(personalColor: PersonalColor) {
     if (saving) return
+    if (draft.photoSelection) {
+      setSaveError('옷 선택 정보를 저장하는 기능을 준비하고 있어요. 잠시 후 다시 시도해주세요.')
+      return
+    }
     if (!draft.fit || draft.styles.length === 0 || draft.situations.length === 0) {
       updateDraft('step', draft.fit ? 2 : 1)
       return
@@ -102,14 +108,25 @@ export function OnboardingEntry({ renderPersonalColorStep }: OnboardingEntryProp
   }
 
   if (draft.step === 2) {
+    if (!showSituations) {
+      return (
+        <PhotoSelectionPreview
+          initialSelection={draft.photoSelection}
+          onSelectionChange={(selection) => updateDraft('photoSelection', selection)}
+          onBack={() => updateDraft('step', 1)}
+          onComplete={() => setShowSituations(true)}
+        />
+      )
+    }
     return (
       <OnboardingLayout draft={draft}>
         <PreferenceEntry
           styles={draft.styles}
           situations={draft.situations}
+          showStyle={false}
           onToggleStyle={handleToggleStyle}
           onToggleSituation={handleToggleSituation}
-          onBack={() => updateDraft('step', 1)}
+          onBack={() => setShowSituations(false)}
           onContinue={() => updateDraft('step', 3)}
         />
       </OnboardingLayout>
@@ -120,7 +137,10 @@ export function OnboardingEntry({ renderPersonalColorStep }: OnboardingEntryProp
     return (
       <OnboardingLayout draft={draft}>
         {renderPersonalColorStep({
-          onBack: () => updateDraft('step', 2),
+          onBack: () => {
+            setShowSituations(true)
+            updateDraft('step', 2)
+          },
           onConfirm: (personalColor) => void handleComplete(personalColor),
           confirming: saving,
           confirmError: saveError,
