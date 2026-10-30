@@ -6,7 +6,7 @@ import type { PersonalColor } from '../../../shared/types/personalColor'
 import { Button } from '../../../shared/ui/Button'
 import { MeasureInput } from '../../../shared/ui/MeasureInput'
 import { OnboardingLayout } from './OnboardingLayout'
-import { PreferenceEntry } from './PreferenceEntry'
+import { PhotoSelectionPreview } from './PhotoSelectionPreview'
 import { saveOnboarding } from '../api'
 import { FIT_OPTIONS } from '../model/options'
 import {
@@ -14,8 +14,6 @@ import {
   resetOnboardingDraft,
   saveOnboardingDraft,
   type OnboardingDraft,
-  type Situation,
-  type Style,
 } from '../model/onboardingDraft'
 
 // 퍼스널 컬러 단계 UI 는 features/personal-color 가 구현하고, feature 간 직접 import 를
@@ -36,10 +34,6 @@ function toMeasure(value: string) {
   if (!trimmed) return null
   const parsed = Number(trimmed)
   return Number.isFinite(parsed) ? parsed : null
-}
-
-function toggleValue<T>(values: T[], value: T) {
-  return values.includes(value) ? values.filter((current) => current !== value) : [...values, value]
 }
 
 export function OnboardingEntry({ renderPersonalColorStep }: OnboardingEntryProps) {
@@ -66,16 +60,12 @@ export function OnboardingEntry({ renderPersonalColorStep }: OnboardingEntryProp
     updateDraft('step', 2)
   }
 
-  function handleToggleStyle(value: Style) {
-    updateDraft('styles', toggleValue(draft.styles, value))
-  }
-
-  function handleToggleSituation(value: Situation) {
-    updateDraft('situations', toggleValue(draft.situations, value))
-  }
-
   async function handleComplete(personalColor: PersonalColor) {
     if (saving) return
+    if (draft.photoSelection) {
+      setSaveError('옷 선택 정보를 저장하는 기능을 준비하고 있어요. 잠시 후 다시 시도해주세요.')
+      return
+    }
     if (!draft.fit || draft.styles.length === 0 || draft.situations.length === 0) {
       updateDraft('step', draft.fit ? 2 : 1)
       return
@@ -103,16 +93,12 @@ export function OnboardingEntry({ renderPersonalColorStep }: OnboardingEntryProp
 
   if (draft.step === 2) {
     return (
-      <OnboardingLayout draft={draft}>
-        <PreferenceEntry
-          styles={draft.styles}
-          situations={draft.situations}
-          onToggleStyle={handleToggleStyle}
-          onToggleSituation={handleToggleSituation}
-          onBack={() => updateDraft('step', 1)}
-          onContinue={() => updateDraft('step', 3)}
-        />
-      </OnboardingLayout>
+      <PhotoSelectionPreview
+        initialSelection={draft.photoSelection}
+        onSelectionChange={(selection) => updateDraft('photoSelection', selection)}
+        onBack={() => updateDraft('step', 1)}
+        onComplete={() => updateDraft('step', 3)}
+      />
     )
   }
 
