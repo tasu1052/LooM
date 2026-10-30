@@ -1,0 +1,24 @@
+# TRYON API
+
+정본: [API.md](../API.md), [착장 스펙](../spec/05-tryon.md). 담당: 송민우.
+
+| API | 기능 | 상태 |
+|---|---|---|
+| TRYON-01 | Decart 단기 토큰 발급 | 구현 중 |
+
+## TRYON-01 토큰 발급
+
+- `POST /api/try-on/token`, 로그인과 온보딩 완료 필요.
+- Header: `Authorization: Bearer {accessToken}`. Path, Query, Body 없음.
+- 성공: 200, `Cache-Control: no-store`, `{"data":{"token":"{clientToken}","expiresIn":59}}`.
+- `token`은 Decart 응답의 단기 `apiKey`. `expiresIn`은 응답 시점 남은 초(최대 60초, 내림)다. 발급 요청 TTL은 60초다.
+- 인증 실패 또는 탈퇴 사용자 401 `UNAUTHORIZED`, 온보딩 미완료 403 `ONBOARDING_REQUIRED`, 제공자 실패 또는 키 미설정 503 `TRYON_PROVIDER_UNAVAILABLE`.
+- 서버는 `DECART_API_KEY`로 Decart 토큰을 요청한다. 실제 키와 토큰은 로그 및 문서에 적지 않는다.
+- FE는 연결 직전에 발급하고 재연결 시 새로 발급한다. 이미 연결된 세션은 토큰 만료로 종료되지 않는다.
+- 외부 모델 제한, origin 제한, 남용 방지 및 세션 길이 정책은 TBD.
+
+## 체크리스트
+
+- [x] 인증과 공통 응답 계약 기재
+- [ ] 실제 Decart 키를 이용한 발급 및 FE 연동 확인
+- [ ] Swagger와 FE 응답 계약 확인

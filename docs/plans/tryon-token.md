@@ -1,7 +1,7 @@
 # TRYON-01 단기 토큰 발급 구현 계획
 
 대상: [S15P31A104-61](https://ssafy.atlassian.net/browse/S15P31A104-61), 담당 송민우.
-계획 상태: 구현 전. 최신 master `46a41ca`의 문서와 코드를 확인했다.
+계획 상태: API 구현과 모의 테스트 진행. 실제 Decart 연동 검증은 남아 있다.
 
 ## 기준과 범위
 
@@ -20,14 +20,13 @@
 | 온보딩 | 인증 필터는 온보딩 완료를 검사하지 않는다. 서비스에서 탈퇴하지 않은 사용자와 `onboardingCompleted`를 확인한다. |
 | 공통 응답 | `ApiResponse.success(...)`, `BusinessException`, `ErrorCode`를 재사용한다. |
 | 외부 HTTP | `AiRecommendClient`의 Spring `RestClient` 패턴을 참고하되 Decart 전용 클라이언트로 분리한다. |
-| 미구현 | TRYON 컨트롤러, 클라이언트, 설정과 `docs/api/tryon.md`는 아직 없다. |
+| 구현 | `tryon/TryOnController`, `tryon/DecartTokenClient`와 `docs/api/tryon.md`를 추가했다. |
 
 ## API 계약과 처리 흐름
 
 - `POST /api/try-on/token`, `Authorization: Bearer {accessToken}`, 요청 본문 없음.
 - 정상 응답은 `{ "data": { "token": "{clientToken}", "expiresIn": 60 } }` 형태다.
-- 60초는 토큰 발급 시 설정하는 TTL이다. 응답 `expiresIn`을 원래 TTL 또는 남은 초 중 무엇으로 표현할지는 상세 명세 작성 때 FE와 확정한다.
-- 권장안은 Decart의 `expiresAt`과 서버 `Clock`으로 남은 유효 초를 계산하는 것이다. 발급 지연을 무시한 60초를 보장하지 않으며, 이미 만료된 응답은 실패 처리한다.
+- 60초는 토큰 발급 시 설정하는 TTL이다. 응답 `expiresIn`은 Decart의 `expiresAt`과 서버 시각으로 계산한 남은 초이며 최대 60초다. FE와 계약을 확인해야 한다.
 
 1. 기존 JWT 필터로 인증한다. 실패하면 `401 UNAUTHORIZED`, 외부 호출은 하지 않는다.
 2. 서비스에서 활성 사용자와 온보딩 완료를 확인한다. 미완료는 `403 ONBOARDING_REQUIRED`로 처리하는 안을 상세 명세에 명시한다.
@@ -50,7 +49,7 @@
 
 ## 구조와 운영 설정 제안
 
-아래 이름과 운영값은 구현 제안이며 확정 계약이 아니다.
+현재 구현은 컨트롤러에서 사용자 상태를 확인하고 Decart 클라이언트를 호출한다. 아래 별도 서비스·설정 클래스는 향후 구조 제안이다.
 
 | 구성 | 책임 |
 |---|---|
@@ -60,7 +59,7 @@
 | `tryon/config/DecartProperties` | 서버 키, 허용 모델·origin과 타임아웃 설정 |
 | `tryon/dto/response/TryOnTokenResponse` | `token`, `expiresIn` 응답 |
 
-- `DECART_API_KEY` 등 설정명은 구현 시 확정하고 `.env.example`에는 자리표시자만 추가한다. test는 가짜 클라이언트로 동작한다.
+- `DECART_API_KEY`는 서버 키이고 `.env.example`에는 빈 값만 둔다. 테스트는 모의 서버로 동작한다.
 - 연결·읽기 타임아웃은 각각 3초를 초기 제안으로 두고 배포 환경에서 조정한다. 외부 호출 중 DB 트랜잭션을 유지하지 않는다.
 - 자동 재시도와 토큰 캐시는 초기 구현에 넣지 않는 안으로 설계한다. FE 재연결은 새 발급 요청으로 처리한다.
 - `Cache-Control: no-store`를 발급 응답에 적용한다. 키 누락은 정상 응답으로 처리하지 않으며, 기동 검증 또는 발급 503 중 운영 정책을 구현 전에 정한다.
