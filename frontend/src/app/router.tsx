@@ -12,6 +12,9 @@ const OnboardingPage = lazy(() => import('../pages/OnboardingPage'))
 const HomePage = lazy(() => import('../pages/HomePage'))
 const RecommendPage = lazy(() => import('../pages/RecommendPage'))
 const ClosetPage = lazy(() => import('../pages/ClosetPage'))
+const OutfitsPage = lazy(() => import('../pages/OutfitsPage'))
+const OutfitNewPage = lazy(() => import('../pages/OutfitNewPage'))
+const OutfitDetailPage = lazy(() => import('../pages/OutfitDetailPage'))
 const MypagePage = lazy(() => import('../pages/MypagePage'))
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage'))
 // 개발 모드에서만 등록. 운영 빌드에서는 이 import 가 제거된다.
@@ -57,6 +60,9 @@ export function AppRouter() {
               <Route index element={<HomePage />} />
               <Route path="/recommend" element={<RecommendPage />} />
               <Route path="/closet" element={<ClosetPage />} />
+              <Route path="/outfits" element={<OutfitsPage />} />
+              <Route path="/outfits/new" element={<OutfitNewPage />} />
+              <Route path="/outfits/:outfitId" element={<OutfitDetailPage />} />
               <Route path="/mypage" element={<MypagePage />} />
             </Route>
           </Route>
