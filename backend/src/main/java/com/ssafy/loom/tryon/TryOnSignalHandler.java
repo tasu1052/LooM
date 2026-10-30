@@ -9,12 +9,15 @@ import java.net.http.HttpClient;
 import java.net.http.WebSocket;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -36,6 +39,8 @@ public class TryOnSignalHandler extends TextWebSocketHandler {
     private final ObjectMapper mapper = new ObjectMapper();
     private final HttpClient http;
     private final ScheduledExecutorService timer;
+    private final ExecutorService tokenExecutor;
+    private final URI wsEndpoint;
     private final Duration sessionDuration;
     private final ConcurrentHashMap<String, Session> sessions = new ConcurrentHashMap<>();
 
@@ -44,7 +49,8 @@ public class TryOnSignalHandler extends TextWebSocketHandler {
             JwtProvider jwt,
             UserRepository users,
             DecartTokenClient tokenClient,
-            @Value("${loom.decart.session-limit-verified:false}") boolean providerLimitVerified) {
+            @Value("${loom.decart.session-limit-verified:false}") boolean providerLimitVerified,
+            @Value("${loom.decart.ws-url:wss://api.decart.ai/v1/stream}") String wsUrl) {
         this(
                 jwt,
                 users,
@@ -52,6 +58,8 @@ public class TryOnSignalHandler extends TextWebSocketHandler {
                 providerLimitVerified,
                 HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build(),
                 Executors.newScheduledThreadPool(2),
+                new ThreadPoolExecutor(4, 4, 0, TimeUnit.SECONDS, new ArrayBlockingQueue<>(64)),
+                wsUrl,
                 Duration.ofSeconds(30));
     }
 
@@ -62,6 +70,8 @@ public class TryOnSignalHandler extends TextWebSocketHandler {
             boolean providerLimitVerified,
             HttpClient http,
             ScheduledExecutorService timer,
+            ExecutorService tokenExecutor,
+            String wsUrl,
             Duration sessionDuration) {
         this.jwt = jwt;
         this.users = users;
@@ -69,6 +79,8 @@ public class TryOnSignalHandler extends TextWebSocketHandler {
         this.providerLimitVerified = providerLimitVerified;
         this.http = http;
         this.timer = timer;
+        this.tokenExecutor = tokenExecutor;
+        this.wsEndpoint = validateWsUrl(wsUrl);
         this.sessionDuration = sessionDuration;
     }
 
@@ -76,10 +88,12 @@ public class TryOnSignalHandler extends TextWebSocketHandler {
     public void afterConnectionEstablished(WebSocketSession socket) {
         socket.setTextMessageSizeLimit(MAX_TEXT_BYTES);
         Session state = new Session(socket);
-        sessions.put(socket.getId(), state);
-        state.deadline =
-                timer.schedule(
-                        () -> state.close(CloseStatus.POLICY_VIOLATION), 5, TimeUnit.SECONDS);
+        synchronized (state) {
+            sessions.put(socket.getId(), state);
+            state.deadline =
+                    timer.schedule(
+                            () -> state.close(CloseStatus.POLICY_VIOLATION), 5, TimeUnit.SECONDS);
+        }
     }
 
     @Override
@@ -91,7 +105,7 @@ public class TryOnSignalHandler extends TextWebSocketHandler {
             if (!state.authenticated) {
                 authenticate(state, message.getPayload());
             } else if (state.upstream == null) {
-                state.close(CloseStatus.SERVICE_OVERLOAD);
+                state.close(CloseStatus.POLICY_VIOLATION);
             } else {
                 state.upstream
                         .sendText(message.getPayload(), true)
@@ -107,12 +121,12 @@ public class TryOnSignalHandler extends TextWebSocketHandler {
     private void authenticate(Session state, String text) {
         try {
             var json = mapper.readTree(text);
-            if (!"authenticate".equals(json.path("type").asText())
+            if (!"authenticate".equals(json.path("type").stringValue(null))
                     || !json.path("token").isString()) {
                 state.close(CloseStatus.POLICY_VIOLATION);
                 return;
             }
-            var principal = jwt.parse(json.path("token").asText()).orElse(null);
+            var principal = jwt.parse(json.path("token").stringValue()).orElse(null);
             if (principal == null
                     || users.findByIdAndDeletedAtIsNull(principal.userId())
                             .filter(user -> user.isOnboardingCompleted())
@@ -128,7 +142,14 @@ public class TryOnSignalHandler extends TextWebSocketHandler {
                             () -> state.close(CloseStatus.NORMAL),
                             sessionDuration.toMillis(),
                             TimeUnit.MILLISECONDS);
-            CompletableFuture.supplyAsync(tokenClient::issue)
+            CompletableFuture.supplyAsync(
+                            () -> {
+                                synchronized (state) {
+                                    if (state.closed) return null;
+                                }
+                                return tokenClient.issue();
+                            },
+                            tokenExecutor)
                     .whenComplete(
                             (token, error) -> {
                                 synchronized (state) {
@@ -148,10 +169,7 @@ public class TryOnSignalHandler extends TextWebSocketHandler {
     private void connectUpstream(Session state, String token) {
         try {
             String encoded = URLEncoder.encode(token, StandardCharsets.UTF_8);
-            URI uri =
-                    URI.create(
-                            "wss://api.decart.ai/v1/stream?model=lucy-vton-latest&api_key="
-                                    + encoded);
+            URI uri = URI.create(wsEndpoint + "?model=lucy-vton-latest&api_key=" + encoded);
             http.newWebSocketBuilder()
                     .connectTimeout(Duration.ofSeconds(5))
                     .buildAsync(uri, new UpstreamListener(state))
@@ -191,6 +209,23 @@ public class TryOnSignalHandler extends TextWebSocketHandler {
     public void shutdown() {
         sessions.values().forEach(state -> state.close(CloseStatus.GOING_AWAY));
         timer.shutdownNow();
+        tokenExecutor.shutdownNow();
+    }
+
+    private static URI validateWsUrl(String value) {
+        URI uri = URI.create(value);
+        if (!("wss".equals(uri.getScheme())
+                        || ("ws".equals(uri.getScheme())
+                                && ("localhost".equalsIgnoreCase(uri.getHost())
+                                        || "127.0.0.1".equals(uri.getHost())
+                                        || "[::1]".equals(uri.getHost()))))
+                || uri.getHost() == null
+                || uri.getUserInfo() != null
+                || uri.getRawQuery() != null
+                || uri.getFragment() != null) {
+            throw new IllegalArgumentException("Invalid Decart WebSocket URL");
+        }
+        return uri;
     }
 
     private final class Session {
