@@ -69,6 +69,14 @@ public class User {
         this.updatedAt = now;
     }
 
+    /** 온보딩 저장 (USER-02). 완료 시각은 최초 1회만 기록하고 재호출 때는 유지한다. */
+    public void completeOnboarding(LocalDateTime now) {
+        if (onboardingCompletedAt == null) {
+            onboardingCompletedAt = now;
+        }
+        updatedAt = now;
+    }
+
     public boolean isDeleted() {
         return deletedAt != null;
     }
