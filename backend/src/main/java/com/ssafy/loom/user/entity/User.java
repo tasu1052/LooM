@@ -63,10 +63,24 @@ public class User {
         this.updatedAt = now;
     }
 
+    /** 닉네임 변경 (USER-03). */
+    public void changeUsername(String username, LocalDateTime now) {
+        this.username = username;
+        this.updatedAt = now;
+    }
+
     /** 비밀번호 교체. 이미 BCrypt 인 값을 받는다. */
     public void changePassword(String passwordHash, LocalDateTime now) {
         this.passwordHash = passwordHash;
         this.updatedAt = now;
+    }
+
+    /** 온보딩 저장 (USER-02). 완료 시각은 최초 1회만 기록하고 재호출 때는 유지한다. */
+    public void completeOnboarding(LocalDateTime now) {
+        if (onboardingCompletedAt == null) {
+            onboardingCompletedAt = now;
+        }
+        updatedAt = now;
     }
 
     public boolean isDeleted() {

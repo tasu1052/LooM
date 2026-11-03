@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { Route, Routes } from 'react-router'
+import { Navigate, Route, Routes } from 'react-router'
 import { AppLayout } from './layouts/AppLayout'
 import { AuthLayout } from './layouts/AuthLayout'
 import { PublicOnly } from './guards/PublicOnly'
@@ -28,6 +28,9 @@ const SocialSignupPreviewPage = import.meta.env.DEV
 const MypagePreviewPage = import.meta.env.DEV
   ? lazy(() => import('../pages/dev/MypagePreviewPage'))
   : null
+const HomePreviewPage = import.meta.env.DEV
+  ? lazy(() => import('../pages/dev/HomePreviewPage'))
+  : null
 const PhotoSelectionPreviewPage = import.meta.env.DEV
   ? lazy(() => import('../pages/dev/PhotoSelectionPreviewPage'))
   : null
@@ -52,6 +55,11 @@ export function AppRouter() {
             <Route path="/dev/mypage-preview" element={<MypagePreviewPage />} />
           </Route>
         )}
+        {HomePreviewPage && (
+          <Route element={<AppLayout />}>
+            <Route path="/dev/home" element={<HomePreviewPage />} />
+          </Route>
+        )}
         <Route element={<PublicOnly />}>
           <Route element={<AuthLayout />}>
             <Route path="/login" element={<LoginPage />} />
@@ -63,7 +71,8 @@ export function AppRouter() {
           <Route path="/onboarding" element={<OnboardingPage />} />
           <Route element={<AppLayout />}>
             <Route element={<RequireOnboarding />}>
-              <Route index element={<HomePage />} />
+              <Route index element={<Navigate to="/home" replace />} />
+              <Route path="/home" element={<HomePage />} />
               <Route path="/recommend" element={<RecommendPage />} />
               <Route path="/closet" element={<ClosetPage />} />
               <Route path="/outfits" element={<OutfitsPage />} />

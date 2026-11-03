@@ -63,4 +63,29 @@ public class UserInformation {
         info.updatedAt = now;
         return info;
     }
+
+    /** 마이페이지 부분 수정 (USER-03). null 인 값은 그대로 둔다. */
+    public void updateProfile(AgeGroup ageGroup, PersonalColor personalColor, LocalDateTime now) {
+        if (ageGroup != null) {
+            this.ageGroup = ageGroup;
+        }
+        if (personalColor != null) {
+            this.personalColor = personalColor;
+        }
+        this.updatedAt = now;
+    }
+
+    /** 온보딩 값으로 전체 교체 (USER-02). 성별 · 연령대는 가입 값을 유지한다 (#73). */
+    public void applyOnboarding(
+            BigDecimal heightCm,
+            BigDecimal weightKg,
+            Fit personalFit,
+            PersonalColor personalColor,
+            LocalDateTime now) {
+        this.heightCm = heightCm;
+        this.weightKg = weightKg;
+        this.personalFit = personalFit;
+        this.personalColor = personalColor;
+        this.updatedAt = now;
+    }
 }

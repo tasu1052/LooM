@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { ApiError } from '../../../shared/api/apiError'
 import { getErrorMessage } from '../../../shared/api/errorMessages'
 import { Button } from '../../../shared/ui/Button'
@@ -28,8 +28,13 @@ type Phase = { name: 'condition' } | { name: 'step'; index: number } | { name: '
  */
 export function RecommendEntry() {
   const navigate = useNavigate()
+  const location = useLocation()
   const showToast = useToast()
-  const [conditions, setConditions] = useState(EMPTY_CONDITIONS)
+  const [conditions, setConditions] = useState<RecommendConditions>(
+    () =>
+      (location.state as { conditions?: RecommendConditions } | null)?.conditions ??
+      EMPTY_CONDITIONS,
+  )
   const [phase, setPhase] = useState<Phase>({ name: 'condition' })
   const [selected, setSelected] = useState<Partial<Record<StepCategory, RecommendItem>>>({})
   const [items, setItems] = useState<RecommendItem[] | null>(null)

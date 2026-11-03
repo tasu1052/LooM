@@ -37,7 +37,7 @@ multipart part 1개.
 
 | 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
-| `image` | File | Y | 얼굴 사진 1장. JPEG · PNG. 최대 용량 · 해상도 제한 **TBD** |
+| `image` | File | Y | 얼굴 사진 1장. `image/jpeg` · `image/png`, 최대 **10MB** (해상도 제한 없음) |
 
 ### 처리 기준
 
@@ -45,8 +45,11 @@ multipart part 1개.
 - `image` part 가 없거나 이미지 MIME 이 아니면 `400 VALIDATION_ERROR`
 - 접수 시 `personal_color_diagnoses` 행을 `PENDING` 으로 생성하고 `202` 반환. AI 호출은 응답 밖(비동기)에서 수행
 - 얼굴 검출 여부는 접수 시점에 검사하지 않는다 — 실패는 폴링(COLOR-02)의 `FAILED` 로 전달
-- 같은 사용자의 진행 중 진단이 있어도 접수 허용 여부 **TBD** (초안: 허용 — 재진단 제한 없음 #41)
-- Transaction: 이력 행 생성까지. 사진 임시 저장(GCS, #10) 실패 시 행을 남기지 않고 `500`
+- 같은 사용자의 진행 중 진단이 있어도 접수한다 (재진단 제한 없음 #41)
+- Transaction: 이력 행 생성까지. 커밋 뒤 별도 스레드에서 AI 를 호출한다
+- 사진은 **서버 메모리에만** 두고 AI 호출이 끝나면 버린다 — 디스크 · GCS 에 저장하지 않는다 (#39). 서버가 진단 중에 재시작되면 그 진단은 `PROCESSING` 에 남는다 (유실 복구 TBD)
+- AI 장애 · 타임아웃은 접수 응답(`503`)이 아니라 폴링의 `FAILED` 로 전달한다 (`failure_code=AI_UNAVAILABLE`). AI 가 모르는 톤 코드를 주면 `FAILED` (`UNKNOWN_RESULT`)
+- **현재 AI 는 가짜다** (`FakePersonalColorDiagnoser`): 사진을 분석하지 않고 같은 사진이면 같은 톤, confidence `0.8215`, `model_version=fake-0`. FastAPI `/color/diagnose`(S15P31A104-44) 완성 시 교체
 
 ### Response
 
@@ -66,9 +69,9 @@ multipart part 1개.
 
 | HTTP | Code | 조건 |
 |---|---|---|
-| `400` | `VALIDATION_ERROR` | `image` 누락 · 이미지 아님 · 용량 초과(TBD) |
+| `400` | `VALIDATION_ERROR` | `image` 누락 · 빈 파일 · JPEG/PNG 아님 · 10MB 초과 |
 | `401` | `UNAUTHORIZED` | 토큰 없음 · 만료 |
-| `503` | `AI_SERVICE_UNAVAILABLE` | 접수 시점에 진단 처리가 불가능한 경우(큐 · 저장소 장애). 세부 기준 TBD |
+| `503` | `AI_SERVICE_UNAVAILABLE` | 현재 사용하지 않음 — AI 장애는 COLOR-02 의 `FAILED` 로 전달 |
 
 ### 프론트 처리
 
@@ -83,7 +86,7 @@ multipart part 1개.
 ```text
 Transaction 범위: 이력 행 생성
 멱등성 / 재전송 제한: 없음 (재진단 무제한 #41)
-외부 API: GCS 임시 업로드(#10) · FastAPI /color/diagnose (S15P31A104-44)
+외부 API: FastAPI /color/diagnose (S15P31A104-44, 현재 가짜 구현)
 Index: personal_color_diagnoses(user_id)
 ```
 
@@ -92,17 +95,18 @@ Index: personal_color_diagnoses(user_id)
 ```text
 모델 · 버전: ConvNeXt 12톤 (S15P31A104-23~27), model_version 을 이력에 저장 (#56)
 입력: 얼굴 사진 1장
-출력: PersonalColor 12톤 code + confidence(0~1), 실패 시 failure_code — 계약은 color.md "BE ↔ AI" 절
-Timeout · Fallback: TBD — 초과 시 FAILED 처리 방침 포함
+출력: PersonalColor 12톤 code + confidence(0~1), 실패 시 failure_code (FACE_NOT_FOUND · MULTIPLE_FACES 등) — 계약은 color.md "BE ↔ AI" 절
+Timeout · Fallback: 타임아웃 값 TBD (실제 AI 연결 시). 초과 · 오류는 FAILED(AI_UNAVAILABLE)
+실패 코드 → 사용자 문장: FACE_NOT_FOUND · MULTIPLE_FACES · AI_UNAVAILABLE, 그 외는 공통 문장
 ```
 
 ### 테스트 체크리스트
 
-- [ ] 정상 요청
-- [ ] 인증 실패 (인증 필요 API 만)
-- [ ] 남의 리소스 접근 — 해당 없음 (리소스 미지정)
-- [ ] 잘못된 입력값
-- [ ] 데이터 없음 — 해당 없음
-- [ ] 동일 요청 재전송
-- [ ] 외부 API 실패
+- [x] 정상 요청
+- [x] 인증 실패 (인증 필요 API 만)
+- [x] 남의 리소스 접근 — 해당 없음 (리소스 미지정)
+- [x] 잘못된 입력값
+- [x] 데이터 없음 — 해당 없음
+- [x] 동일 요청 재전송
+- [x] 외부 API 실패
 - [ ] Swagger 와 문서 일치

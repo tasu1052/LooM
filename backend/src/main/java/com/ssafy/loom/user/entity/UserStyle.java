@@ -30,4 +30,11 @@ public class UserStyle {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Style style;
+
+    public static UserStyle of(Integer userId, Style style) {
+        UserStyle row = new UserStyle();
+        row.userId = userId;
+        row.style = style;
+        return row;
+    }
 }

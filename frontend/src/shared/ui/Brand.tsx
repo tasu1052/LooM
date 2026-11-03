@@ -7,7 +7,7 @@ import { Logo, type LogoProps } from './Logo'
  */
 export function Brand({ tone = 'ink' }: Pick<LogoProps, 'tone'>) {
   return (
-    <Link to="/" aria-label="Loom 홈" className="inline-flex no-underline">
+    <Link to="/home" aria-label="Loom 홈" className="inline-flex no-underline">
       <Logo tone={tone} />
     </Link>
   )

@@ -84,7 +84,7 @@ export function OnboardingEntry({ renderPersonalColorStep }: OnboardingEntryProp
       })
       if (token) session.verify(token, true)
       resetOnboardingDraft()
-      navigate('/', { replace: true })
+      navigate('/home', { replace: true })
     } catch (error) {
       setSaveError(getErrorMessage(error, '온보딩 저장에 실패했어요. 잠시 후 다시 시도해주세요.'))
       setSaving(false)
