@@ -69,4 +69,12 @@ public final class Enums {
         SIGNUP,
         PASSWORD_RESET
     }
+
+    /** 퍼스널 컬러 진단 상태 (#56). PENDING → PROCESSING → COMPLETED | FAILED */
+    public enum DiagnosisStatus {
+        PENDING,
+        PROCESSING,
+        COMPLETED,
+        FAILED
+    }
 }

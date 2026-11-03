@@ -94,11 +94,11 @@ Index: personal_color_diagnoses(user_id)
 
 ### 테스트 체크리스트
 
-- [ ] 정상 요청 (상태별 PENDING · PROCESSING · COMPLETED · FAILED)
-- [ ] 인증 실패 (인증 필요 API 만)
-- [ ] 남의 리소스 접근 → 404
+- [x] 정상 요청 (상태별 PENDING · PROCESSING · COMPLETED · FAILED)
+- [x] 인증 실패 (인증 필요 API 만)
+- [x] 남의 리소스 접근 → 404
 - [ ] 잘못된 입력값
-- [ ] 데이터 없음 → 404
-- [ ] 동일 요청 재전송 (멱등)
-- [ ] 외부 API 실패 — 해당 없음
+- [x] 데이터 없음 → 404
+- [x] 동일 요청 재전송 (멱등)
+- [x] 외부 API 실패 — 해당 없음
 - [ ] Swagger 와 문서 일치
