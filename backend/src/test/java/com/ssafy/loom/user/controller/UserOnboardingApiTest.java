@@ -3,11 +3,16 @@ package com.ssafy.loom.user.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.ssafy.loom.color.entity.PersonalColor;
+import com.ssafy.loom.color.repository.PersonalColorRepository;
 import com.ssafy.loom.global.security.JwtProvider;
+import jakarta.persistence.EntityManager;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -17,6 +22,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -37,6 +43,8 @@ class UserOnboardingApiTest {
     @Autowired MockMvc mockMvc;
     @Autowired JdbcTemplate jdbc;
     @Autowired JwtProvider jwtProvider;
+    @Autowired EntityManager entityManager;
+    @MockitoSpyBean PersonalColorRepository personalColorRepository;
 
     int userId;
 
@@ -116,6 +124,45 @@ class UserOnboardingApiTest {
                                 Integer.class,
                                 userId))
                 .isZero();
+    }
+
+    @Test
+    void 저장_도중_바뀐_비밀번호를_옛_값으로_덮지_않는다() throws Exception {
+        // 회원을 읽은 뒤 · 저장하기 전에 같은 계정의 비밀번호가 바뀐 상황 (USER-04 와 동시 요청)
+        doAnswer(
+                        invocation -> {
+                            jdbc.update(
+                                    "UPDATE users SET password_hash = 'changed-meanwhile' WHERE"
+                                            + " user_id = ?",
+                                    userId);
+                            // 리포지토리는 인터페이스라 callRealMethod 를 못 쓴다. 같은 트랜잭션에서 직접 조회한다
+                            return entityManager
+                                    .createQuery(
+                                            "SELECT p FROM PersonalColor p WHERE p.code = :code",
+                                            PersonalColor.class)
+                                    .setParameter("code", invocation.getArgument(0))
+                                    .getResultStream()
+                                    .findFirst();
+                        })
+                .when(personalColorRepository)
+                .findByCode(anyString());
+
+        saveOnboarding(userId, BODY).andExpect(status().isOk());
+
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT password_hash FROM users WHERE user_id = ?",
+                                String.class,
+                                userId))
+                .isEqualTo("changed-meanwhile");
+        assertThat(completedAt(userId)).isNotNull();
+    }
+
+    @Test
+    void 없는_퍼스널_컬러는_400_과_필드_사유() throws Exception {
+        saveOnboarding(userId, BODY.replace("SUMMER_COOL", "SUMMER_DARK"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.fields[0].field").value("personalColor"));
     }
 
     @Test

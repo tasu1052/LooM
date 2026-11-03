@@ -30,11 +30,4 @@ public class UserSituation {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Situation situation;
-
-    public static UserSituation of(Integer userId, Situation situation) {
-        UserSituation row = new UserSituation();
-        row.userId = userId;
-        row.situation = situation;
-        return row;
-    }
 }

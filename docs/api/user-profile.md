@@ -153,7 +153,7 @@ Authorization: Bearer {accessToken}
 
 - 사용자는 토큰에서 결정
 - 허용 키 밖 필드(`email` · `gender` · `heightCm` 등)가 오면 `400 VALIDATION_ERROR`
-- `situations` 는 FE 호환을 위해 받기만 하고 **무시**한다 (저장 안 함, 400 아님)
+- `situations` 는 FE 호환을 위해 받기만 하고 **무시**한다 (저장 안 함, 400 아님). **예외:** `situations` 만 보낸 본문은 "최소 1개" 에 해당하지 않아도 `204` no-op
 - 명시적 `null` 은 거부 — 네 키 모두 nullable 아님 ([API.md 1.6](../API.md))
 - 온보딩 완료 전 호출은 `403 ONBOARDING_REQUIRED` (마이페이지가 온보딩 가드 뒤라 정상 흐름에선 발생 안 함). 400 은 `fields` 에 필드 · 사유 (빈 본문은 `body`)
 - Transaction: 변경 필드 갱신 + 배열 교체가 한 트랜잭션

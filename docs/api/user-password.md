@@ -66,6 +66,7 @@ Authorization: Bearer {accessToken}
 ### 프론트 처리
 
 ```text
+호출 시 signOutOnUnauthorized: false 필수 — 공통 client 의 401 자동 로그아웃을 끈다 (안 끄면 비밀번호 한 번 틀림 = 로그아웃)
 저장 → 204 → "변경되었습니다" 안내
 401 → USER-01 로 세션 생존 확인: 살아 있으면 "현재 비밀번호 불일치" 표시,
       USER-01 도 401 이면 세션 폐기 → 로그인 (features/mypage/api.ts 구현 기준)

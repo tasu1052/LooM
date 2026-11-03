@@ -59,7 +59,7 @@ Authorization: Bearer {accessToken}
 
 - 사용자는 토큰에서 결정
 - 전체 교체: `user_information` 의 키 · 몸무게 · 선호 핏 · 퍼스널 컬러를 요청 값으로 덮고, `user_styles` 행을 전부 지우고 다시 만든다. `situations` 를 보내도 무시하고 `user_situations` 는 건드리지 않는다
-- `personalColor` 는 `personal_color.code` 와 매칭해 FK 저장. 없는 코드는 `400`
+- `personalColor` 는 `personal_color.code` 와 매칭해 FK 저장. 없는 코드는 `400` (`fields` 에 `personalColor`, USER-03 과 같은 모양)
 - 최초 성공 시 `users.onboarding_completed_at` 설정, 이후 재호출은 완료 시각 유지
 - Transaction: 위 전체가 한 트랜잭션
 
