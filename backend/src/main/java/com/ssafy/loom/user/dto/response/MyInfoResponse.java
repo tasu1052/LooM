@@ -1,0 +1,64 @@
+package com.ssafy.loom.user.dto.response;
+
+import com.ssafy.loom.global.type.Enums.AgeGroup;
+import com.ssafy.loom.global.type.Enums.Fit;
+import com.ssafy.loom.global.type.Enums.Gender;
+import com.ssafy.loom.global.type.Enums.Situation;
+import com.ssafy.loom.global.type.Enums.Style;
+import com.ssafy.loom.user.entity.User;
+import com.ssafy.loom.user.entity.UserInformation;
+import java.math.BigDecimal;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+
+/** USER-01 (docs/api/user.md). 필드명은 FE mypage/types.ts UserProfile 과 같다. */
+public record MyInfoResponse(
+        String email,
+        String username,
+        String createdAt,
+        Information information,
+        List<Style> styles,
+        List<Situation> situations,
+        boolean onboardingCompleted) {
+
+    /** 온보딩 전 항목은 null. user_information 행이 없으면 전부 null. */
+    public record Information(
+            Gender gender,
+            AgeGroup ageGroup,
+            BigDecimal heightCm,
+            BigDecimal weightKg,
+            Fit personalFit,
+            String personalColor) {
+
+        private static final Information EMPTY =
+                new Information(null, null, null, null, null, null);
+
+        static Information of(UserInformation info) {
+            if (info == null) {
+                return EMPTY;
+            }
+            return new Information(
+                    info.getGender(),
+                    info.getAgeGroup(),
+                    info.getHeightCm(),
+                    info.getWeightKg(),
+                    info.getPersonalFit(),
+                    info.getPersonalColor() == null ? null : info.getPersonalColor().getCode());
+        }
+    }
+
+    public static MyInfoResponse of(
+            User user, UserInformation info, List<Style> styles, List<Situation> situations) {
+        return new MyInfoResponse(
+                user.getEmail(),
+                user.getUsername(),
+                user.getCreatedAt()
+                        .atOffset(ZoneOffset.UTC)
+                        .format(DateTimeFormatter.ISO_OFFSET_DATE_TIME),
+                Information.of(info),
+                styles,
+                situations,
+                user.isOnboardingCompleted());
+    }
+}
