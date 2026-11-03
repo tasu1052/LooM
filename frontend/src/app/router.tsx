@@ -2,9 +2,11 @@ import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import { AppLayout } from './layouts/AppLayout'
 import { AuthLayout } from './layouts/AuthLayout'
+import { LandingGate } from './guards/LandingGate'
 import { PublicOnly } from './guards/PublicOnly'
 import { RequireAuth } from './guards/RequireAuth'
 import { RequireOnboarding } from './guards/RequireOnboarding'
+const LandingPage = lazy(() => import('../pages/landing/LandingPage'))
 const LoginPage = lazy(() => import('../pages/LoginPage'))
 const SignupPage = lazy(() => import('../pages/SignupPage'))
 const PasswordResetPage = lazy(() => import('../pages/PasswordResetPage'))
@@ -67,11 +69,14 @@ export function AppRouter() {
             <Route path="/password-reset" element={<PasswordResetPage />} />
           </Route>
         </Route>
+        {/* / 는 비로그인이면 랜딩, 로그인이면 /home (온보딩 전이면 RequireOnboarding 이 온보딩으로) — S15P31A104-88 */}
+        <Route element={<LandingGate landing={<LandingPage />} />}>
+          <Route index element={<Navigate to="/home" replace />} />
+        </Route>
         <Route element={<RequireAuth />}>
           <Route path="/onboarding" element={<OnboardingPage />} />
           <Route element={<AppLayout />}>
             <Route element={<RequireOnboarding />}>
-              <Route index element={<Navigate to="/home" replace />} />
               <Route path="/home" element={<HomePage />} />
               <Route path="/recommend" element={<RecommendPage />} />
               <Route path="/closet" element={<ClosetPage />} />
