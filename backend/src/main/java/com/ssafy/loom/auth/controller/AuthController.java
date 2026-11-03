@@ -2,6 +2,7 @@ package com.ssafy.loom.auth.controller;
 
 import com.ssafy.loom.auth.dto.request.ConfirmVerificationCodeRequest;
 import com.ssafy.loom.auth.dto.request.LoginRequest;
+import com.ssafy.loom.auth.dto.request.PasswordResetRequest;
 import com.ssafy.loom.auth.dto.request.SendVerificationEmailRequest;
 import com.ssafy.loom.auth.dto.request.SignupRequest;
 import com.ssafy.loom.auth.dto.response.LoginResponse;
@@ -60,5 +61,12 @@ public class AuthController {
     public ResponseEntity<ApiResponse<LoginResponse>> login(
             @Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok(ApiResponse.success(authService.login(request)));
+    }
+
+    /** AUTH-05 */
+    @PostMapping("/password-reset")
+    public ResponseEntity<Void> resetPassword(@Valid @RequestBody PasswordResetRequest request) {
+        authService.resetPassword(request);
+        return ResponseEntity.noContent().build();
     }
 }

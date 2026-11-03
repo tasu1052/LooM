@@ -10,11 +10,11 @@
 | 문서 | 도메인 | 담당 |
 |---|---|---|
 | `api/auth.md` | AUTH 인증 (7) | 이영주 |
-| `api/user.md` | USER 내 정보·온보딩 (4) | TBD |
+| `api/user.md` | USER 내 정보·온보딩 (4) | 채원찬 |
 | `api/rec.md` | RECOM 추천 (4) | TBD |
 | `api/closet.md` | CLOSET 옷장 (5) | 채원찬 |
 | `api/outfit.md` | OUTFIT 코디 (4) | 채원찬 |
-| `api/color.md` | COLOR 퍼스널 컬러 (2) | TBD |
+| `api/color.md` | COLOR 퍼스널 컬러 (2) | 채원찬 |
 | `api/tryon.md` | TRYON 가상 착장 (1) | TBD |
 
 ---
@@ -62,7 +62,7 @@ Authorization: Bearer {accessToken}
 
 ## 1.4 비동기 작업
 
-COLOR(퍼스널 컬러 진단)만 **접수 → 폴링** 모델. 접수는 `202 Accepted` + `diagnosisId`, COLOR-02 로 상태 조회 (`DiagnosisStatus`). TRYON 은 FE ↔ Decart WebRTC 직통이라 비동기 모델 아님 (#59).
+COLOR(퍼스널 컬러 진단)만 **접수 → 폴링** 모델. 접수는 `202 Accepted` + `diagnosisId`, COLOR-02 로 상태 조회 (`DiagnosisStatus`). TRYON은 WebSocket 시그널링과 WebRTC 영상 연결을 사용한다 (#80).
 
 ## 1.5 목록 조회 공통
 
@@ -93,7 +93,7 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 | `CLOSET` | 옷장 조회 · 단품/세트 추가·삭제 |
 | `OUTFIT` | 코디(착장 프리셋) 생성 · 목록 · 상세 · 삭제 |
 | `COLOR` | 퍼스널 컬러 진단 접수 · 상태/결과 조회 |
-| `TRYON` | Decart 실시간 착장용 단기 토큰 발급 (#59) |
+| `TRYON` | Decart 실시간 착장 시그널링 프록시 (#80) |
 
 ---
 
@@ -110,10 +110,10 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 | AUTH-05 | 비밀번호 재설정 (verificationToken) | `POST` | `/auth/password-reset` | X | 진행 중 |
 | AUTH-06 | 토큰 재발급 ⚠️ 선행: refresh 저장소 (#53) | `POST` | `/auth/refresh` | X | 보류 |
 | AUTH-07 | 로그아웃 ⚠️ 선행: 세션 폐기 정책 (#53) | `POST` | `/auth/logout` | O | 보류 |
-| USER-01 | 내 정보 조회 (온보딩 전에도 가입 성별·연령대 반환, #73) | `GET` | `/users` | O | 시작 전 |
-| USER-02 | 온보딩 저장 (전체 교체, 가입 필드 처리 TBD #73) | `PUT` | `/users/onboarding` | O | 시작 전 |
-| USER-03 | 개인정보 부분 수정 | `PATCH` | `/users` | O | 시작 전 |
-| USER-04 | 비밀번호 변경 | `PUT` | `/users/password` | O | 시작 전 |
+| USER-01 | 내 정보 조회 (온보딩 전에도 가입 성별·연령대 반환, #73) | `GET` | `/users` | O | 진행 중 |
+| USER-02 | 온보딩 저장 (전체 교체, 가입 성별·연령대는 받지 않음 #73) | `PUT` | `/users/onboarding` | O | 진행 중 |
+| USER-03 | 개인정보 부분 수정 | `PATCH` | `/users` | O | 진행 중 |
+| USER-04 | 비밀번호 변경 | `PUT` | `/users/password` | O | 진행 중 |
 | RECOM-01 | 추천 생성 (단벌·단계별 공용, 동기) | `POST` | `/recommendations` | O | 진행 중 |
 | RECOM-02 | 추천 결과 조회 | `GET` | `/recommendations/{recommendationId}` | O | 진행 중 |
 | RECOM-03 | 좋아요 등록 (1회, 변경 불가) | `POST` | `/clothes/{clothesId}/like` | O | 진행 중 |
@@ -127,9 +127,9 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 | OUTFIT-02 | 코디 목록 | `GET` | `/outfits` | O | 진행 중 |
 | OUTFIT-03 | 코디 상세 | `GET` | `/outfits/{outfitId}` | O | 진행 중 |
 | OUTFIT-05 | 코디 삭제 (hard, 연쇄 없음) | `DELETE` | `/outfits/{outfitId}` | O | 진행 중 |
-| COLOR-01 | 진단 접수 (사진 업로드, 202) | `POST` | `/personal-color/diagnoses` | O | 시작 전 |
-| COLOR-02 | 진단 상태/결과 조회 (폴링) | `GET` | `/personal-color/diagnoses/{diagnosisId}` | O | 시작 전 |
-| TRYON-01 | Decart 단기 토큰 발급 (60초) | `POST` | `/try-on/token` | O | 시작 전 |
+| COLOR-01 | 진단 접수 (사진 업로드, 202) | `POST` | `/personal-color/diagnoses` | O | 진행 중 |
+| COLOR-02 | 진단 상태/결과 조회 (폴링) | `GET` | `/personal-color/diagnoses/{diagnosisId}` | O | 진행 중 |
+| TRYON-01 | 착장 시그널링 프록시, 인증 후 30초 종료 (#80) | `WS` | `/try-on/signal` | O | 진행 중 |
 
 ### 제거·보류 (구 목록 대비)
 
@@ -139,7 +139,7 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 | USER-05 회원 탈퇴 | 명세에서 빠짐 → 보류, 재논의 (#63) |
 | OUTFIT-04 코디 수정 | 명세에서 빠짐 → 보류, 코디는 삭제 후 재생성 (#63) |
 | COLOR-03 퍼컬 프로필 저장 | USER-02/03 의 `personalColor` 로 통합 (#57) |
-| TRYON-02~04 세션 상태·교체·종료 | FE ↔ Decart 직통, BE 세션 관리 없음 (#59) |
+| TRYON-02~04 세션 상태·교체·종료 | 별도 HTTP 세션 API 없음. 시그널링 프록시 연결 종료로 처리 (#80) |
 
 ---
 
@@ -162,7 +162,7 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 | `DiagnosisStatus` | `PENDING` `PROCESSING` `COMPLETED` `FAILED` | COLOR (#56) |
 | `VerificationPurpose` | `SIGNUP` `PASSWORD_RESET` | AUTH-01/02 |
 | `Role` | `ADMIN` `USER` | users.role |
-| `ClothesGender` | `MALE` `FEMALE` `UNISEX` | 명세에 있으나 `clothes` 컬럼 미정 — [erd.md 열린 질문](design/erd.md) |
+| `ClothesGender` | `MALE` `FEMALE` `UNISEX` | `clothes.gender` (#81) |
 
 ---
 
@@ -183,7 +183,7 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 | `429` | `RATE_LIMITED` | 재전송 제한 등 (AUTH-01 60초) |
 | `500` | `INTERNAL_ERROR` | 서버 오류 |
 | `503` | `AI_SERVICE_UNAVAILABLE` | AI 서버 실패 (COLOR · RECOM) |
-| `503` | `TRYON_PROVIDER_UNAVAILABLE` | Decart 토큰 발급 실패 |
+| `503` | `TRYON_PROVIDER_UNAVAILABLE` | 착장 제공자 오류 코드 (WebSocket 오류는 연결 종료로 처리) |
 
 실제 ErrorCode enum 과 항상 일치. 409 도메인 코드 명칭은 상세 명세 작성 시 확정.
 

@@ -30,14 +30,14 @@ export function TopNav({ items, right, className, ...props }: TopNavProps) {
     <header
       {...props}
       className={cn(
-        'flex h-(--nav-height) items-center border-b border-line-strong bg-page px-14 max-md:px-6',
+        'flex h-(--nav-height) items-center border-b border-line-strong bg-page px-14 max-md:px-4 max-sm:h-auto max-sm:flex-wrap',
         className,
       )}
     >
-      <div className="flex h-full min-w-0 flex-1 items-center">
+      <div className="flex h-full min-w-0 flex-1 items-center max-sm:h-14 max-sm:min-w-24">
         <Brand />
       </div>
-      <nav aria-label="주요 메뉴" className="flex h-full shrink-0 gap-12 max-md:gap-6">
+      <nav aria-label="주요 메뉴" className="flex h-full shrink-0 gap-12 max-md:gap-3 max-sm:order-last max-sm:h-12 max-sm:basis-full max-sm:justify-between">
         {items.map((item) => (
           <NavLink
             key={item.to}
@@ -63,7 +63,7 @@ export function TopNav({ items, right, className, ...props }: TopNavProps) {
           </NavLink>
         ))}
       </nav>
-      <div className="flex h-full min-w-0 flex-1 items-center justify-end">{right}</div>
+      <div className="flex h-full min-w-0 flex-1 items-center justify-end max-sm:h-14">{right}</div>
     </header>
   )
 }

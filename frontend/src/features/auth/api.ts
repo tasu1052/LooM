@@ -79,11 +79,11 @@ export async function login(email: string, password: string) {
   return result
 }
 
-export async function resetPassword(verificationToken: string, newPassword: string) {
+export async function resetPassword(email: string, verificationToken: string, newPassword: string) {
   await apiRequest<void>('/auth/password-reset', {
     method: 'POST',
     auth: false,
-    json: { verificationToken, newPassword },
+    json: { email, verificationToken, newPassword },
   })
 }
 

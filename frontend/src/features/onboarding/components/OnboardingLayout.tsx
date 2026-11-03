@@ -57,12 +57,6 @@ export function OnboardingLayout({ draft, children }: OnboardingLayoutProps) {
                     {draft.styles.length ? `${draft.styles.length}개 선택` : '미선택'}
                   </dd>
                 </div>
-                <div className="flex items-start justify-between gap-3 text-body-small">
-                  <dt className="shrink-0 text-fg-muted">상황</dt>
-                  <dd className="m-0 text-right text-fg">
-                    {draft.situations.length ? `${draft.situations.length}개 선택` : '미선택'}
-                  </dd>
-                </div>
               </>
             )}
           </dl>

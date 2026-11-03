@@ -140,7 +140,7 @@ describe('인증 화면 API 흐름', () => {
     fireEvent.change(screen.getByLabelText('비밀번호'), { target: { value: 'loom1234' } })
     fireEvent.click(screen.getByRole('button', { name: '로그인' }))
 
-    expect(await screen.findByRole('heading', { name: '나만의 스타일을 만나보세요' })).toBeDefined()
+    expect(await screen.findByRole('heading', { name: /오늘은 어떤 룩을/ })).toBeDefined()
     expect(session.getSnapshot()).toMatchObject({
       status: 'authenticated',
       accessToken: 'home-token',
@@ -218,6 +218,7 @@ describe('인증 화면 API 흐름', () => {
     ])
     expect(requestBody(0)).toEqual({ email: 'minwoo@example.com', purpose: 'PASSWORD_RESET' })
     expect(requestBody(2)).toEqual({
+      email: 'minwoo@example.com',
       verificationToken: 'reset-verification',
       newPassword: 'newpass123',
     })

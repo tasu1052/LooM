@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router'
 import { AppRouter } from './router'
 import { AuthProvider } from './providers/AuthProvider'
+import { ToastProvider } from '../shared/ui/Toast'
 import { session } from '../shared/auth/session'
 import { apiRequest } from '../shared/api/client'
 
@@ -12,7 +13,9 @@ function open(path: string) {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <AuthProvider>
-        <AppRouter />
+        <ToastProvider>
+          <AppRouter />
+        </ToastProvider>
       </AuthProvider>
     </MemoryRouter>,
   )
@@ -30,15 +33,25 @@ afterEach(() => {
 })
 
 describe('라우트 접근 제어', () => {
-  it.each(['/recommend', '/closet', '/mypage'])('미로그인의 %s 접근을 차단한다', async (path) => {
-    open(path)
-    expect(await screen.findByRole('heading', { name: '로그인' })).toBeDefined()
+  it('개발 홈 미리보기는 로그인과 프로필 API 없이 표시된다', async () => {
+    open('/dev/home')
+    expect(await screen.findByRole('heading', { name: /지수님/ })).toBeDefined()
+    expect(fetch).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: '데이트' }))
+    expect(screen.getByRole('heading', { name: /데이트 룩을/ })).toBeDefined()
   })
+  it.each(['/home', '/recommend', '/closet', '/mypage'])(
+    '미로그인의 %s 접근을 차단한다',
+    async (path) => {
+      open(path)
+      expect(await screen.findByRole('heading', { name: '로그인' })).toBeDefined()
+    },
+  )
   it('공통 내비게이션의 메뉴가 실제 보호 경로에 연결된다', async () => {
     login(true)
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue(
+      vi.fn().mockImplementation(() =>
         Response.json({
           data: {
             email: 'user@example.com',
@@ -59,7 +72,7 @@ describe('라우트 접근 제어', () => {
       ),
     )
     open('/')
-    await screen.findByRole('heading', { name: '나만의 스타일을 만나보세요' })
+    await screen.findByRole('heading', { name: /오늘은 어떤 룩을/ })
     fireEvent.click(screen.getByRole('link', { name: '옷장' }))
     expect(await screen.findByRole('heading', { name: '나의 옷장' })).toBeDefined()
     fireEvent.click(screen.getByRole('link', { name: '마이페이지' }))
@@ -67,9 +80,27 @@ describe('라우트 접근 제어', () => {
     fireEvent.click(screen.getByRole('link', { name: '추천' }))
     expect(await screen.findByRole('heading', { name: '나에게 어울리는 옷' })).toBeDefined()
   })
-  it('미로그인은 홈에서 로그인으로 이동한다', async () => {
+  it('미로그인은 / 에서 랜딩을 보고 시작하기 · 로그인으로 이동한다', async () => {
+    const view = open('/')
+    expect(await screen.findByRole('heading', { level: 1, name: /Your taste/ })).toBeDefined()
+    expect(screen.queryByRole('navigation', { name: '주요 메뉴' })).toBeNull()
+    fireEvent.click(screen.getAllByRole('link', { name: '내 취향 엮기 시작' })[0])
+    expect(await screen.findByRole('heading', { name: '회원가입' })).toBeDefined()
+    view.unmount()
+
     open('/')
+    fireEvent.click(await screen.findByRole('link', { name: 'Log in' }))
     expect(await screen.findByRole('heading', { name: '로그인' })).toBeDefined()
+  })
+  it('랜딩의 Start 는 회원가입, 소개 메뉴는 같은 페이지 섹션으로 연결된다', async () => {
+    open('/')
+    const start = await screen.findByRole('link', { name: 'Start' })
+    expect(start.getAttribute('href')).toBe('/signup')
+    const menu = screen.getByRole('navigation', { name: '서비스 소개' })
+    for (const id of ['taste', 'recommend', 'wardrobe', 'try-on']) {
+      expect(menu.querySelector(`a[href="#${id}"]`)).not.toBeNull()
+      expect(document.getElementById(id)).not.toBeNull()
+    }
   })
   it('미완료 사용자는 홈 대신 온보딩으로 이동한다', async () => {
     login(false)
@@ -80,8 +111,9 @@ describe('라우트 접근 제어', () => {
   it('완료 사용자는 로그인 대신 홈으로 이동한다', async () => {
     login(true)
     open('/login')
-    expect(await screen.findByRole('heading', { name: '나만의 스타일을 만나보세요' })).toBeDefined()
+    expect(await screen.findByRole('heading', { name: /오늘은 어떤 룩을/ })).toBeDefined()
     fireEvent.click(screen.getByRole('button', { name: '로그아웃' }))
+    // /home 은 보호 경로라 로그아웃하면 로그인으로 간다 (랜딩은 비로그인으로 / 에 들어올 때만)
     expect(await screen.findByRole('heading', { name: '로그인' })).toBeDefined()
   })
   it('공개 인증 경로와 없는 경로를 렌더링한다', async () => {
@@ -94,7 +126,7 @@ describe('라우트 접근 제어', () => {
   it('서버의 온보딩 미완료 판정을 반영해 보호 화면을 벗어난다', async () => {
     login(true)
     open('/')
-    await screen.findByRole('heading', { name: '나만의 스타일을 만나보세요' })
+    await screen.findByRole('heading', { name: /오늘은 어떤 룩을/ })
     act(() => session.requireOnboarding('route-token'))
     expect(await screen.findByRole('heading', { name: '기본 정보를 알려주세요' })).toBeDefined()
   })
@@ -125,7 +157,7 @@ describe('라우트 접근 제어', () => {
   it('탭 복귀 시 만료된 세션을 비운다', async () => {
     login(true, 1)
     open('/')
-    await screen.findByRole('heading', { name: '나만의 스타일을 만나보세요' })
+    await screen.findByRole('heading', { name: /오늘은 어떤 룩을/ })
     vi.useFakeTimers()
     vi.setSystemTime(Date.now() + 2000)
     act(() => {

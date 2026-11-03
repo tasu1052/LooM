@@ -1,23 +1,29 @@
 package com.ssafy.loom.user.service;
 
+import com.ssafy.loom.color.entity.PersonalColor;
+import com.ssafy.loom.color.repository.PersonalColorRepository;
 import com.ssafy.loom.global.exception.BusinessException;
 import com.ssafy.loom.global.exception.ErrorCode;
+import com.ssafy.loom.global.response.ApiResponse.FieldReason;
 import com.ssafy.loom.global.type.Enums.AgeGroup;
 import com.ssafy.loom.global.type.Enums.Gender;
+import com.ssafy.loom.user.dto.request.OnboardingRequest;
+import com.ssafy.loom.user.dto.request.PasswordChangeRequest;
+import com.ssafy.loom.user.dto.request.ProfileUpdateRequest;
 import com.ssafy.loom.user.dto.response.LoginMember;
+import com.ssafy.loom.user.dto.response.MyInfoResponse;
 import com.ssafy.loom.user.dto.response.RecommendProfile;
 import com.ssafy.loom.user.entity.User;
 import com.ssafy.loom.user.entity.UserInformation;
-import com.ssafy.loom.user.entity.UserSituation;
-import com.ssafy.loom.user.entity.UserStyle;
 import com.ssafy.loom.user.repository.UserInformationRepository;
 import com.ssafy.loom.user.repository.UserRepository;
-import com.ssafy.loom.user.repository.UserSituationRepository;
-import com.ssafy.loom.user.repository.UserStyleRepository;
+import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,8 +34,9 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final UserInformationRepository userInformationRepository;
-    private final UserStyleRepository userStyleRepository;
-    private final UserSituationRepository userSituationRepository;
+    private final PersonalColorRepository personalColorRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final Clock clock;
 
     /** 가입 이력이 있는 이메일인가. 탈퇴(soft delete) 회원도 포함 — users.email UNIQUE 라 재가입 불가. */
     public boolean isEmailTaken(String email) {
@@ -74,6 +81,17 @@ public class UserService {
         return user.getId();
     }
 
+    /** 비밀번호 재설정 (AUTH-05). 비밀번호는 이미 BCrypt 인 값을 받는다. 없거나 탈퇴 → 404. */
+    @Transactional
+    public void resetPassword(String email, String passwordHash, LocalDateTime now) {
+        User user =
+                userRepository
+                        .findByEmail(email)
+                        .filter(found -> !found.isDeleted())
+                        .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND));
+        user.changePassword(passwordHash, now);
+    }
+
     /** 로그인 대상: 탈퇴하지 않은 회원만. */
     public Optional<LoginMember> findLoginMember(String email) {
         return userRepository
@@ -86,6 +104,96 @@ public class UserService {
                                         user.getPasswordHash(),
                                         user.getRole(),
                                         user.isOnboardingCompleted()));
+    }
+
+    /** USER-01. 온보딩 전에도 조회된다. 탈퇴 · 없는 회원의 토큰은 401. 상황은 저장하지 않으므로 항상 [] (FE 호환 필드). */
+    public MyInfoResponse getMyInfo(Integer userId) {
+        User user =
+                userRepository
+                        .findByIdAndDeletedAtIsNull(userId)
+                        .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHORIZED));
+        UserInformation info = userInformationRepository.findById(userId).orElse(null);
+        return MyInfoResponse.of(user, info, info == null ? List.of() : info.styles(), List.of());
+    }
+
+    /**
+     * USER-02. 키 · 몸무게 · 핏 · 퍼스널 컬러 · 스타일(JSONB)을 덮는다. 상황은 받지 않는다. 완료 시각은 최초 1회만 기록. 없는 퍼스널 컬러 코드는
+     * 400.
+     */
+    @Transactional
+    public MyInfoResponse saveOnboarding(Integer userId, OnboardingRequest request) {
+        User user =
+                userRepository
+                        .findByIdAndDeletedAtIsNull(userId)
+                        .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHORIZED));
+        PersonalColor color = findColor(request.personalColor());
+        LocalDateTime now = LocalDateTime.now(clock);
+
+        user.completeOnboarding(now);
+        UserInformation info =
+                userInformationRepository
+                        .findById(userId)
+                        .orElseGet(() -> UserInformation.ofSignup(userId, null, null, now));
+        info.applyOnboarding(
+                request.heightCm(),
+                request.weightKg(),
+                request.personalFit(),
+                color,
+                request.styles(),
+                now);
+        userInformationRepository.save(info);
+        return getMyInfo(userId);
+    }
+
+    private PersonalColor findColor(String code) {
+        return personalColorRepository
+                .findByCode(code)
+                .orElseThrow(
+                        () ->
+                                new BusinessException(
+                                        ErrorCode.VALIDATION_ERROR,
+                                        List.of(new FieldReason("personalColor", "허용되지 않는 값입니다"))));
+    }
+
+    /** USER-03. 보낸 항목만 바꾼다. 스타일은 보내면 전체 교체. 온보딩 전이면 403 (마이페이지는 온보딩 가드 뒤라 정상 흐름에선 없음). */
+    @Transactional
+    public void updateProfile(Integer userId, ProfileUpdateRequest request) {
+        User user = findActiveUser(userId);
+        if (!user.isOnboardingCompleted()) {
+            throw new BusinessException(ErrorCode.ONBOARDING_REQUIRED);
+        }
+        LocalDateTime now = LocalDateTime.now(clock);
+        PersonalColor color =
+                request.personalColor() == null ? null : findColor(request.personalColor());
+
+        if (request.username() != null) {
+            user.changeUsername(request.username(), now);
+        }
+        if (request.ageGroup() != null || color != null || request.styles() != null) {
+            UserInformation info =
+                    userInformationRepository
+                            .findById(userId)
+                            .orElseGet(() -> UserInformation.ofSignup(userId, null, null, now));
+            info.updateProfile(request.ageGroup(), color, request.styles(), now);
+            userInformationRepository.save(info);
+        }
+    }
+
+    /** USER-04. 현재 비밀번호가 틀리면 401 (토큰 만료와 같은 code, FE 가 USER-01 로 구분). */
+    @Transactional
+    public void changePassword(Integer userId, PasswordChangeRequest request) {
+        User user = findActiveUser(userId);
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED);
+        }
+        user.changePassword(
+                passwordEncoder.encode(request.newPassword()), LocalDateTime.now(clock));
+    }
+
+    private User findActiveUser(Integer userId) {
+        return userRepository
+                .findByIdAndDeletedAtIsNull(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHORIZED));
     }
 
     /** 온보딩 미완료면 403 ONBOARDING_REQUIRED (#62). */
@@ -105,12 +213,8 @@ public class UserService {
                 info.getGender(),
                 info.getAgeGroup(),
                 info.getPersonalFit(),
-                userStyleRepository.findAllByUserId(userId).stream()
-                        .map(UserStyle::getStyle)
-                        .toList(),
-                userSituationRepository.findAllByUserId(userId).stream()
-                        .map(UserSituation::getSituation)
-                        .toList(),
+                info.styles(),
+                List.of(),
                 info.getPersonalColor() == null ? null : info.getPersonalColor().getCode());
     }
 }

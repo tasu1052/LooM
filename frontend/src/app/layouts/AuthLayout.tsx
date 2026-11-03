@@ -6,7 +6,12 @@ export function AuthLayout() {
   const path = useLocation().pathname
   const isSignup = path === '/signup' || path === '/dev/social-signup-preview'
   return (
-    <div className={'auth-shell' + (isSignup ? ' auth-shell--signup' : '')}>
+    <div
+      className={
+        'auth-shell' +
+        (isSignup ? ' auth-shell--signup' : path === '/login' ? ' auth-shell--login' : '')
+      }
+    >
       <a className="skip-link" href="#main-content">
         본문으로 이동
       </a>

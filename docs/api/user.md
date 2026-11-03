@@ -1,0 +1,41 @@
+# USER 내 정보 · 온보딩
+
+화면 흐름은 [spec/02-onboarding.md](../spec/02-onboarding.md) · [spec/07-mypage.md](../spec/07-mypage.md), 공통 계약은 [API.md](../API.md). 200줄 규칙으로 상세를 셋으로 나눴다.
+
+| ID | API | Method | URI | 인증 | 상세 |
+|---|---|---|---|---|---|
+| USER-01 | 내 정보 조회 | `GET` | `/api/users` | 필요 | [user-profile.md](user-profile.md) |
+| USER-02 | 온보딩 저장 (전체 교체) | `PUT` | `/api/users/onboarding` | 필요 | [user-onboarding.md](user-onboarding.md) |
+| USER-03 | 개인정보 부분 수정 | `PATCH` | `/api/users` | 필요 | [user-profile.md](user-profile.md) |
+| USER-04 | 비밀번호 변경 | `PUT` | `/api/users/password` | 필요 | [user-password.md](user-password.md) |
+| USER-05 | 회원 탈퇴 | | | | **보류** (#63) |
+
+이 문서의 계약은 FE 구현(`features/auth/api.ts` · `features/mypage/api.ts` · `features/onboarding/api.ts`, S15P31A104-36 · 49 · 51)과 함께 확정했다. BE(S15P31A104-42 · 47) 구현이 달라져야 하면 이 문서와 FE 를 같은 MR 에서 고친다.
+
+## 도메인 공통 규칙
+
+| 항목 | 기준 |
+|---|---|
+| 프로필 응답 구조 | USER-01 의 `email` · `username` · `information{...}` · `styles[]` · `situations[]` · `onboardingCompleted` · `createdAt`. 다른 API 가 프로필을 돌려줄 때도 같은 구조 |
+| `information` 필드 | `gender` `ageGroup` `heightCm` `weightKg` `personalFit` `personalColor`. 성별 · 연령대는 가입(AUTH-03)에서 저장하고 온보딩에서 재입력하지 않는다 (#73) |
+| 키 · 몸무게 | DECIMAL(5,2), JSON 은 Number. 선택 입력 — 없으면 `null`. 범위 **키 100~250 · 몸무게 30~200**, 소수 둘째 자리까지 |
+| 취향 배열 | `styles` ≥ 1, 값은 [API.md 4장](../API.md)의 `Style`. 쓰기는 **전체 교체**, 배열 내 중복은 `400` ([API.md 1.6](../API.md)). 저장은 `user_information.style` JSONB 배열 (#82). **상황은 받지 않는다** — 추천 요청(RECOM-01)마다 상황 · 예산을 고른다. 응답 `situations[]` 는 FE 호환용으로 항상 `[]` |
+| `personalColor` | `PersonalColor` 12톤 (#58). 진단(COLOR-01/02) 결과 또는 직접 선택 (#57) — 서버는 출처를 구분하지 않는다 |
+| 온보딩 완료 | 최초 USER-02 성공 시 `onboarding_completed_at` 설정. 재호출은 전체 교체이며 완료 시각 유지 ([spec/02](../spec/02-onboarding.md)) |
+
+## 이 도메인의 ErrorCode
+
+[API.md 5장](../API.md)의 공통 코드만 쓴다. 새 코드 없음.
+
+| HTTP | Code | 쓰는 곳 |
+|---|---|---|
+| `400` | `VALIDATION_ERROR` | 형식 · 범위 · 배열 중복 · 허용 키 밖 필드 (`fields` 에 필드 · 사유) |
+| `401` | `UNAUTHORIZED` | 토큰 없음 · 만료, USER-04 현재 비밀번호 불일치 |
+| `403` | `ONBOARDING_REQUIRED` | USER-03 을 온보딩 완료 전에 호출 ([user-profile.md](user-profile.md)) |
+
+## 체크리스트
+
+- [x] 담당 API 전부 위 템플릿으로 작성 (USER-01 ~ 04. 05 는 보류라 제외)
+- [x] URI · Method 가 `docs/API.md` 3장과 일치
+- [x] Enum · ErrorCode 가 `docs/API.md` 4·5장 값만 사용
+- [x] 다른 도메인이 의존하는 필드명 충돌 없음 — `onboardingCompleted` 는 AUTH-04 응답, `personalColor` 는 COLOR-02 응답과 같은 이름

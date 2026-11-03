@@ -1,19 +1,8 @@
 import type { AgeGroup, Gender } from '../../shared/types/userProfile'
 import type { Situation, Style } from '../../shared/types/preferences'
+import type { PersonalColor } from '../../shared/types/personalColor'
 
-export type PersonalColor =
-  | 'SPRING_LIGHT'
-  | 'SPRING_WARM'
-  | 'SPRING_BRIGHT'
-  | 'SUMMER_LIGHT'
-  | 'SUMMER_COOL'
-  | 'SUMMER_SOFT'
-  | 'AUTUMN_SOFT'
-  | 'AUTUMN_WARM'
-  | 'AUTUMN_DEEP'
-  | 'WINTER_DEEP'
-  | 'WINTER_COOL'
-  | 'WINTER_BRIGHT'
+export type { PersonalColor } from '../../shared/types/personalColor'
 
 export type UserProfile = {
   email: string
