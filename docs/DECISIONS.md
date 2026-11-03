@@ -35,12 +35,15 @@
 | 16 | 10-26 | 비밀번호 찾기는 AUTH-01/02 인증 플로우 재사용 | | AUTH-05 |
 | 17 | 10-26 | 이메일 발송 Gmail SMTP | | BE 설정 |
 | 18 | 10-26 | ~~회원 탈퇴 추가 (soft delete)~~ | **변경됨 → #63** (보류) | API 목록에 USER-05 |
+| 70 | 10-28 | 비밀번호 특수문자 **허용, 필수 아님** (영문 1 + 숫자 1 필수, 공백 · 비ASCII 금지). 비밀번호 찾기에서 미가입 이메일은 **404 로 알린다** (가입 여부 비노출보다 안내 우선) | #13 보완 | [api/auth.md](api/auth.md) · AUTH-01/03/05 |
+| 71 | 10-28 | 인증 코드 · verificationToken 은 서버 비밀키 HMAC 으로 `email_verifications.secret_hash` 에만 저장. verificationToken 은 일회용 랜덤값, 유효 **10분**, 사용 시 `consumed_at` | 서명 토큰 대신 DB 방식 — 재사용 차단이 쉬움 | [api/auth.md](api/auth.md) · AUTH-02/03/05 |
+| 72 | 10-28 | ~~dev · test 프로필은 인증 메일 대신 **서버 로그에 코드 출력**. prod 만 Gmail SMTP~~ | **변경됨 → #76** | AUTH-01 · BE 설정 |
 
 ### 온보딩 · 프로필
 
 | # | 날짜 | 결정 | 비고 | 영향 |
 |---|---|---|---|---|
-| 19 | 10-26 | 온보딩 항목: 연령대 · 성별 · 키 · 몸무게 · 선호 핏(#51) · 선호 스타일 · 자주 입는 상황 · 퍼스널 컬러 | 일단 전부 받음 | USER-02 · [spec/02](spec/02-onboarding.md) |
+| 19 | 10-26 | ~~온보딩 항목: 연령대 · 성별 · 키 · 몸무게 · 선호 핏(#51) · 선호 스타일 · 자주 입는 상황 · 퍼스널 컬러~~ | 성별·연령대 수집 위치 **변경됨 → #73**, 나머지 온보딩 항목 유지 | USER-02 · [spec/02](spec/02-onboarding.md) |
 | 20 | 10-26 | Enum: `Style` FORMAL_CLASSIC · CASUAL_DAILY · STREET_HIPHOP · AMEKAJI_GORPCORE / `Situation` DAILY · WORK · FORMAL · DATE · EXERCISE · TRAVEL / ~~`AgeGroup` TEENS ~ SIXTIES_PLUS~~ | AgeGroup **변경됨 → #50** | [API.md 4장](API.md) |
 | 21 | 10-26 | ~~스타일 · 상황은 사진 고르기로 **점수**를 만든다~~ | **변경됨 → #49** | USER-02 · 추천 입력 |
 | 22 | 10-26 | 온보딩 스킵 없음. 미완료면 추천 진입 불가 | | FE 가드 |
@@ -65,13 +68,14 @@
 | 31 | 10-26 | 단계별 추천으로 만든 세트를 옷장에 담으면 **세트 + 구성 단품** 둘 다 들어간다. 담은 세트는 수정 불가 | | CLOSET-03 |
 | 32 | 10-26 | 코디 필수 슬롯 상의 + 하의, 나머지 선택, 슬롯당 1개 | | OUTFIT-01 |
 | 33 | 10-26 | 옷장에서 단품 삭제해도 코디는 유지 | soft delete 라 참조 가능 | CLOSET-04 |
+| 76 | 10-29 | `cody.closet_outfit_id` 는 **NULL 허용**, FK `ON DELETE SET NULL`. 슬롯 조합 코디는 NULL, 세트 유래만 기록. 세트를 지우면 출처만 비우고 코디는 유지 | ERD 열린 질문 확정. #60 연쇄 없음과 일치. Migration V3 | OUTFIT-01 · CLOSET-05 · [api/outfit.md](api/outfit.md) · ERD |
 
 ### 가상 착장
 
 | # | 날짜 | 결정 | 비고 | 영향 |
 |---|---|---|---|---|
 | 34 | 10-26 | 데카르트 **Lucy VTON** 모델. 실시간 **웹캠**, 결과는 **WebRTC 실시간 영상** | | TRYON 전체 재설계 |
-| 35 | 10-26 | ~~세션 30초, 사용자당 동시 세션 1개~~ | **변경됨 → #59** | TRYON |
+| 35 | 10-26 | ~~세션 30초, 사용자당 동시 세션 1개~~ | **변경됨 → #59**. 세션 30초는 #79에서 다시 적용. 동시 세션 제한은 미확정 | TRYON |
 | 36 | 10-26 | 착장 대상은 **코디만** | 세트 · 단품 불가 | TRYON-01/03 |
 
 ### 퍼스널 컬러
@@ -93,15 +97,15 @@
 | 44 | 10-26 | 단계별 추천 후보 **8개** | | RECOM-01 |
 | 45 | 10-26 | 상의 · 하의 필수, 아우터 · 신발 · 모자 단계는 건너뛰기 가능 | | REC · 세트 구성 |
 | 46 | 10-26 | 뒷 단계 추천은 **앞 단계에서 고른 단품 기반** | 조합 적합도. 산식은 AI 측 | RECOM-01 요청에 `selectedItems` |
-| 47 | 10-26 | ~~착장 세션 = [캠] + 코디 선택 → 30초 영상 → 종료~~ | **변경됨 → #59** | TRYON |
+| 47 | 10-26 | ~~착장 세션 = [캠] + 코디 선택 → 30초 영상 → 종료~~ | **변경됨 → #59**. 세션 30초는 #79에서 다시 적용 | TRYON |
 
 ### 10-27 ERD · API 명세 동기화
 
 | # | 날짜 | 결정 | 비고 | 영향 |
 |---|---|---|---|---|
 | 48 | 10-27 | **ERD 확정** — ERDCloud 17개 테이블, [erd.md](design/erd.md) 가 Git 정본 | Notion API 명세와 동기화 | DB 전체 |
-| 49 | 10-27 | **점수 모델 폐기.** 사용자 취향(스타일·상황)은 enum **다중 선택**(`user_styles` `user_situations`), 의류는 enum **태깅**(`clothes_styles` `clothes_situations` `clothes_personal_colors`). 추천 산식은 AI 측 | #21 #25 변경. 사진 고르기·Jev 점수 없음 | USER-02 · RECOM · 온보딩 |
-| 50 | 10-27 | `AgeGroup` 3구간: UNDER_20 · TWENTIES · THIRTIES_PLUS | #20 변경 | USER-02/03 |
+| 49 | 10-27 | **점수 모델 폐기.** 사용자 취향(스타일·상황)은 enum **다중 선택**(~~`user_styles` `user_situations`~~ → #82), 의류는 enum **태깅**(~~`clothes_styles` `clothes_situations` `clothes_personal_colors`~~ → #81). 추천 산식은 AI 측 | #21 #25 변경. 사진 고르기·Jev 점수 없음. 저장 방식은 #81 #82 로 변경 | USER-02 · RECOM · 온보딩 |
+| 50 | 10-27 | ~~`AgeGroup` 3구간: UNDER_20 · TWENTIES · THIRTIES_PLUS~~ | #20 변경. **변경됨 → #67** | USER-02/03 |
 | 51 | 10-27 | 체형 → 선호 핏 `Fit` SLIM · STANDARD · OVER. 의류 `fit` 과 공용 enum | #43 변경 | `user_information.personal_fit` |
 | 52 | 10-27 | 응답: 성공 `{ "data": … }` 래핑 · 본문 없으면 204 · 오류 `{ error: {code,message,fields}, requestId }` · 시간 UTC ISO 8601 · 가격 KRW 문자열 | #5 변경 | API 전체 |
 | 53 | 10-27 | 인증 기본안: access 30분 **단일 토큰**, 만료 후 재로그인. AUTH-06/07 은 refresh 저장소·쿠키/CSRF 정책 선행 후 도입 (보류) | #3 변경 | AUTH · ERD |
@@ -110,7 +114,7 @@
 | 56 | 10-27 | 퍼컬 진단 **이력 보관** (`personal_color_diagnoses`) · 상태 PENDING·PROCESSING·COMPLETED·FAILED · 실패 코드/사유 저장 | #39 일부 변경 | COLOR |
 | 57 | 10-27 | COLOR-03 폐기. 퍼컬 프로필 반영은 USER-02/03 의 `personalColor` 로 — 진단 결과 또는 **직접 선택** 허용 | #40 변경 | COLOR · USER |
 | 58 | 10-27 | 12톤 코드 확정: MUTE→**SOFT**, DARK→**DEEP** (`SPRING_LIGHT` 등 12개). 한글명·설명·팔레트(톤당 1~8색)는 `personal_color`·`personal_color_palette` DB 시드 | #37 코드명 · #42 위치 확정 | COLOR · 추천 |
-| 59 | 10-27 | TRYON: **FE ↔ Decart WebRTC 직통** (SDK 가 연결 처리). BE 는 TRYON-01 단기 토큰(60초) 발급만 — 세션 테이블·TRYON-02~04 없음. 영구 키는 서버 환경변수 | #35 #47 변경 · 착장 대상 코디만(#36)은 유지 | TRYON · ERD |
+| 59 | 10-27 | TRYON: FE ↔ Decart WebRTC 직통, BE 단기 토큰 발급 | **변경됨 → #80**. 영상 직통은 유지하고 제어 연결은 BE 프록시 | TRYON · ERD |
 | 60 | 10-27 | soft delete 는 `users` · `clothes` 만. 옷장·세트·코디·피드백은 **hard delete**. 코디·세트는 JSON ID 참조라 상호 삭제 연쇄 없음 | #11 #33 변경 (코디 유지 효과는 동일) | DB 전체 |
 | 61 | 10-27 | 가격 `DECIMAL(12,2)`, API 응답은 KRW **문자열** | #24 가격 타입 변경 | `clothes` |
 | 62 | 10-27 | 타인 소유 리소스는 **404** (존재 비노출) · 온보딩 미완료는 **403 ONBOARDING_REQUIRED** | 구 `COMMON_ACCESS_DENIED`(403) · `USER_ONBOARDING_REQUIRED`(409) 대체 | API 전체 |
@@ -119,6 +123,33 @@
 | 65 | 10-26 | Jira 유형은 `작업` 만. 라벨은 플랫폼 + `loom` + `loom-<domain>` | master 구 #49 — 번호 충돌로 이동 | create-jira 스킬 |
 | 66 | 10-28 | FE access token과 만료 시각은 **sessionStorage + 메모리**에 보관. 새로고침 시 USER-01로 온보딩 상태를 확인한 뒤 보호 화면 표시. 저장소 불가 시 메모리로 동작 | #53 단일 토큰 유지. refresh 없음, 만료와 보호 API 401에서 폐기. 비밀번호와 verificationToken은 영속 저장하지 않음 | [frontend-foundation](design/frontend-foundation.md) · S15P31A104-36 |
 | 67 | 10-28 | FE 스타일은 **Tailwind CSS v4** + CSS 변수 토큰, 애니메이션은 **Motion**(`motion/react`), 컴포넌트 미리보기는 개발 전용 `/dev/ui`. 디자인 기준 파일은 Figma `LooM` | CODE-STYLE 스타일 TBD 확정. Tailwind 기본 색 · 모서리 제거, 토큰 밖 값 금지. Storybook 안 씀 | [design-system](design/design-system/README.md) · CODE-STYLE · S15P31A104-37 |
+| 68 | 10-28 | `AgeGroup` **4구간**: UNDER_20(10대) · EARLY_TWENTIES(20대 초반) · LATE_TWENTIES(20대 후반) · THIRTIES_PLUS(30대 이상) | #50 변경. DB 는 V2 마이그레이션으로 CHECK 교체. FE 온보딩(-43) 선택지 갱신 필요 | USER-02/03 · 추천 입력 · `user_information.age_group` |
+| 69 | 10-28 | **통합은 `master` 하나, 배포는 포인터**: 모든 MR 은 `master`. `FE-main` · `BE-main` 은 배포 시 `master` 를 fast-forward 하는 브랜치 (push 하면 Jenkins 가 자기 폴더 바뀐 것만 배포) | 세 갈래 갈라짐 방지. `BE-main` 은 !10 머지 후 생성, `FE-main` 의 -37 은 `master` 로 먼저 합침. `dev-*` 폐기 | [CONTRIBUTING §4](../.gitlab/CONTRIBUTING.md) · Jenkinsfile · mr-creator |
+| 73 | 10-29 | 이메일·소셜 회원가입에서 **성별·연령대 입력과 이용약관 동의 필수**. 이메일 가입은 기존 닉네임·비밀번호·이메일 인증도 유지. 성별·연령대는 가입 때 저장하고 온보딩에서 재입력하지 않음 | #19 수집 위치 변경. `AgeGroup` 4구간(#68) 유지. 약관 본문·버전·동의 이력 저장, USER-02의 가입 필드 처리 계약 TBD. 동의 필드명은 #75에서 확정 | AUTH-03 · USER-01/02 · [spec/01](spec/01-auth.md) · [spec/02](spec/02-onboarding.md) · ERD |
+| 74 | 10-29 | **소셜 첫 가입은 제공자 인증 후 닉네임·성별·연령대 입력과 이용약관 동의**를 거쳐 가입 완료. 기존 소셜 회원은 가입 추가 정보 화면을 반복하지 않고 온보딩 완료 여부로 분기 | 소셜 가입을 요구사항에 포함. 제공자·인증/콜백/가입 API·계정 연결·첫 가입 후 토큰 발급 시점 TBD. #15의 가입 후 로그인 이동은 이메일 가입 기준 | AUTH · [spec/01](spec/01-auth.md) · [spec/00](spec/00-overview.md) |
+| 75 | 10-29 | AUTH-03 이용약관 동의 요청 필드는 필수 Boolean `termsAgreed` | 약관 본문·버전 및 동의 이력 저장 방식은 #73에 따라 TBD | AUTH-03 · [spec/01](spec/01-auth.md) |
+| 76 | 10-29 | **dev 도 진짜 Gmail 로 인증 메일을 보낸다.** 메일 대신 로그 출력은 자동 테스트(test 프로필)에만. `MAIL_USERNAME` · `MAIL_PASSWORD` 가 없으면 dev · prod 기동 실패 | #72 변경. 실제 발송을 개발 중에 확인. 팀원은 `backend/.env` 에 팀 Gmail 계정 · 앱 비밀번호 필요. 교육장 망처럼 SMTP 포트(587)가 막힌 곳에서는 발송 실패(응답은 202) | AUTH-01 · BE 설정 · [api/auth.md](api/auth.md) |
+
+### 10-30 가상 착장 연결
+
+| # | 날짜 | 결정 | 비고 | 영향 |
+|---|---|---|---|---|
+| 77 | 10-30 | 착장 연결이 끊기면 자동 재연결 없이 종료 상태를 유지하고 사용자가 다시 시작할 수 있다 | 토큰 발급 방식은 #80에서 변경 | TRYON · [spec/05](spec/05-tryon.md) |
+| 78 | 10-30 | Decart 클라이언트 토큰 발급 유효시간은 **30초** | **변경됨 → #80**. 직접 토큰 발급 제거 | TRYON-01 · [spec/05](spec/05-tryon.md) |
+| 79 | 10-30 | Decart 착장 세션은 **최대 30초** | 제한 적용 방식은 **변경됨 → #80**. 실제 종료 및 과금은 Decart 실연동으로 확인 | TRYON-01 · #62 · [spec/05](spec/05-tryon.md) |
+| 80 | 10-30 | BE WebSocket 시그널링 프록시를 사용하고 인증 완료 후 30초에 양쪽 연결을 닫는다. 영상은 WebRTC 직통 | 직접 토큰 발급 제거. BE 내부 토큰에도 30초 제한을 적용하되, 공급자 생성·과금 종료 검증 전에는 기본 차단 | TRYON-01 · #62 · [spec/05](spec/05-tryon.md) |
+
+### 11-03 의류 스키마 (Jev 결과 적재)
+
+| # | 날짜 | 결정 | 비고 | 영향 |
+|---|---|---|---|---|
+| 81 | 11-03 | `clothes` 는 **크롤러 + Jev 판단 결과를 AI 서버가 직접 저장**. BE 는 읽기만. Jev 판단(fit · season · style · situation · pattern · silhouette · material_texture · material_composition · thickness_sheerness_stretch)은 **필드별 JSONB** `{choice, confidence, probabilities}`, situation 은 상황별 0~1 점수. 태깅 테이블 `clothes_styles` · `clothes_situations` · `clothes_personal_colors` 폐기, 퍼컬 매칭은 `signature_color`(colorHex) 로 AI 가 계산. `sub_category` · `color` 제거. 추가: `product_id`(크롤러 productId, UNIQUE(seller, product_id)) · `seller` · `brand_name` · `gender`(MALE·FEMALE·UNISEX) · `review_count` · `review_score`. `main_category` 에 OUTER 추가 | #49 의류 enum 태깅 변경. `clothesGender` 열린 질문 종결. BE 임포터 없음 — AI `db.py` 가 JSONB 읽도록 AI 쪽에서 수정·배포. Migration V5 | `clothes` · RECOM · [erd.md](design/erd.md) · S15P31A104-35 |
+
+### 11-03 사용자 취향 저장 (JSONB)
+
+| # | 날짜 | 결정 | 비고 | 영향 |
+|---|---|---|---|---|
+| 82 | 11-03 | 사용자 선호 스타일은 `user_information.style` **JSONB 배열** `["CASUAL_DAILY", "STREET_HIPHOP"]` 로 저장. `user_styles` · `user_situations` 테이블 폐기 (상황은 온보딩 · 마이페이지에서 받지 않음). 온보딩 전 NULL. 같은 V7 에서 V5 가 남긴 `clothes` 의 `fit` · `season` CHECK 제거 (ALTER TYPE 이 CHECK 를 재파싱해 유지했던 버그 — Jev JSON INSERT 전부 실패) | #49 저장 방식 변경. API 계약(USER-01/02/03 의 `styles[]`) 은 그대로, `situations[]` 응답은 FE 호환용 항상 `[]`. 데이터 이관 없음. Migration V7 | `user_information` · `clothes` · USER · RECOM 입력 · [erd.md](design/erd.md) · S15P31A104-89 |
 
 ## 추후 (범위 밖, 나중에 다시 논의)
 
@@ -133,13 +164,13 @@
 | CI/CD · 포매터 · 테스트 게이트 | H46 |
 | 데모 시나리오 · 시드 데이터 | H47 |
 | 온보딩 사진 고르기 세부 (N장 중 M장 · 산식 · 사진 출처 · 태깅) — **구현 때 결정** | 2차 Q2 |
-| Jev 정체 · 의류 점수 컬럼 목록 | 2차 Q3 |
+| ~~Jev 정체 · 의류 점수 컬럼 목록~~ → #81 | 2차 Q3 |
 
 ## 아직 안 정한 것
 
 | 항목 | 막히는 것 |
 |---|---|
-| `cody.closet_outfit_id` NULL 허용 여부 (ERDCloud NOT NULL vs 명세 "세트 유래 아니면 NULL") | OUTFIT-01 구현 · Migration |
-| `clothesGender` (MALE·FEMALE·UNISEX) — 명세 Enum 에 있으나 `clothes` 컬럼 없음 | 크롤링 스키마 · 추천 필터 |
 | 비동기 진단 인프라 — 임시 사진 저장 위치 · 큐 · 유실 복구 · 타임아웃 | COLOR-01/02 구현 |
+| 이용약관 본문·링크·버전, 소셜 가입 동의 필드 구조와 이력 저장 방식 | 이메일·소셜 가입 (#73·#74) |
+| 소셜 제공자 지원 범위, 인증·콜백·가입 완료 API, 계정 연결 정책과 첫 가입 후 토큰 발급 시점 | 소셜 로그인·가입 (#74) |
 | ID 생성 전략(BIGINT 여부) · FK ON DELETE · updated_at 자동 갱신 정책 | Migration |

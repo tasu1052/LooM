@@ -47,7 +47,7 @@ FE 공통 컴포넌트와 화면이 같이 쓰는 디자인 규칙의 입구. **
 | ProductCard · Like Mark · Feedback Button | `46:59` · `67:18` · `68:158` | 추천 · 옷장 |
 | LookCard · FitCard · StyleCard | `68:204` · `68:220` · `46:70` | 온보딩 |
 | OutfitSlot · Order Slot · OutfitCard | `46:93` · `68:258` · `46:115` | 세트 · 코디 |
-| ThreadLine | `46:143` | 랜딩 (S15P31A104-71) |
+| ThreadLine | `46:143` | 서비스 소개 화면 |
 
 ## Tailwind 이름 규칙
 

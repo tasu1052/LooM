@@ -24,8 +24,15 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-flyway'
 	implementation 'org.flywaydb:flyway-database-postgresql'
 	implementation 'org.springframework.boot:spring-boot-starter-security'
+	// JWT 발급 · 검증 (Nimbus, HS256). OAuth 로그인이 아니라 JWT 도구만 쓴다
+	implementation 'org.springframework.security:spring-security-oauth2-jose'
+	// 인증 메일 (Gmail SMTP, prod 만 실제 발송 — dev · test 는 로그)
+	implementation 'org.springframework.boot:spring-boot-starter-mail'
+	// API 문서 화면 (Swagger UI: /swagger-ui/index.html, OpenAPI: /v3/api-docs). prod 는 비활성
+	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.1'
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+	implementation 'org.springframework.boot:spring-boot-starter-websocket'
 	compileOnly 'org.projectlombok:lombok'
 	runtimeOnly 'org.postgresql:postgresql'
 	// 로컬 실행/테스트 시 compose.yaml의 PostgreSQL을 자동 기동 (bootJar에는 포함되지 않음)

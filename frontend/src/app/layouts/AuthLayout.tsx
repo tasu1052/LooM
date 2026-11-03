@@ -3,9 +3,15 @@ import { Brand } from '../../shared/ui/Brand'
 import loginRope from '../../assets/figma/auth-rope-login.svg'
 import signupRope from '../../assets/figma/auth-rope-signup.svg'
 export function AuthLayout() {
-  const isSignup = useLocation().pathname === '/signup'
+  const path = useLocation().pathname
+  const isSignup = path === '/signup' || path === '/dev/social-signup-preview'
   return (
-    <div className={'auth-shell' + (isSignup ? ' auth-shell--signup' : '')}>
+    <div
+      className={
+        'auth-shell' +
+        (isSignup ? ' auth-shell--signup' : path === '/login' ? ' auth-shell--login' : '')
+      }
+    >
       <a className="skip-link" href="#main-content">
         본문으로 이동
       </a>

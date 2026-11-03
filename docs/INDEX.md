@@ -43,6 +43,7 @@
 |---|---|
 | [design/erd.md](design/erd.md) | 테이블 · 관계 |
 | [design/frontend-foundation.md](design/frontend-foundation.md) | FE 공통 기반 사용법, 세션과 API client, 검증 및 MR 알림 |
+| [design/mypage.md](design/mypage.md) | 마이페이지 구현 범위와 USER API 연동 확인 사항 |
 | [design/design-system/](design/design-system/README.md) | 디자인 시스템 — 토큰 · 타이포 · 공통 컴포넌트, 언제 무엇을 쓰나 (Figma `LooM` 기준) |
 
 ## 계획
@@ -52,6 +53,8 @@
 | [plans/schedule.md](plans/schedule.md) | 11/18 발표까지 주차별 일정 · 담당 · 마일스톤 · 리스크 |
 | [plans/jira-draft.md](plans/jira-draft.md) | Jira 일감 색인 (-29 ~ -70), 주차 · 담당 · SP |
 | [plans/frontend-auth-onboarding.md](plans/frontend-auth-onboarding.md) | 송민우 W1 FE 구현 설계안, 실제 Jira 연결 확인과 선행 조건 |
+| [plans/tryon-token.md](plans/tryon-token.md) | 61번 기존 토큰 발급 계획과 실연동 시험 이력. 현행 계약은 api/tryon.md |
+| [plans/landing-page.md](plans/landing-page.md) | 71번 메인 홈 진입 흐름, 화면 범위, 검증 |
 
 ## 규칙
 

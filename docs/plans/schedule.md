@@ -9,7 +9,7 @@
 |---|---|---|
 | 이영주 | BE | AUTH · USER · COLOR(BE↔AI 연동) · 공통 모듈 |
 | 채원찬 | Fullstack | BE REC · CLOSET · OUTFIT + FE 추천 · 옷장 · 코디 |
-| 송민우 | Fullstack | FE 공통 · 인증 · 온보딩 · 마이페이지 + BE TRYON 세션 |
+| 송민우 | Fullstack | FE 공통 · 인증 · 온보딩 · 마이페이지 + BE TRYON 시그널링 프록시 |
 | 김태수 | AI · FE | 퍼컬 모델 · FastAPI 퍼컬 API + FE 퍼컬 · 착장 화면 |
 | 김인송 | AI | 무신사 크롤링 · Jev 스코어링 · 추천 API · Lucy VTON 연동 · **PPT** (11/13~) |
 | 김상현 | Infra | W1~W2 Docker · DB · GCS · CI/CD · 배포 · HTTPS. **인프라 끝난 뒤(W3~)** QA 리드 · BE 버그 수정 참여 |
@@ -45,10 +45,10 @@
 |---|---|
 | 이영주 | COLOR-01~03 (FastAPI 호출 · 비동기 job · 사진 삭제) · USER-03~05 · 온보딩 ② 선택 기록 저장 · 점수 산출 호출 |
 | 채원찬 | CLOSET-01~05 · OUTFIT-01~05 BE · FE 단계별 추천 화면(상황 태그 · 8후보 · 단계 진행 · 완성) · FE 옷장 · 코디 만들기 |
-| 송민우 | FE 온보딩 ② 사진 고르기 · 마이페이지 · TRYON-01~04 BE(세션 · 30초 · 409) · `/write-api-spec tryon` |
+| 송민우 | FE 온보딩 ② 사진 고르기 · 마이페이지 · TRYON-01 BE(시그널링 프록시, #80) · `/write-api-spec tryon` · [61번 계획](tryon-token.md) |
 | 김태수 | 퍼컬 API 실데이터 검증 · 확신도 · FE 퍼컬 결과 화면(12톤 · 팔레트 정적 테이블) · FE 착장 화면 골격(웹캠 권한 · WebRTC 연결) |
 | 김인송 | FastAPI `/recommend/step` (사용자 점수 vs 의류 점수, 앞 단계 반영, 피드백 가중치) · 온보딩 사진 풀 + 점수 산식 · Lucy VTON 연동 구현(FastAPI 경유) |
-| 김상현 | CI → 배포 자동화(master 머지 시) · FastAPI 배포 · HTTPS(웹캠은 https 필수) · 로그 · 헬스체크 · 시연 환경 |
+| 김상현 | CI → 배포 자동화(`FE-main` · `BE-main` 머지 시, #69) · FastAPI 배포 · HTTPS(웹캠은 https 필수) · 로그 · 헬스체크 · 시연 환경 |
 
 ### W3 · 11/10 ~ 11/14 — 통합 · 동결 · QA
 
@@ -70,7 +70,7 @@
 
 - 카테고리 상의 · 하의 · 아우터 (#27 기본 + 1차). 신발 · 모자는 일정 여유 시
 - 추천 피드백은 기록 + 단순 가중치 (#30)
-- 착장: 코디 1개 → 30초 영상. 교체(TRYON-03)는 세션 재생성으로 대체 가능
+- 착장: 코디 1개 → BE 시그널링 프록시 → FE와 Decart WebRTC 영상 연결. BE가 30초에 제어 연결을 종료한다 (#80). 실제 생성·과금 종료는 검증 전이다.
 - 추후 목록(DECISIONS "추후") 전부 제외
 
 ## 리스크

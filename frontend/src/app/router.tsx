@@ -1,10 +1,12 @@
 import { lazy, Suspense } from 'react'
-import { Route, Routes } from 'react-router'
+import { Navigate, Route, Routes } from 'react-router'
 import { AppLayout } from './layouts/AppLayout'
 import { AuthLayout } from './layouts/AuthLayout'
+import { LandingGate } from './guards/LandingGate'
 import { PublicOnly } from './guards/PublicOnly'
 import { RequireAuth } from './guards/RequireAuth'
 import { RequireOnboarding } from './guards/RequireOnboarding'
+const LandingPage = lazy(() => import('../pages/landing/LandingPage'))
 const LoginPage = lazy(() => import('../pages/LoginPage'))
 const SignupPage = lazy(() => import('../pages/SignupPage'))
 const PasswordResetPage = lazy(() => import('../pages/PasswordResetPage'))
@@ -12,15 +14,54 @@ const OnboardingPage = lazy(() => import('../pages/OnboardingPage'))
 const HomePage = lazy(() => import('../pages/HomePage'))
 const RecommendPage = lazy(() => import('../pages/RecommendPage'))
 const ClosetPage = lazy(() => import('../pages/ClosetPage'))
+const OutfitsPage = lazy(() => import('../pages/OutfitsPage'))
+const OutfitNewPage = lazy(() => import('../pages/OutfitNewPage'))
+const OutfitDetailPage = lazy(() => import('../pages/OutfitDetailPage'))
 const MypagePage = lazy(() => import('../pages/MypagePage'))
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage'))
 // 개발 모드에서만 등록. 운영 빌드에서는 이 import 가 제거된다.
 const UiCatalogPage = import.meta.env.DEV ? lazy(() => import('../pages/dev/UiCatalogPage')) : null
+const OnboardingPreviewPage = import.meta.env.DEV
+  ? lazy(() => import('../pages/dev/OnboardingPreviewPage'))
+  : null
+const SocialSignupPreviewPage = import.meta.env.DEV
+  ? lazy(() => import('../pages/dev/SocialSignupPreviewPage'))
+  : null
+const MypagePreviewPage = import.meta.env.DEV
+  ? lazy(() => import('../pages/dev/MypagePreviewPage'))
+  : null
+const HomePreviewPage = import.meta.env.DEV
+  ? lazy(() => import('../pages/dev/HomePreviewPage'))
+  : null
+const PhotoSelectionPreviewPage = import.meta.env.DEV
+  ? lazy(() => import('../pages/dev/PhotoSelectionPreviewPage'))
+  : null
 export function AppRouter() {
   return (
     <Suspense fallback={<p role="status">화면을 불러오고 있어요.</p>}>
       <Routes>
         {UiCatalogPage && <Route path="/dev/ui" element={<UiCatalogPage />} />}
+        {OnboardingPreviewPage && (
+          <Route path="/dev/onboarding-preview" element={<OnboardingPreviewPage />} />
+        )}
+        {PhotoSelectionPreviewPage && (
+          <Route path="/dev/onboarding-style-preview" element={<PhotoSelectionPreviewPage />} />
+        )}
+        {SocialSignupPreviewPage && (
+          <Route element={<AuthLayout />}>
+            <Route path="/dev/social-signup-preview" element={<SocialSignupPreviewPage />} />
+          </Route>
+        )}
+        {MypagePreviewPage && (
+          <Route element={<AppLayout />}>
+            <Route path="/dev/mypage-preview" element={<MypagePreviewPage />} />
+          </Route>
+        )}
+        {HomePreviewPage && (
+          <Route element={<AppLayout />}>
+            <Route path="/dev/home" element={<HomePreviewPage />} />
+          </Route>
+        )}
         <Route element={<PublicOnly />}>
           <Route element={<AuthLayout />}>
             <Route path="/login" element={<LoginPage />} />
@@ -28,13 +69,20 @@ export function AppRouter() {
             <Route path="/password-reset" element={<PasswordResetPage />} />
           </Route>
         </Route>
+        {/* / 는 비로그인이면 랜딩, 로그인이면 /home (온보딩 전이면 RequireOnboarding 이 온보딩으로) — S15P31A104-88 */}
+        <Route element={<LandingGate landing={<LandingPage />} />}>
+          <Route index element={<Navigate to="/home" replace />} />
+        </Route>
         <Route element={<RequireAuth />}>
           <Route path="/onboarding" element={<OnboardingPage />} />
           <Route element={<AppLayout />}>
             <Route element={<RequireOnboarding />}>
-              <Route index element={<HomePage />} />
+              <Route path="/home" element={<HomePage />} />
               <Route path="/recommend" element={<RecommendPage />} />
               <Route path="/closet" element={<ClosetPage />} />
+              <Route path="/outfits" element={<OutfitsPage />} />
+              <Route path="/outfits/new" element={<OutfitNewPage />} />
+              <Route path="/outfits/:outfitId" element={<OutfitDetailPage />} />
               <Route path="/mypage" element={<MypagePage />} />
             </Route>
           </Route>

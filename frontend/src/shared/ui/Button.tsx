@@ -1,26 +1,7 @@
-import { cva, type VariantProps } from 'class-variance-authority'
+import type { VariantProps } from 'class-variance-authority'
 import type { ButtonHTMLAttributes, Ref } from 'react'
 import { cn } from '../utils/cn'
-
-// Figma Button 42:48 — Variant × Size. Hover · Disabled 는 실제 상태로 표현한다.
-const buttonVariants = cva(
-  'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-none border border-transparent transition-colors duration-(--dur-fast) ease-out disabled:cursor-not-allowed disabled:opacity-30',
-  {
-    variants: {
-      variant: {
-        primary: 'bg-inverse text-fg-inverse enabled:hover:bg-primary-hover',
-        secondary: 'border-line-strong bg-transparent text-fg enabled:hover:bg-sunken',
-        ghost: 'bg-transparent text-fg enabled:hover:text-fg-accent',
-      },
-      size: {
-        lg: 'h-13 px-8 text-ui-button',
-        md: 'h-11 px-6 text-ui-button-small',
-      },
-      fullWidth: { true: 'w-full' },
-    },
-    defaultVariants: { variant: 'primary', size: 'lg' },
-  },
-)
+import { buttonVariants } from './buttonVariants'
 
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> &
   VariantProps<typeof buttonVariants> & { ref?: Ref<HTMLButtonElement> }

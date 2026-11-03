@@ -1,6 +1,6 @@
 # ERD
 
-Jira S15P31A104-14 "ERD 설계" **확정본** (ERDCloud, 10-27 반영). 테이블 17개.
+Jira S15P31A104-14 "ERD 설계" **확정본** (ERDCloud, 10-27 반영). 테이블 12개 — 의류 태깅 3개는 V5 (#81), `user_styles` · `user_situations` 는 V7 (#82) 에서 폐기.
 ERDCloud 가 복합 UNIQUE 를 지원하지 않아 UNIQUE 제약은 비고에 적는다. 구현 시 Migration 에 반드시 포함.
 
 ## 회원 · 인증
@@ -8,19 +8,14 @@ ERDCloud 가 복합 UNIQUE 를 지원하지 않아 UNIQUE 제약은 비고에 �
 | 테이블 | 컬럼 | 비고 |
 |---|---|---|
 | `users` | user_id PK · email VARCHAR(254) · password_hash · username VARCHAR(50) · role ENUM(ADMIN,USER) · email_verified_at · onboarding_completed_at · created_at · updated_at · deleted_at | UNIQUE(email) · username 은 닉네임, 중복 허용 (#14) · soft delete (#11) |
-| `user_information` | user_id PK=FK · gender · age_group · height_cm DECIMAL(5,2) · weight_kg DECIMAL(5,2) · personal_color_id FK NULL · personal_fit · updated_at | 온보딩 입력 (USER-02). 온보딩 전엔 전부 NULL. personal_fit 은 **선호 핏** (#51) |
-| `user_styles` | user_style_id PK · user_id FK · style ENUM(`Style`) | 선호 스타일 **다중 선택** (#49). 점수 아님 |
-| `user_situations` | user_situation_id PK · user_id FK · situation ENUM(`Situation`) | 자주 입는 상황 다중 선택 (#49) |
+| `user_information` | user_id PK=FK · gender · age_group · height_cm DECIMAL(5,2) · weight_kg DECIMAL(5,2) · personal_color_id FK NULL · personal_fit · style JSONB NULL · updated_at | gender·age_group은 이메일·소셜 가입 때 저장 (#73·#74). 나머지는 온보딩 입력(USER-02)이며 완료 전 NULL. personal_fit은 **선호 핏** (#51). style 은 선택한 `Style` 배열 `["CASUAL_DAILY", ...]` (#82, V7) |
 | `email_verifications` | verification_id PK · email · purpose ENUM(SIGNUP,PASSWORD_RESET) · secret_hash · attempt_count · expires_at · verified_at · consumed_at · created_at | AUTH-01/02/05. 코드는 HMAC/해시만, 평문 금지 |
 
 ## 의류
 
 | 테이블 | 컬럼 | 비고 |
 |---|---|---|
-| `clothes` | clothes_id PK · clothes_name VARCHAR(200) · price DECIMAL(12,2) · main_category ENUM(TOP,BOTTOM) · sub_category VARCHAR(20) · signature_color CHAR(7) · fit ENUM(SLIM,STANDARD,OVER) NULL · season ENUM(SPRING_AUTUMN,SUMMER,WINTER) · image_url · purchase_url · color VARCHAR(50) · created_at · updated_at · deleted_at | 무신사 크롤링 (#24) · 가격 DECIMAL (#61) · signature_color `#RRGGBB` · color 는 색상명 |
-| `clothes_styles` | clothes_style_id PK · clothes_id FK · style ENUM(`Style`) | 의류 스타일 태깅 (#49) |
-| `clothes_situations` | clothes_situation_id PK · clothes_id FK · situation ENUM(`Situation`) | 의류 상황 태깅 |
-| `clothes_personal_colors` | clothes_personal_color_id PK · clothes_id FK · personal_color_id FK | 어울리는 퍼컬 매핑. UNIQUE(clothes_id, personal_color_id) |
+| `clothes` | clothes_id PK · product_id VARCHAR(50) · seller VARCHAR(30) · brand_name VARCHAR(100) · clothes_name VARCHAR(200) · price DECIMAL(12,2) · main_category ENUM(TOP,BOTTOM,OUTER) · gender ENUM(MALE,FEMALE,UNISEX) · signature_color CHAR(7) · review_count INT · review_score DECIMAL(2,1) · image_url · purchase_url · fit JSONB · season JSONB · style JSONB · situation JSONB · pattern JSONB · silhouette JSONB · material_texture JSONB · material_composition JSONB NULL · thickness_sheerness_stretch JSONB NULL · created_at · updated_at · deleted_at | 크롤러 + Jev 판단 결과를 AI 서버가 직접 저장 (#24 #81). UNIQUE(seller, product_id) · seller 는 무신사 · 지그재그 · EQL · 자라 · 29cm (CHECK 없음) · signature_color `#RRGGBB` 로 퍼컬 매칭 · Jev 컬럼은 `{choice, confidence, probabilities}`, situation 만 상황별 0~1 점수. Migration V5 |
 
 ## 퍼스널 컬러
 
@@ -43,14 +38,13 @@ ERDCloud 가 복합 UNIQUE 를 지원하지 않아 UNIQUE 제약은 비고에 �
 |---|---|---|
 | `closet_clothes` | closet_clothes_id PK · user_id FK · clothes_id FK · created_at | 단벌. UNIQUE(user_id, clothes_id) — 중복 저장 409 |
 | `closet_outfits` | closet_outfit_id PK · user_id FK · clothes_list JSON · created_at | 세트(추천 결과 묶음, CLOSET-03). 수정 불가 (#31) |
-| `cody` | cody_id PK · user_id FK · clothes_list JSON · closet_outfit_id FK · created_at | 코디(착장 프리셋, OUTFIT). clothes_list 는 카테고리 키 객체 `{"top":101,"bottom":102,"outer":103}` — top·bottom 필수, outer·shoes·hat 선택 (#32) |
+| `cody` | cody_id PK · user_id FK · clothes_list JSON · closet_outfit_id FK NULL (ON DELETE SET NULL, #76) · created_at | 코디(착장 프리셋, OUTFIT). clothes_list 는 카테고리 키 객체 `{"top":101,"bottom":102,"outer":103}` — top·bottom 필수, outer·shoes·hat 선택 (#32) |
 
 ## 관계 (요약)
 
 ```
 users 1─1 user_information N─1 personal_color 1─N personal_color_palette
-users 1─N user_styles · user_situations · personal_color_diagnoses · recommendations · recommendation_feedback
-clothes 1─N clothes_styles · clothes_situations · clothes_personal_colors
+users 1─N personal_color_diagnoses · recommendations · recommendation_feedback
 users 1─N closet_clothes N─1 clothes
 users 1─N closet_outfits 1─N cody (출처, 선택적)
 ```
@@ -66,7 +60,7 @@ users 1─N closet_outfits 1─N cody (출처, 선택적)
 
 ## 열린 질문
 
-- `cody.closet_outfit_id` — ERDCloud 는 NOT NULL, API 명세는 세트 유래 아니면 NULL. **NULL 허용이 맞는지 완전판 확인**
-- `clothesGender`(MALE·FEMALE·UNISEX) 가 명세 Enum 에 있으나 `clothes` 에 컬럼 없음 — 추가 여부
+- 이용약관 동의 이력의 저장 위치·버전·동의 시각 등 컬럼 설계 TBD (#73). 위 테이블 목록에는 아직 추가하지 않았다.
+- 소셜 제공자 계정 식별자·사용자 연결 관계와 계정 연결 정책에 따른 스키마 확장 TBD (#74).
 - refresh token 저장소 없음 — AUTH-06/07 도입 시 테이블 확장 필요 (#53)
 - 비동기 진단: 임시 사진 저장 위치 · 큐 · 유실 복구 · 타임아웃 확정 필요

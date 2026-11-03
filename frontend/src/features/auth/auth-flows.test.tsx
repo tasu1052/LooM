@@ -42,7 +42,7 @@ describe('인증 화면 API 흐름', () => {
   it('가입 후 자동 로그인 없이 새 로그인으로 온보딩에 진입한다', async () => {
     fetchMock
       .mockResolvedValueOnce(response({ expiresIn: 300 }, 202))
-      .mockResolvedValueOnce(response({ verificationToken: 'signup-verification' }))
+      .mockResolvedValueOnce(response({ verificationToken: 'signup-verification', expiresIn: 600 }))
       .mockResolvedValueOnce(response({ userId: 7 }, 201))
       .mockResolvedValueOnce(
         response({
@@ -65,13 +65,16 @@ describe('인증 화면 API 흐름', () => {
     fireEvent.change(screen.getByLabelText('비밀번호'), { target: { value: 'loom1234' } })
     fireEvent.change(screen.getByLabelText('비밀번호 확인'), { target: { value: 'loom1234' } })
     fireEvent.change(screen.getByLabelText('닉네임'), { target: { value: '민우' } })
+    fireEvent.click(screen.getByRole('radio', { name: '여성' }))
+    fireEvent.click(screen.getByRole('radio', { name: '20대 초반' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: '이용약관에 동의합니다 (필수)' }))
     fireEvent.click(screen.getByRole('button', { name: '가입하고 취향 엮기 시작' }))
 
     expect(await screen.findByText('회원가입이 완료됐어요. 로그인해주세요.')).toBeDefined()
     expect(session.getSnapshot().status).toBe('anonymous')
     fireEvent.change(screen.getByLabelText('비밀번호'), { target: { value: 'loom1234' } })
     fireEvent.click(screen.getByRole('button', { name: '로그인' }))
-    expect(await screen.findByRole('heading', { name: '나를 알아가는 시간' })).toBeDefined()
+    expect(await screen.findByRole('heading', { name: '기본 정보를 알려주세요' })).toBeDefined()
     expect(session.getSnapshot()).toMatchObject({
       status: 'authenticated',
       accessToken: 'registered-user-token',
@@ -94,6 +97,9 @@ describe('인증 화면 API 흐름', () => {
       email: 'minwoo@example.com',
       password: 'loom1234',
       username: '민우',
+      gender: 'FEMALE',
+      ageGroup: 'EARLY_TWENTIES',
+      termsAgreed: true,
       verificationToken: 'signup-verification',
     })
     expect(requestBody(3)).toEqual({ email: 'minwoo@example.com', password: 'loom1234' })
@@ -113,7 +119,7 @@ describe('인증 화면 API 흐름', () => {
     fireEvent.change(screen.getByLabelText('비밀번호'), { target: { value: 'loom1234' } })
     fireEvent.click(screen.getByRole('button', { name: '로그인' }))
 
-    expect(await screen.findByRole('heading', { name: '나를 알아가는 시간' })).toBeDefined()
+    expect(await screen.findByRole('heading', { name: '기본 정보를 알려주세요' })).toBeDefined()
     expect(session.getSnapshot()).toMatchObject({
       status: 'authenticated',
       accessToken: 'onboarding-token',
@@ -134,7 +140,7 @@ describe('인증 화면 API 흐름', () => {
     fireEvent.change(screen.getByLabelText('비밀번호'), { target: { value: 'loom1234' } })
     fireEvent.click(screen.getByRole('button', { name: '로그인' }))
 
-    expect(await screen.findByRole('heading', { name: '나만의 스타일을 만나보세요' })).toBeDefined()
+    expect(await screen.findByRole('heading', { name: /오늘은 어떤 룩을/ })).toBeDefined()
     expect(session.getSnapshot()).toMatchObject({
       status: 'authenticated',
       accessToken: 'home-token',
@@ -166,7 +172,7 @@ describe('인증 화면 API 흐름', () => {
   it('코드를 확인한 뒤 이메일을 바꾸면 확인 토큰과 가입 진행 상태를 폐기한다', async () => {
     fetchMock
       .mockResolvedValueOnce(response({ expiresIn: 300 }, 202))
-      .mockResolvedValueOnce(response({ verificationToken: 'old-email-token' }))
+      .mockResolvedValueOnce(response({ verificationToken: 'old-email-token', expiresIn: 600 }))
     open('/signup')
     const email = await screen.findByLabelText('아이디 (이메일)')
     fireEvent.change(email, { target: { value: 'first@example.com' } })
@@ -185,7 +191,7 @@ describe('인증 화면 API 흐름', () => {
   it('비밀번호 찾기는 PASSWORD_RESET 인증 토큰으로 204 재설정 후 로그인으로 안내한다', async () => {
     fetchMock
       .mockResolvedValueOnce(response({ expiresIn: 300 }, 202))
-      .mockResolvedValueOnce(response({ verificationToken: 'reset-verification' }))
+      .mockResolvedValueOnce(response({ verificationToken: 'reset-verification', expiresIn: 600 }))
       .mockResolvedValueOnce(new Response(null, { status: 204 }))
     open('/password-reset')
     fireEvent.change(await screen.findByLabelText('이메일'), {
@@ -212,6 +218,7 @@ describe('인증 화면 API 흐름', () => {
     ])
     expect(requestBody(0)).toEqual({ email: 'minwoo@example.com', purpose: 'PASSWORD_RESET' })
     expect(requestBody(2)).toEqual({
+      email: 'minwoo@example.com',
       verificationToken: 'reset-verification',
       newPassword: 'newpass123',
     })

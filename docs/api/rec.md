@@ -4,12 +4,12 @@
 
 | ID | 이름 | Method | URI | 인증 | Progress | Jira |
 |---|---|---|---|---|---|---|
-| RECOM-01 | 추천 생성 (동기) | `POST` | `/api/recommendations` | O | 시작 전 | -53 |
-| RECOM-02 | 추천 결과 조회 | `GET` | `/api/recommendations/{recommendationId}` | O | 시작 전 | -53 |
-| RECOM-03 | 좋아요 | `POST` | `/api/clothes/{clothesId}/like` | O | 시작 전 | -54 |
-| RECOM-04 | 싫어요 | `POST` | `/api/clothes/{clothesId}/dislike` | O | 시작 전 | -54 |
+| RECOM-01 | 추천 생성 (동기) | `POST` | `/api/recommendations` | O | 진행 중 | -53 |
+| RECOM-02 | 추천 결과 조회 | `GET` | `/api/recommendations/{recommendationId}` | O | 진행 중 | -53 |
+| RECOM-03 | 좋아요 | `POST` | `/api/clothes/{clothesId}/like` | O | 진행 중 | -54 |
+| RECOM-04 | 싫어요 | `POST` | `/api/clothes/{clothesId}/dislike` | O | 진행 중 | -54 |
 
-RECOM-01~04 상세 블록은 -53 · -54 에서 채운다.
+RECOM-01/02 상세는 [rec-recommendation.md](rec-recommendation.md), RECOM-03/04 는 [rec-feedback.md](rec-feedback.md).
 
 ## BE ↔ AI (FastAPI `/recommend`, Jira -52)
 
@@ -101,7 +101,7 @@ Method: `POST` · URI: `{AI_BASE_URL}/recommend` · Progress: `구현` · Timeou
 
 ## 체크리스트
 
-- [ ] 담당 API 전부 위 템플릿으로 작성 (RECOM-01~04 는 -53 · -54)
+- [x] 담당 API 전부 위 템플릿으로 작성
 - [x] URI · Method 가 `docs/API.md` 3장과 일치
 - [x] Enum · ErrorCode 가 `docs/API.md` 4·5장 값만 사용
 - [ ] 다른 도메인이 의존하는 필드명 충돌 없음

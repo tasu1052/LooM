@@ -1,7 +1,11 @@
 import { session } from '../auth/session'
 import { ApiError } from './apiError'
 
-type ApiRequestOptions = RequestInit & { auth?: boolean; json?: unknown }
+type ApiRequestOptions = RequestInit & {
+  auth?: boolean
+  json?: unknown
+  signOutOnUnauthorized?: boolean
+}
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
 const configuredTimeout = Number(import.meta.env.VITE_API_TIMEOUT_MS)
 const REQUEST_TIMEOUT_MS =
@@ -13,7 +17,7 @@ export async function apiRequest<T = void>(
 ): Promise<T> {
   if (!path.startsWith('/') || path.startsWith('//'))
     throw new Error('API 경로는 /로 시작해야 합니다.')
-  const { auth = true, json, signal, ...init } = options
+  const { auth = true, json, signal, signOutOnUnauthorized = true, ...init } = options
   const current = session.getSnapshot()
   const token = auth ? current.accessToken : null
   if (auth && (!token || !current.expiresAt || current.expiresAt <= Date.now())) {
@@ -37,7 +41,7 @@ export async function apiRequest<T = void>(
     const error = new ApiError(response.status, payload)
     // 이전 계정 요청의 늦은 응답으로 새 로그인 세션을 지우지 않는다.
     if (auth && token && session.getSnapshot().accessToken === token) {
-      if (error.status === 401) session.signOut()
+      if (error.status === 401 && signOutOnUnauthorized) session.signOut()
       if (error.status === 403 && error.code === 'ONBOARDING_REQUIRED')
         session.requireOnboarding(token)
     }

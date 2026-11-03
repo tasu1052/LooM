@@ -1,5 +1,4 @@
 # Loom API 명세서
-
 > 관리 방식: GitLab Merge Request
 > 문서 위치: `docs/API.md` (정본) · 원출처: 팀 Notion "API 명세서" (10-27 동기화)
 > Base URL: `/api`
@@ -10,12 +9,12 @@
 
 | 문서 | 도메인 | 담당 |
 |---|---|---|
-| `api/auth.md` | AUTH 인증 (7) | TBD |
-| `api/user.md` | USER 내 정보·온보딩 (4) | TBD |
+| `api/auth.md` | AUTH 인증 (7) | 이영주 |
+| `api/user.md` | USER 내 정보·온보딩 (4) | 채원찬 |
 | `api/rec.md` | RECOM 추천 (4) | TBD |
-| `api/closet.md` | CLOSET 옷장 (5) | TBD |
-| `api/outfit.md` | OUTFIT 코디 (4) | TBD |
-| `api/color.md` | COLOR 퍼스널 컬러 (2) | TBD |
+| `api/closet.md` | CLOSET 옷장 (5) | 채원찬 |
+| `api/outfit.md` | OUTFIT 코디 (4) | 채원찬 |
+| `api/color.md` | COLOR 퍼스널 컬러 (2) | 채원찬 |
 | `api/tryon.md` | TRYON 가상 착장 (1) | TBD |
 
 ---
@@ -63,7 +62,7 @@ Authorization: Bearer {accessToken}
 
 ## 1.4 비동기 작업
 
-COLOR(퍼스널 컬러 진단)만 **접수 → 폴링** 모델. 접수는 `202 Accepted` + `diagnosisId`, COLOR-02 로 상태 조회 (`DiagnosisStatus`). TRYON 은 FE ↔ Decart WebRTC 직통이라 비동기 모델 아님 (#59).
+COLOR(퍼스널 컬러 진단)만 **접수 → 폴링** 모델. 접수는 `202 Accepted` + `diagnosisId`, COLOR-02 로 상태 조회 (`DiagnosisStatus`). TRYON은 WebSocket 시그널링과 WebRTC 영상 연결을 사용한다 (#80).
 
 ## 1.5 목록 조회 공통
 
@@ -88,49 +87,49 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 
 | Domain | 범위 |
 |---|---|
-| `AUTH` | 이메일 인증 · 회원가입 · 로그인 · 비밀번호 재설정 · (조건부) 토큰 재발급 · 로그아웃 |
+| `AUTH` | 이메일 인증 · 회원가입(가입 프로필·이용약관 동의) · 로그인 · 소셜 가입/로그인(계약 TBD, [가입 규칙](spec/01-auth.md)) · 비밀번호 재설정 · (조건부) 토큰 재발급 · 로그아웃 |
 | `USER` | 내 정보 조회 · 온보딩 저장 · 부분 수정 · 비밀번호 변경 |
 | `RECOM` | 추천 생성 · 결과 조회 · 좋아요/싫어요 (구 REC, #54 #55) |
 | `CLOSET` | 옷장 조회 · 단품/세트 추가·삭제 |
 | `OUTFIT` | 코디(착장 프리셋) 생성 · 목록 · 상세 · 삭제 |
 | `COLOR` | 퍼스널 컬러 진단 접수 · 상태/결과 조회 |
-| `TRYON` | Decart 실시간 착장용 단기 토큰 발급 (#59) |
+| `TRYON` | Decart 실시간 착장 시그널링 프록시 (#80) |
 
 ---
 
-# 3. 활성 API 목록 (27개)
+# 3. 활성 API 목록 (27개, 소셜 신규 API 계약 TBD #74)
 
 상태: `시작 전` · `진행 중` · `완료` · `보류`.
 
 | ID | API | Method | URI | 인증 | 상태 |
 |---|---|---|---|---|---|
-| AUTH-01 | 인증 이메일 요청 | `POST` | `/auth/email-verifications` | X | 시작 전 |
-| AUTH-02 | 인증 코드 확인 → verificationToken 발급 | `POST` | `/auth/email-verifications/confirm` | X | 시작 전 |
-| AUTH-03 | 유저 생성(회원가입) | `POST` | `/auth/signup` | X | 시작 전 |
-| AUTH-04 | 로그인 | `POST` | `/auth/login` | X | 시작 전 |
-| AUTH-05 | 비밀번호 재설정 (verificationToken) | `POST` | `/auth/password-reset` | X | 시작 전 |
+| AUTH-01 | 인증 이메일 요청 | `POST` | `/auth/email-verifications` | X | 진행 중 |
+| AUTH-02 | 인증 코드 확인 → verificationToken 발급 | `POST` | `/auth/email-verifications/confirm` | X | 진행 중 |
+| AUTH-03 | 유저 생성(성별·연령대·`termsAgreed`, #73·#75) | `POST` | `/auth/signup` | X | 진행 중 |
+| AUTH-04 | 로그인 | `POST` | `/auth/login` | X | 진행 중 |
+| AUTH-05 | 비밀번호 재설정 (verificationToken) | `POST` | `/auth/password-reset` | X | 진행 중 |
 | AUTH-06 | 토큰 재발급 ⚠️ 선행: refresh 저장소 (#53) | `POST` | `/auth/refresh` | X | 보류 |
 | AUTH-07 | 로그아웃 ⚠️ 선행: 세션 폐기 정책 (#53) | `POST` | `/auth/logout` | O | 보류 |
-| USER-01 | 내 정보 조회 | `GET` | `/users` | O | 시작 전 |
-| USER-02 | 온보딩 저장 (전체 교체, 최초 완료 시 completed_at) | `PUT` | `/users/onboarding` | O | 시작 전 |
-| USER-03 | 개인정보 부분 수정 | `PATCH` | `/users` | O | 시작 전 |
-| USER-04 | 비밀번호 변경 | `PUT` | `/users/password` | O | 시작 전 |
-| RECOM-01 | 추천 생성 (단벌·단계별 공용, 동기) | `POST` | `/recommendations` | O | 시작 전 |
-| RECOM-02 | 추천 결과 조회 | `GET` | `/recommendations/{recommendationId}` | O | 시작 전 |
-| RECOM-03 | 좋아요 등록 (1회, 변경 불가) | `POST` | `/clothes/{clothesId}/like` | O | 시작 전 |
-| RECOM-04 | 싫어요 등록 (1회, 변경 불가) | `POST` | `/clothes/{clothesId}/dislike` | O | 시작 전 |
-| CLOSET-01 | 옷장 조회 (type=ALL\|SINGLE\|SET, category 필터) | `GET` | `/closet` | O | 시작 전 |
-| CLOSET-02 | 단품 추가 (중복 409) | `POST` | `/closet/clothes` | O | 시작 전 |
-| CLOSET-03 | 추천 세트 추가 (구성 단품 자동 저장) | `POST` | `/closet/outfits` | O | 시작 전 |
-| CLOSET-04 | 옷장 단품 삭제 (연쇄 없음) | `DELETE` | `/closet/clothes/{closetClothesId}` | O | 시작 전 |
-| CLOSET-05 | 옷장 세트 삭제 (연쇄 없음) | `DELETE` | `/closet/outfits/{closetOutfitId}` | O | 시작 전 |
-| OUTFIT-01 | 코디 생성 (옷장 단벌 조합 또는 세트 유래) | `POST` | `/outfits` | O | 시작 전 |
-| OUTFIT-02 | 코디 목록 | `GET` | `/outfits` | O | 시작 전 |
-| OUTFIT-03 | 코디 상세 | `GET` | `/outfits/{outfitId}` | O | 시작 전 |
-| OUTFIT-05 | 코디 삭제 (hard, 연쇄 없음) | `DELETE` | `/outfits/{outfitId}` | O | 시작 전 |
-| COLOR-01 | 진단 접수 (사진 업로드, 202) | `POST` | `/personal-color/diagnoses` | O | 시작 전 |
-| COLOR-02 | 진단 상태/결과 조회 (폴링) | `GET` | `/personal-color/diagnoses/{diagnosisId}` | O | 시작 전 |
-| TRYON-01 | Decart 단기 토큰 발급 (60초) | `POST` | `/try-on/token` | O | 시작 전 |
+| USER-01 | 내 정보 조회 (온보딩 전에도 가입 성별·연령대 반환, #73) | `GET` | `/users` | O | 진행 중 |
+| USER-02 | 온보딩 저장 (전체 교체, 가입 성별·연령대는 받지 않음 #73) | `PUT` | `/users/onboarding` | O | 진행 중 |
+| USER-03 | 개인정보 부분 수정 | `PATCH` | `/users` | O | 진행 중 |
+| USER-04 | 비밀번호 변경 | `PUT` | `/users/password` | O | 진행 중 |
+| RECOM-01 | 추천 생성 (단벌·단계별 공용, 동기) | `POST` | `/recommendations` | O | 진행 중 |
+| RECOM-02 | 추천 결과 조회 | `GET` | `/recommendations/{recommendationId}` | O | 진행 중 |
+| RECOM-03 | 좋아요 등록 (1회, 변경 불가) | `POST` | `/clothes/{clothesId}/like` | O | 진행 중 |
+| RECOM-04 | 싫어요 등록 (1회, 변경 불가) | `POST` | `/clothes/{clothesId}/dislike` | O | 진행 중 |
+| CLOSET-01 | 옷장 조회 (type=ALL\|SINGLE\|SET, category 필터) | `GET` | `/closet` | O | 진행 중 |
+| CLOSET-02 | 단품 추가 (중복 409) | `POST` | `/closet/clothes` | O | 진행 중 |
+| CLOSET-03 | 추천 세트 추가 (구성 단품 자동 저장) | `POST` | `/closet/outfits` | O | 진행 중 |
+| CLOSET-04 | 옷장 단품 삭제 (연쇄 없음) | `DELETE` | `/closet/clothes/{closetClothesId}` | O | 진행 중 |
+| CLOSET-05 | 옷장 세트 삭제 (연쇄 없음) | `DELETE` | `/closet/outfits/{closetOutfitId}` | O | 진행 중 |
+| OUTFIT-01 | 코디 생성 (옷장 단벌 조합 또는 세트 유래) | `POST` | `/outfits` | O | 진행 중 |
+| OUTFIT-02 | 코디 목록 | `GET` | `/outfits` | O | 진행 중 |
+| OUTFIT-03 | 코디 상세 | `GET` | `/outfits/{outfitId}` | O | 진행 중 |
+| OUTFIT-05 | 코디 삭제 (hard, 연쇄 없음) | `DELETE` | `/outfits/{outfitId}` | O | 진행 중 |
+| COLOR-01 | 진단 접수 (사진 업로드, 202) | `POST` | `/personal-color/diagnoses` | O | 진행 중 |
+| COLOR-02 | 진단 상태/결과 조회 (폴링) | `GET` | `/personal-color/diagnoses/{diagnosisId}` | O | 진행 중 |
+| TRYON-01 | 착장 시그널링 프록시, 인증 후 30초 종료 (#80) | `WS` | `/try-on/signal` | O | 진행 중 |
 
 ### 제거·보류 (구 목록 대비)
 
@@ -140,7 +139,7 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 | USER-05 회원 탈퇴 | 명세에서 빠짐 → 보류, 재논의 (#63) |
 | OUTFIT-04 코디 수정 | 명세에서 빠짐 → 보류, 코디는 삭제 후 재생성 (#63) |
 | COLOR-03 퍼컬 프로필 저장 | USER-02/03 의 `personalColor` 로 통합 (#57) |
-| TRYON-02~04 세션 상태·교체·종료 | FE ↔ Decart 직통, BE 세션 관리 없음 (#59) |
+| TRYON-02~04 세션 상태·교체·종료 | 별도 HTTP 세션 API 없음. 시그널링 프록시 연결 종료로 처리 (#80) |
 
 ---
 
@@ -153,16 +152,17 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 | `Category` | `TOP` `BOTTOM` `OUTER` `SHOES` `HAT` | RECOM-01 요청의 category 는 `ALL` 추가 허용. DB `main_category` 는 TOP·BOTTOM 만 |
 | `Style` | `FORMAL_CLASSIC` `CASUAL_DAILY` `STREET_HIPHOP` `AMEKAJI_GORPCORE` | 다중 선택 (#49) |
 | `Situation` | `DAILY` `WORK` `FORMAL` `DATE` `EXERCISE` `TRAVEL` | 다중 선택 · 추천 조건 |
-| `AgeGroup` | `UNDER_20` `TWENTIES` `THIRTIES_PLUS` | 3구간 (#50) |
+| `AgeGroup` | `UNDER_20` `EARLY_TWENTIES` `LATE_TWENTIES` `THIRTIES_PLUS` | 10대 · 20대 초반 · 20대 후반 · 30대 이상, 4구간 (#68) |
 | `Gender` | `MALE` `FEMALE` | |
 | `Fit` | `SLIM` `STANDARD` `OVER` | 사용자 선호 핏(personalFit) · 의류 fit 공용 (#51) |
 | `Season` | `SPRING_AUTUMN` `SUMMER` `WINTER` | 의류 시즌 |
 | `PersonalColor` | `SPRING_LIGHT` `SPRING_WARM` `SPRING_BRIGHT` `SUMMER_LIGHT` `SUMMER_COOL` `SUMMER_SOFT` `AUTUMN_SOFT` `AUTUMN_WARM` `AUTUMN_DEEP` `WINTER_DEEP` `WINTER_COOL` `WINTER_BRIGHT` | 12톤 (#37 #58). 한글명·팔레트는 `personal_color`·`personal_color_palette` 시드 |
 | `Feedback` | `LIKE` `DISLIKE` | RECOM-03/04 |
+| `ClosetType` | `ALL` `SINGLE` `SET` | CLOSET-01 `type` 쿼리 · 응답 `items[].type` 은 SINGLE·SET 만 |
 | `DiagnosisStatus` | `PENDING` `PROCESSING` `COMPLETED` `FAILED` | COLOR (#56) |
 | `VerificationPurpose` | `SIGNUP` `PASSWORD_RESET` | AUTH-01/02 |
 | `Role` | `ADMIN` `USER` | users.role |
-| `ClothesGender` | `MALE` `FEMALE` `UNISEX` | 명세에 있으나 `clothes` 컬럼 미정 — [erd.md 열린 질문](design/erd.md) |
+| `ClothesGender` | `MALE` `FEMALE` `UNISEX` | `clothes.gender` (#81) |
 
 ---
 
@@ -173,15 +173,17 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 | HTTP | Code | 의미 |
 |---|---|---|
 | `400` | `VALIDATION_ERROR` | 입력값 오류 (`error.fields` 에 필드·사유) |
+| `400` | `VERIFICATION_FAILED` | 인증 코드 불일치 · 만료 · 5회 초과, verificationToken 무효 · 재사용 (AUTH-02/03/05) |
 | `401` | `UNAUTHORIZED` | 토큰 없음·만료·위조, 로그인 실패 |
 | `403` | `ONBOARDING_REQUIRED` | 온보딩 미완료 — 추천 등 핵심 기능 차단 (#22) |
 | `404` | `RESOURCE_NOT_FOUND` | 리소스 없음 · **타인 소유 리소스 포함** (존재 비노출) |
+| `409` | `EMAIL_ALREADY_EXISTS` | 이미 가입된 이메일 (AUTH-01 SIGNUP · AUTH-03) |
 | `409` | `ALREADY_SAVED` | 옷장 중복 저장 (CLOSET-02/03) |
 | `409` | `FEEDBACK_ALREADY_EXISTS` | 피드백 중복 등록 (RECOM-03/04) |
 | `429` | `RATE_LIMITED` | 재전송 제한 등 (AUTH-01 60초) |
 | `500` | `INTERNAL_ERROR` | 서버 오류 |
 | `503` | `AI_SERVICE_UNAVAILABLE` | AI 서버 실패 (COLOR · RECOM) |
-| `503` | `TRYON_PROVIDER_UNAVAILABLE` | Decart 토큰 발급 실패 |
+| `503` | `TRYON_PROVIDER_UNAVAILABLE` | 착장 제공자 오류 코드 (WebSocket 오류는 연결 종료로 처리) |
 
 실제 ErrorCode enum 과 항상 일치. 409 도메인 코드 명칭은 상세 명세 작성 시 확정.
 

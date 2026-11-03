@@ -6,6 +6,6 @@ export function PublicOnly() {
   const { status, onboardingCompleted } = useSession()
   if (status === 'checking' || status === 'error') return <SessionBoundary />
   if (status === 'authenticated')
-    return <Navigate to={onboardingCompleted ? '/' : '/onboarding'} replace />
+    return <Navigate to={onboardingCompleted ? '/home' : '/onboarding'} replace />
   return <Outlet />
 }

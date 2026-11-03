@@ -6,6 +6,9 @@ import { Checkbox } from '../../../shared/ui/Checkbox'
 import { getErrorMessage } from '../../../shared/api/errorMessages'
 import { session } from '../../../shared/auth/session'
 import divider from '../../../assets/figma/divider.svg'
+import googleIcon from '../../../assets/social/google-login-icon.png'
+import kakaoIcon from '../../../assets/social/kakao-login-icon.svg'
+import naverIcon from '../../../assets/social/naver-login-icon.png'
 import { AuthTabs } from './AuthTabs'
 import { login } from '../api'
 
@@ -34,7 +37,7 @@ export function LoginEntry() {
     try {
       const result = await login(email.trim(), password)
       session.signIn(result)
-      navigate(result.onboardingCompleted ? '/' : '/onboarding', { replace: true })
+      navigate(result.onboardingCompleted ? '/home' : '/onboarding', { replace: true })
     } catch (loginError) {
       setError(getErrorMessage(loginError, '로그인하지 못했어요. 잠시 후 다시 시도해주세요.'))
     } finally {
@@ -85,9 +88,33 @@ export function LoginEntry() {
         </span>
       </div>
       <div className="auth-providers" aria-label="간편 로그인 준비 중">
-        {['Google', '카카오', '네이버'].map((provider) => (
-          <Button key={provider} variant="secondary" disabled>
-            {provider}로 계속하기
+        {[
+          { name: 'Google', icon: googleIcon, style: 'google' },
+          { name: '카카오', icon: kakaoIcon, style: 'kakao' },
+          { name: '네이버', icon: naverIcon, style: 'naver' },
+        ].map((provider) => (
+          <Button key={provider.name} variant="secondary" disabled>
+            <span className={'auth-provider-icon auth-provider-icon--' + provider.style}>
+              {provider.style === 'naver' ? (
+                <svg viewBox="14 14 20 20" width="20" height="20" aria-hidden="true">
+                  <filter id="naver-transparent-icon" colorInterpolationFilters="sRGB">
+                    <feColorMatrix
+                      type="matrix"
+                      values="0 0 0 0 0.0118  0 0 0 0 0.6627  0 0 0 0 0.302  -1 0 0 0 1"
+                    />
+                  </filter>
+                  <image
+                    href={provider.icon}
+                    width="48"
+                    height="48"
+                    filter="url(#naver-transparent-icon)"
+                  />
+                </svg>
+              ) : (
+                <img src={provider.icon} alt="" />
+              )}
+            </span>
+            {provider.name}로 계속하기
           </Button>
         ))}
       </div>
