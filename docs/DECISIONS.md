@@ -104,7 +104,7 @@
 | # | 날짜 | 결정 | 비고 | 영향 |
 |---|---|---|---|---|
 | 48 | 10-27 | **ERD 확정** — ERDCloud 17개 테이블, [erd.md](design/erd.md) 가 Git 정본 | Notion API 명세와 동기화 | DB 전체 |
-| 49 | 10-27 | **점수 모델 폐기.** 사용자 취향(스타일·상황)은 enum **다중 선택**(`user_styles` `user_situations`), 의류는 enum **태깅**(`clothes_styles` `clothes_situations` `clothes_personal_colors`). 추천 산식은 AI 측 | #21 #25 변경. 사진 고르기·Jev 점수 없음 | USER-02 · RECOM · 온보딩 |
+| 49 | 10-27 | **점수 모델 폐기.** 사용자 취향(스타일·상황)은 enum **다중 선택**(~~`user_styles` `user_situations`~~ → #82), 의류는 enum **태깅**(~~`clothes_styles` `clothes_situations` `clothes_personal_colors`~~ → #81). 추천 산식은 AI 측 | #21 #25 변경. 사진 고르기·Jev 점수 없음. 저장 방식은 #81 #82 로 변경 | USER-02 · RECOM · 온보딩 |
 | 50 | 10-27 | ~~`AgeGroup` 3구간: UNDER_20 · TWENTIES · THIRTIES_PLUS~~ | #20 변경. **변경됨 → #67** | USER-02/03 |
 | 51 | 10-27 | 체형 → 선호 핏 `Fit` SLIM · STANDARD · OVER. 의류 `fit` 과 공용 enum | #43 변경 | `user_information.personal_fit` |
 | 52 | 10-27 | 응답: 성공 `{ "data": … }` 래핑 · 본문 없으면 204 · 오류 `{ error: {code,message,fields}, requestId }` · 시간 UTC ISO 8601 · 가격 KRW 문자열 | #5 변경 | API 전체 |
@@ -144,6 +144,12 @@
 | # | 날짜 | 결정 | 비고 | 영향 |
 |---|---|---|---|---|
 | 81 | 11-03 | `clothes` 는 **크롤러 + Jev 판단 결과를 AI 서버가 직접 저장**. BE 는 읽기만. Jev 판단(fit · season · style · situation · pattern · silhouette · material_texture · material_composition · thickness_sheerness_stretch)은 **필드별 JSONB** `{choice, confidence, probabilities}`, situation 은 상황별 0~1 점수. 태깅 테이블 `clothes_styles` · `clothes_situations` · `clothes_personal_colors` 폐기, 퍼컬 매칭은 `signature_color`(colorHex) 로 AI 가 계산. `sub_category` · `color` 제거. 추가: `product_id`(크롤러 productId, UNIQUE(seller, product_id)) · `seller` · `brand_name` · `gender`(MALE·FEMALE·UNISEX) · `review_count` · `review_score`. `main_category` 에 OUTER 추가 | #49 의류 enum 태깅 변경. `clothesGender` 열린 질문 종결. BE 임포터 없음 — AI `db.py` 가 JSONB 읽도록 AI 쪽에서 수정·배포. Migration V5 | `clothes` · RECOM · [erd.md](design/erd.md) · S15P31A104-35 |
+
+### 11-03 사용자 취향 저장 (JSONB)
+
+| # | 날짜 | 결정 | 비고 | 영향 |
+|---|---|---|---|---|
+| 82 | 11-03 | 사용자 선호 스타일은 `user_information.style` **JSONB 배열** `["CASUAL_DAILY", "STREET_HIPHOP"]` 로 저장. `user_styles` · `user_situations` 테이블 폐기 (상황은 온보딩 · 마이페이지에서 받지 않음). 온보딩 전 NULL. 같은 V7 에서 V5 가 남긴 `clothes` 의 `fit` · `season` CHECK 제거 (ALTER TYPE 이 CHECK 를 재파싱해 유지했던 버그 — Jev JSON INSERT 전부 실패) | #49 저장 방식 변경. API 계약(USER-01/02/03 의 `styles[]`) 은 그대로, `situations[]` 응답은 FE 호환용 항상 `[]`. 데이터 이관 없음. Migration V7 | `user_information` · `clothes` · USER · RECOM 입력 · [erd.md](design/erd.md) · S15P31A104-89 |
 
 ## 추후 (범위 밖, 나중에 다시 논의)
 

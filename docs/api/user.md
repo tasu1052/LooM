@@ -19,7 +19,7 @@
 | 프로필 응답 구조 | USER-01 의 `email` · `username` · `information{...}` · `styles[]` · `situations[]` · `onboardingCompleted` · `createdAt`. 다른 API 가 프로필을 돌려줄 때도 같은 구조 |
 | `information` 필드 | `gender` `ageGroup` `heightCm` `weightKg` `personalFit` `personalColor`. 성별 · 연령대는 가입(AUTH-03)에서 저장하고 온보딩에서 재입력하지 않는다 (#73) |
 | 키 · 몸무게 | DECIMAL(5,2), JSON 은 Number. 선택 입력 — 없으면 `null`. 범위 **키 100~250 · 몸무게 30~200**, 소수 둘째 자리까지 |
-| 취향 배열 | `styles` ≥ 1, 값은 [API.md 4장](../API.md)의 `Style` · `Situation`. 쓰기는 **전체 교체**, 배열 내 중복은 `400` ([API.md 1.6](../API.md)). **상황은 온보딩에서 받지 않는다** — 추천 요청(RECOM-01)마다 상황 · 예산을 고른다 |
+| 취향 배열 | `styles` ≥ 1, 값은 [API.md 4장](../API.md)의 `Style`. 쓰기는 **전체 교체**, 배열 내 중복은 `400` ([API.md 1.6](../API.md)). 저장은 `user_information.style` JSONB 배열 (#82). **상황은 받지 않는다** — 추천 요청(RECOM-01)마다 상황 · 예산을 고른다. 응답 `situations[]` 는 FE 호환용으로 항상 `[]` |
 | `personalColor` | `PersonalColor` 12톤 (#58). 진단(COLOR-01/02) 결과 또는 직접 선택 (#57) — 서버는 출처를 구분하지 않는다 |
 | 온보딩 완료 | 최초 USER-02 성공 시 `onboarding_completed_at` 설정. 재호출은 전체 교체이며 완료 시각 유지 ([spec/02](../spec/02-onboarding.md)) |
 

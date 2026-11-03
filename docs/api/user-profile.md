@@ -182,10 +182,10 @@ Authorization: Bearer {accessToken}
 ### Backend 메모
 
 ```text
-Transaction 범위: user/user_information 갱신 + styles 전체 교체
+Transaction 범위: user/user_information 갱신 (styles 는 style JSONB 전체 교체, #82)
 멱등성 / 재전송 제한: 같은 본문 재호출은 같은 결과
 외부 API: 없음
-Index: user_styles(user_id) · user_situations(user_id)
+Index: PK 조회
 ```
 
 ### 테스트 체크리스트
