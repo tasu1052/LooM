@@ -1,0 +1,250 @@
+package com.ssafy.loom.user.controller;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.ssafy.loom.global.security.JwtProvider;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
+/** USER-03 개인정보 부분 수정 · USER-04 비밀번호 변경을 HTTP → DB 까지. */
+@SpringBootTest
+@AutoConfigureMockMvc
+class UserProfileUpdateApiTest {
+
+    private static final LocalDateTime JOINED = LocalDateTime.of(2026, 10, 29, 3, 0);
+    private static final String PASSWORD = "loom1234";
+
+    @Autowired MockMvc mockMvc;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired JwtProvider jwtProvider;
+    @Autowired PasswordEncoder passwordEncoder;
+
+    int userId;
+
+    @BeforeEach
+    void setUp() {
+        String mine = " IN (SELECT user_id FROM users WHERE email LIKE '%@profile.test')";
+        jdbc.update("DELETE FROM user_styles WHERE user_id" + mine);
+        jdbc.update("DELETE FROM user_situations WHERE user_id" + mine);
+        jdbc.update("DELETE FROM user_information WHERE user_id" + mine);
+        jdbc.update("DELETE FROM users WHERE email LIKE '%@profile.test'");
+        for (String[] tone :
+                new String[][] {{"SUMMER_COOL", "SUMMER"}, {"AUTUMN_WARM", "AUTUMN"}}) {
+            jdbc.update(
+                    "INSERT INTO personal_color (code, season, name_ko) VALUES (?, ?, ?)"
+                            + " ON CONFLICT (code) DO NOTHING",
+                    tone[0],
+                    tone[1],
+                    tone[0]);
+        }
+        userId = insertUser("me@profile.test", JOINED.plusMinutes(5), null);
+        jdbc.update(
+                "INSERT INTO user_information (user_id, gender, age_group, height_cm, personal_fit,"
+                        + " personal_color_id) VALUES (?, 'FEMALE', 'EARLY_TWENTIES', 162.5,"
+                        + " 'STANDARD', (SELECT personal_color_id FROM personal_color WHERE code ="
+                        + " 'SUMMER_COOL'))",
+                userId);
+        jdbc.update("INSERT INTO user_styles (user_id, style) VALUES (?, 'CASUAL_DAILY')", userId);
+    }
+
+    @Test
+    void 보낸_항목만_바뀌고_나머지는_그대로() throws Exception {
+        patchProfile(userId, "{\"username\": \"  새이름 \", \"personalColor\": \"AUTUMN_WARM\"}")
+                .andExpect(status().isNoContent());
+
+        Map<String, Object> row = profile(userId);
+        assertThat(row.get("username")).isEqualTo("새이름");
+        assertThat(row.get("code")).isEqualTo("AUTUMN_WARM");
+        assertThat(row.get("age_group")).isEqualTo("EARLY_TWENTIES");
+        assertThat(row.get("gender")).isEqualTo("FEMALE");
+        assertThat(row.get("personal_fit")).isEqualTo("STANDARD");
+        assertThat(styles(userId)).containsExactly("CASUAL_DAILY");
+    }
+
+    @Test
+    void 연령대와_스타일을_바꾸면_스타일은_전체_교체() throws Exception {
+        patchProfile(
+                        userId,
+                        "{\"ageGroup\": \"LATE_TWENTIES\", \"styles\": [\"STREET_HIPHOP\","
+                                + " \"FORMAL_CLASSIC\"]}")
+                .andExpect(status().isNoContent());
+
+        assertThat(profile(userId).get("age_group")).isEqualTo("LATE_TWENTIES");
+        assertThat(styles(userId)).containsExactly("STREET_HIPHOP", "FORMAL_CLASSIC");
+    }
+
+    @Test
+    void 상황은_보내도_저장하지_않는다() throws Exception {
+        // FE 마이페이지가 아직 보낼 수 있다. 상황은 추천 요청마다 고른다
+        patchProfile(userId, "{\"username\": \"루미\", \"situations\": [\"WORK\"]}")
+                .andExpect(status().isNoContent());
+        patchProfile(userId, "{\"situations\": [\"DATE\"]}").andExpect(status().isNoContent());
+
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT count(*) FROM user_situations WHERE user_id = ?",
+                                Integer.class,
+                                userId))
+                .isZero();
+    }
+
+    @Test
+    void 잘못된_입력이면_400_과_필드별_사유() throws Exception {
+        Map<String, String> cases =
+                Map.of(
+                        "{}", "body",
+                        "{\"gender\": \"MALE\"}", "gender",
+                        "{\"heightCm\": 170}", "heightCm",
+                        "{\"username\": null}", "username",
+                        "{\"username\": \"   \"}", "username",
+                        "{\"ageGroup\": \"FORTIES\"}", "ageGroup",
+                        "{\"styles\": []}", "styles",
+                        "{\"styles\": [\"CASUAL_DAILY\", \"CASUAL_DAILY\"]}", "styles",
+                        "{\"personalColor\": \"SUMMER_DARK\"}", "personalColor");
+        for (Map.Entry<String, String> c : cases.entrySet()) {
+            patchProfile(userId, c.getKey())
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"))
+                    .andExpect(jsonPath("$.error.fields[0].field").value(c.getValue()));
+        }
+        patchProfile(userId, "[1, 2]").andExpect(status().isBadRequest());
+        patchProfile(userId, "not json").andExpect(status().isBadRequest());
+
+        assertThat(profile(userId).get("username")).isEqualTo("지수");
+    }
+
+    @Test
+    void 온보딩_전이면_403() throws Exception {
+        int fresh = insertUser("fresh@profile.test", null, null);
+
+        patchProfile(fresh, "{\"username\": \"루미\"}")
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error.code").value("ONBOARDING_REQUIRED"));
+    }
+
+    @Test
+    void 비밀번호를_바꾸면_새_비밀번호만_맞는다() throws Exception {
+        changePassword(userId, PASSWORD, "newpass99").andExpect(status().isNoContent());
+
+        String hash = passwordHash(userId);
+        assertThat(passwordEncoder.matches("newpass99", hash)).isTrue();
+        assertThat(passwordEncoder.matches(PASSWORD, hash)).isFalse();
+        // 같은 요청을 다시 보내면 현재 비밀번호가 이미 바뀌었으므로 401
+        changePassword(userId, PASSWORD, "newpass99").andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void 현재_비밀번호가_틀리면_401_이고_바뀌지_않는다() throws Exception {
+        String before = passwordHash(userId);
+
+        changePassword(userId, "wrong1234", "newpass99")
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"));
+
+        assertThat(passwordHash(userId)).isEqualTo(before);
+    }
+
+    @Test
+    void 새_비밀번호_형식이_틀리거나_누락이면_400() throws Exception {
+        for (String body :
+                List.of(
+                        "{\"currentPassword\": \"loom1234\", \"newPassword\": \"short1\"}",
+                        "{\"currentPassword\": \"loom1234\", \"newPassword\": \"onlyletters\"}",
+                        "{\"currentPassword\": \"loom1234\"}",
+                        "{\"newPassword\": \"newpass99\"}")) {
+            putPassword(userId, body)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"));
+        }
+    }
+
+    @Test
+    void 토큰이_없거나_탈퇴_회원이면_401() throws Exception {
+        int left = insertUser("left@profile.test", JOINED, LocalDateTime.now());
+
+        mockMvc.perform(
+                        patch("/api/users")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"username\": \"루미\"}"))
+                .andExpect(status().isUnauthorized());
+        patchProfile(left, "{\"username\": \"루미\"}").andExpect(status().isUnauthorized());
+        changePassword(left, PASSWORD, "newpass99").andExpect(status().isUnauthorized());
+    }
+
+    private ResultActions patchProfile(int userId, String body) throws Exception {
+        return mockMvc.perform(
+                patch("/api/users")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(userId))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body));
+    }
+
+    private ResultActions changePassword(int userId, String current, String next) throws Exception {
+        return putPassword(
+                userId,
+                "{\"currentPassword\": \"" + current + "\", \"newPassword\": \"" + next + "\"}");
+    }
+
+    private ResultActions putPassword(int userId, String body) throws Exception {
+        return mockMvc.perform(
+                put("/api/users/password")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(userId))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body));
+    }
+
+    private String bearer(int userId) {
+        return "Bearer " + jwtProvider.issue(userId, "USER").value();
+    }
+
+    private Map<String, Object> profile(int userId) {
+        return jdbc.queryForMap(
+                "SELECT u.username, i.gender, i.age_group, i.personal_fit, c.code FROM users u"
+                        + " JOIN user_information i USING (user_id) LEFT JOIN personal_color c ON"
+                        + " c.personal_color_id = i.personal_color_id WHERE u.user_id = ?",
+                userId);
+    }
+
+    private List<String> styles(int userId) {
+        return jdbc.queryForList(
+                "SELECT style FROM user_styles WHERE user_id = ? ORDER BY user_style_id",
+                String.class,
+                userId);
+    }
+
+    private String passwordHash(int userId) {
+        return jdbc.queryForObject(
+                "SELECT password_hash FROM users WHERE user_id = ?", String.class, userId);
+    }
+
+    private int insertUser(
+            String email, LocalDateTime onboardingCompletedAt, LocalDateTime deletedAt) {
+        return jdbc.queryForObject(
+                "INSERT INTO users (email, password_hash, username, created_at, updated_at,"
+                        + " onboarding_completed_at, deleted_at) VALUES (?, ?, '지수', ?, ?, ?, ?)"
+                        + " RETURNING user_id",
+                Integer.class,
+                email,
+                passwordEncoder.encode(PASSWORD),
+                JOINED,
+                JOINED,
+                onboardingCompletedAt,
+                deletedAt);
+    }
+}

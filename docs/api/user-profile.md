@@ -99,12 +99,12 @@ Index: PK 조회
 ### 테스트 체크리스트
 
 - [ ] 정상 요청 (온보딩 전 · 후)
-- [ ] 인증 실패 (인증 필요 API 만)
-- [ ] 남의 리소스 접근 — 해당 없음 (본인 고정)
+- [x] 인증 실패 (인증 필요 API 만)
+- [x] 남의 리소스 접근 — 해당 없음 (본인 고정)
 - [ ] 잘못된 입력값 — 해당 없음
-- [ ] 데이터 없음 — 해당 없음 (가입 시 생성)
-- [ ] 동일 요청 재전송 (멱등)
-- [ ] 외부 API 실패 — 해당 없음
+- [x] 데이터 없음 — 해당 없음 (가입 시 생성)
+- [x] 동일 요청 재전송 (멱등)
+- [x] 외부 API 실패 — 해당 없음
 - [ ] Swagger 와 문서 일치
 
 ## USER-03 개인정보 부분 수정
@@ -115,7 +115,7 @@ Progress: `진행 중`
 인증: `필요`
 사용 화면: `마이페이지`
 
-마이페이지에서 닉네임 · 연령대 · 취향 · 퍼스널 컬러를 부분 수정한다. 키 · 몸무게 · 선호 핏은 허용 키 밖 — USER-02 재호출로 바꾼다 ([spec/07](../spec/07-mypage.md), 재확인 TBD).
+마이페이지에서 닉네임 · 연령대 · 선호 스타일 · 퍼스널 컬러를 부분 수정한다. **상황은 저장하지 않는다** — 추천 요청(RECOM-01)마다 고른다. 키 · 몸무게 · 선호 핏은 허용 키 밖 — USER-02 재호출로 바꾼다 ([spec/07](../spec/07-mypage.md), 재확인 TBD).
 
 ### Request
 
@@ -136,7 +136,7 @@ Authorization: Bearer {accessToken}
 
 #### Body
 
-허용 키 5개 중 **최소 1개**. 누락 필드는 유지 ([API.md 1.6](../API.md)).
+허용 키 4개 중 **최소 1개**. 누락 필드는 유지 ([API.md 1.6](../API.md)).
 
 ```json
 { "username": "루미", "personalColor": "AUTUMN_WARM" }
@@ -144,18 +144,18 @@ Authorization: Bearer {accessToken}
 
 | 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
-| `username` | String | N | 1~50자, 중복 허용 (#14) |
+| `username` | String | N | 앞뒤 공백 제거 후 1~50자, 중복 허용 (#14) |
 | `ageGroup` | `AgeGroup` | N | 4구간 (#68) |
 | `styles` | `Style[]` | N | 보내면 전체 교체, 1개 이상 · 중복 없음 |
-| `situations` | `Situation[]` | N | 보내면 전체 교체, 1개 이상 · 중복 없음 |
 | `personalColor` | `PersonalColor` | N | 재진단 결과 또는 직접 선택 (#57) |
 
 ### 처리 기준
 
 - 사용자는 토큰에서 결정
 - 허용 키 밖 필드(`email` · `gender` · `heightCm` 등)가 오면 `400 VALIDATION_ERROR`
-- 명시적 `null` 은 거부 — 다섯 키 모두 nullable 아님 ([API.md 1.6](../API.md))
-- 온보딩 완료 전 호출은 **TBD** (초안: `403 ONBOARDING_REQUIRED` — 마이페이지가 온보딩 가드 뒤라 정상 흐름에선 발생 안 함)
+- `situations` 는 FE 호환을 위해 받기만 하고 **무시**한다 (저장 안 함, 400 아님)
+- 명시적 `null` 은 거부 — 네 키 모두 nullable 아님 ([API.md 1.6](../API.md))
+- 온보딩 완료 전 호출은 `403 ONBOARDING_REQUIRED` (마이페이지가 온보딩 가드 뒤라 정상 흐름에선 발생 안 함). 400 은 `fields` 에 필드 · 사유 (빈 본문은 `body`)
 - Transaction: 변경 필드 갱신 + 배열 교체가 한 트랜잭션
 
 ### Response
@@ -168,9 +168,9 @@ Authorization: Bearer {accessToken}
 
 | HTTP | Code | 조건 |
 |---|---|---|
-| `400` | `VALIDATION_ERROR` | 빈 본문 · 허용 키 밖 · 명시적 null · 빈 배열 · 중복 · enum 밖 값 |
+| `400` | `VALIDATION_ERROR` | 빈 본문 · 허용 키 밖 · 명시적 null · 빈 배열 · 중복 · enum 밖 값 · 없는 퍼스널 컬러 |
 | `401` | `UNAUTHORIZED` | 토큰 없음 · 만료 |
-| `403` | `ONBOARDING_REQUIRED` | 온보딩 완료 전 (TBD 초안) |
+| `403` | `ONBOARDING_REQUIRED` | 온보딩 완료 전 |
 
 ### 프론트 처리
 
@@ -182,7 +182,7 @@ Authorization: Bearer {accessToken}
 ### Backend 메모
 
 ```text
-Transaction 범위: user/user_information 갱신 + styles/situations 전체 교체
+Transaction 범위: user/user_information 갱신 + styles 전체 교체
 멱등성 / 재전송 제한: 같은 본문 재호출은 같은 결과
 외부 API: 없음
 Index: user_styles(user_id) · user_situations(user_id)
@@ -190,10 +190,10 @@ Index: user_styles(user_id) · user_situations(user_id)
 
 ### 테스트 체크리스트
 
-- [ ] 정상 요청 (단일 키 · 복수 키 · 배열 교체)
+- [x] 정상 요청 (단일 키 · 복수 키 · 배열 교체)
 - [ ] 인증 실패 (인증 필요 API 만)
 - [ ] 남의 리소스 접근 — 해당 없음 (본인 고정)
-- [ ] 잘못된 입력값 (빈 본문 · 허용 키 밖 · null · 중복)
+- [x] 잘못된 입력값 (빈 본문 · 허용 키 밖 · null · 중복)
 - [ ] 데이터 없음 — 해당 없음
 - [ ] 동일 요청 재전송
 - [ ] 외부 API 실패 — 해당 없음
