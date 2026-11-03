@@ -31,7 +31,7 @@
 |---|---|---|
 | `400` | `VALIDATION_ERROR` | 형식 · 범위 · 배열 중복 · 허용 키 밖 필드 (`fields` 에 필드 · 사유) |
 | `401` | `UNAUTHORIZED` | 토큰 없음 · 만료, USER-04 현재 비밀번호 불일치 |
-| `403` | `ONBOARDING_REQUIRED` | USER-03 을 온보딩 완료 전에 호출 — **TBD** (초안, [user-profile.md](user-profile.md)) |
+| `403` | `ONBOARDING_REQUIRED` | USER-03 을 온보딩 완료 전에 호출 ([user-profile.md](user-profile.md)) |
 
 ## 체크리스트
 
