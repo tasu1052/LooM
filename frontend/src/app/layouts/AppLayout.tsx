@@ -3,10 +3,9 @@ import { Avatar } from '../../shared/ui/Avatar'
 import { TopNav } from '../../shared/ui/TopNav'
 
 const NAV_ITEMS = [
-  { label: '홈', to: '/', end: true },
+  { label: '홈', to: '/home', end: true },
   { label: '추천', to: '/recommend' },
   { label: '옷장', to: '/closet' },
-  { label: '코디', to: '/outfits' },
 ]
 
 export function AppLayout() {

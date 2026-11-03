@@ -37,7 +37,7 @@ export function LoginEntry() {
     try {
       const result = await login(email.trim(), password)
       session.signIn(result)
-      navigate(result.onboardingCompleted ? '/' : '/onboarding', { replace: true })
+      navigate(result.onboardingCompleted ? '/home' : '/onboarding', { replace: true })
     } catch (loginError) {
       setError(getErrorMessage(loginError, '로그인하지 못했어요. 잠시 후 다시 시도해주세요.'))
     } finally {
