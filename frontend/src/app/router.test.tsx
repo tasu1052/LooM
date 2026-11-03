@@ -80,9 +80,27 @@ describe('라우트 접근 제어', () => {
     fireEvent.click(screen.getByRole('link', { name: '추천' }))
     expect(await screen.findByRole('heading', { name: '나에게 어울리는 옷' })).toBeDefined()
   })
-  it('미로그인은 홈에서 로그인으로 이동한다', async () => {
+  it('미로그인은 / 에서 랜딩을 보고 시작하기 · 로그인으로 이동한다', async () => {
+    const view = open('/')
+    expect(await screen.findByRole('heading', { level: 1, name: /Your taste/ })).toBeDefined()
+    expect(screen.queryByRole('navigation', { name: '주요 메뉴' })).toBeNull()
+    fireEvent.click(screen.getAllByRole('link', { name: '내 취향 엮기 시작' })[0])
+    expect(await screen.findByRole('heading', { name: '회원가입' })).toBeDefined()
+    view.unmount()
+
     open('/')
+    fireEvent.click(await screen.findByRole('link', { name: 'Log in' }))
     expect(await screen.findByRole('heading', { name: '로그인' })).toBeDefined()
+  })
+  it('랜딩의 Start 는 회원가입, 소개 메뉴는 같은 페이지 섹션으로 연결된다', async () => {
+    open('/')
+    const start = await screen.findByRole('link', { name: 'Start' })
+    expect(start.getAttribute('href')).toBe('/signup')
+    const menu = screen.getByRole('navigation', { name: '서비스 소개' })
+    for (const id of ['taste', 'recommend', 'wardrobe', 'try-on']) {
+      expect(menu.querySelector(`a[href="#${id}"]`)).not.toBeNull()
+      expect(document.getElementById(id)).not.toBeNull()
+    }
   })
   it('미완료 사용자는 홈 대신 온보딩으로 이동한다', async () => {
     login(false)
@@ -95,6 +113,7 @@ describe('라우트 접근 제어', () => {
     open('/login')
     expect(await screen.findByRole('heading', { name: /오늘은 어떤 룩을/ })).toBeDefined()
     fireEvent.click(screen.getByRole('button', { name: '로그아웃' }))
+    // /home 은 보호 경로라 로그아웃하면 로그인으로 간다 (랜딩은 비로그인으로 / 에 들어올 때만)
     expect(await screen.findByRole('heading', { name: '로그인' })).toBeDefined()
   })
   it('공개 인증 경로와 없는 경로를 렌더링한다', async () => {
