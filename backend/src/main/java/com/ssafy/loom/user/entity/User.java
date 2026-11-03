@@ -11,10 +11,13 @@ import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.DynamicUpdate;
 
 /** 회원. 탈퇴는 soft delete(deleted_at) 이고 users.email UNIQUE 라 탈퇴한 이메일로 재가입할 수 없다. */
 @Entity
 @Table(name = "users")
+// 바뀐 칸만 UPDATE 한다. 온보딩 저장 · 프로필 수정이 같은 회원의 비밀번호 변경을 옛 값으로 덮지 않게 한다
+@DynamicUpdate
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class User {

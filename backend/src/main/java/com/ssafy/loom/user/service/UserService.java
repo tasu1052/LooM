@@ -142,9 +142,18 @@ public class UserService {
         PersonalColor color =
                 personalColorRepository
                         .findByCode(request.personalColor())
-                        .orElseThrow(() -> new BusinessException(ErrorCode.VALIDATION_ERROR));
+                        .orElseThrow(
+                                () ->
+                                        new BusinessException(
+                                                ErrorCode.VALIDATION_ERROR,
+                                                List.of(
+                                                        new FieldReason(
+                                                                "personalColor", "허용되지 않는 값입니다"))));
         LocalDateTime now = LocalDateTime.now(clock);
 
+        // 스타일 벌크 삭제(clearAutomatically)가 영속성 컨텍스트를 비우므로, 엔티티 변경은 전부 그 전에 끝낸다.
+        // 삭제 직전 flush 로 반영되고, User 는 @DynamicUpdate 라 바뀐 칸만 쓴다 (비밀번호 등 동시 변경을 덮지 않음)
+        user.completeOnboarding(now);
         UserInformation info =
                 userInformationRepository
                         .findById(userId)
@@ -156,9 +165,6 @@ public class UserService {
         userStyleRepository.deleteAllByUserId(userId);
         userStyleRepository.saveAll(
                 request.styles().stream().map(style -> UserStyle.of(userId, style)).toList());
-
-        user.completeOnboarding(now);
-        userRepository.save(user);
         return getMyInfo(userId);
     }
 
