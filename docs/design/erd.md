@@ -1,6 +1,6 @@
 # ERD
 
-Jira S15P31A104-14 "ERD 설계" **확정본** (ERDCloud, 10-27 반영). 테이블 14개 — 의류 태깅 3개는 V5 에서 폐기 (#81).
+Jira S15P31A104-14 "ERD 설계" **확정본** (ERDCloud, 10-27 반영). 테이블 12개 — 의류 태깅 3개는 V5 (#81), `user_styles` · `user_situations` 는 V7 (#82) 에서 폐기.
 ERDCloud 가 복합 UNIQUE 를 지원하지 않아 UNIQUE 제약은 비고에 적는다. 구현 시 Migration 에 반드시 포함.
 
 ## 회원 · 인증
@@ -8,9 +8,7 @@ ERDCloud 가 복합 UNIQUE 를 지원하지 않아 UNIQUE 제약은 비고에 �
 | 테이블 | 컬럼 | 비고 |
 |---|---|---|
 | `users` | user_id PK · email VARCHAR(254) · password_hash · username VARCHAR(50) · role ENUM(ADMIN,USER) · email_verified_at · onboarding_completed_at · created_at · updated_at · deleted_at | UNIQUE(email) · username 은 닉네임, 중복 허용 (#14) · soft delete (#11) |
-| `user_information` | user_id PK=FK · gender · age_group · height_cm DECIMAL(5,2) · weight_kg DECIMAL(5,2) · personal_color_id FK NULL · personal_fit · updated_at | gender·age_group은 이메일·소셜 가입 때 저장 (#73·#74). 나머지는 온보딩 입력(USER-02)이며 완료 전 NULL. personal_fit은 **선호 핏** (#51). 스키마·Migration 반영 필요 |
-| `user_styles` | user_style_id PK · user_id FK · style ENUM(`Style`) | 선호 스타일 **다중 선택** (#49). 점수 아님 |
-| `user_situations` | user_situation_id PK · user_id FK · situation ENUM(`Situation`) | 자주 입는 상황 다중 선택 (#49) |
+| `user_information` | user_id PK=FK · gender · age_group · height_cm DECIMAL(5,2) · weight_kg DECIMAL(5,2) · personal_color_id FK NULL · personal_fit · style JSONB NULL · updated_at | gender·age_group은 이메일·소셜 가입 때 저장 (#73·#74). 나머지는 온보딩 입력(USER-02)이며 완료 전 NULL. personal_fit은 **선호 핏** (#51). style 은 선택한 `Style` 배열 `["CASUAL_DAILY", ...]` (#82, V7) |
 | `email_verifications` | verification_id PK · email · purpose ENUM(SIGNUP,PASSWORD_RESET) · secret_hash · attempt_count · expires_at · verified_at · consumed_at · created_at | AUTH-01/02/05. 코드는 HMAC/해시만, 평문 금지 |
 
 ## 의류
@@ -46,7 +44,7 @@ ERDCloud 가 복합 UNIQUE 를 지원하지 않아 UNIQUE 제약은 비고에 �
 
 ```
 users 1─1 user_information N─1 personal_color 1─N personal_color_palette
-users 1─N user_styles · user_situations · personal_color_diagnoses · recommendations · recommendation_feedback
+users 1─N personal_color_diagnoses · recommendations · recommendation_feedback
 users 1─N closet_clothes N─1 clothes
 users 1─N closet_outfits 1─N cody (출처, 선택적)
 ```

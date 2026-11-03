@@ -15,12 +15,8 @@ import com.ssafy.loom.user.dto.response.MyInfoResponse;
 import com.ssafy.loom.user.dto.response.RecommendProfile;
 import com.ssafy.loom.user.entity.User;
 import com.ssafy.loom.user.entity.UserInformation;
-import com.ssafy.loom.user.entity.UserSituation;
-import com.ssafy.loom.user.entity.UserStyle;
 import com.ssafy.loom.user.repository.UserInformationRepository;
 import com.ssafy.loom.user.repository.UserRepository;
-import com.ssafy.loom.user.repository.UserSituationRepository;
-import com.ssafy.loom.user.repository.UserStyleRepository;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -38,8 +34,6 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final UserInformationRepository userInformationRepository;
-    private final UserStyleRepository userStyleRepository;
-    private final UserSituationRepository userSituationRepository;
     private final PersonalColorRepository personalColorRepository;
     private final PasswordEncoder passwordEncoder;
     private final Clock clock;
@@ -112,26 +106,19 @@ public class UserService {
                                         user.isOnboardingCompleted()));
     }
 
-    /** USER-01. 온보딩 전에도 조회된다. 탈퇴 · 없는 회원의 토큰은 401. */
+    /** USER-01. 온보딩 전에도 조회된다. 탈퇴 · 없는 회원의 토큰은 401. 상황은 저장하지 않으므로 항상 [] (FE 호환 필드). */
     public MyInfoResponse getMyInfo(Integer userId) {
         User user =
                 userRepository
                         .findByIdAndDeletedAtIsNull(userId)
                         .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHORIZED));
-        return MyInfoResponse.of(
-                user,
-                userInformationRepository.findById(userId).orElse(null),
-                userStyleRepository.findAllByUserIdOrderByIdAsc(userId).stream()
-                        .map(UserStyle::getStyle)
-                        .toList(),
-                userSituationRepository.findAllByUserIdOrderByIdAsc(userId).stream()
-                        .map(UserSituation::getSituation)
-                        .toList());
+        UserInformation info = userInformationRepository.findById(userId).orElse(null);
+        return MyInfoResponse.of(user, info, info == null ? List.of() : info.styles(), List.of());
     }
 
     /**
-     * USER-02. 키 · 몸무게 · 핏 · 퍼스널 컬러를 덮고 스타일 행을 지운 뒤 다시 만든다. 상황은 받지 않는다. 완료 시각은 최초 1회만 기록. 없는 퍼스널 컬러
-     * 코드는 400.
+     * USER-02. 키 · 몸무게 · 핏 · 퍼스널 컬러 · 스타일(JSONB)을 덮는다. 상황은 받지 않는다. 완료 시각은 최초 1회만 기록. 없는 퍼스널 컬러 코드는
+     * 400.
      */
     @Transactional
     public MyInfoResponse saveOnboarding(Integer userId, OnboardingRequest request) {
@@ -139,33 +126,33 @@ public class UserService {
                 userRepository
                         .findByIdAndDeletedAtIsNull(userId)
                         .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHORIZED));
-        PersonalColor color =
-                personalColorRepository
-                        .findByCode(request.personalColor())
-                        .orElseThrow(
-                                () ->
-                                        new BusinessException(
-                                                ErrorCode.VALIDATION_ERROR,
-                                                List.of(
-                                                        new FieldReason(
-                                                                "personalColor", "허용되지 않는 값입니다"))));
+        PersonalColor color = findColor(request.personalColor());
         LocalDateTime now = LocalDateTime.now(clock);
 
-        // 스타일 벌크 삭제(clearAutomatically)가 영속성 컨텍스트를 비우므로, 엔티티 변경은 전부 그 전에 끝낸다.
-        // 삭제 직전 flush 로 반영되고, User 는 @DynamicUpdate 라 바뀐 칸만 쓴다 (비밀번호 등 동시 변경을 덮지 않음)
         user.completeOnboarding(now);
         UserInformation info =
                 userInformationRepository
                         .findById(userId)
                         .orElseGet(() -> UserInformation.ofSignup(userId, null, null, now));
         info.applyOnboarding(
-                request.heightCm(), request.weightKg(), request.personalFit(), color, now);
+                request.heightCm(),
+                request.weightKg(),
+                request.personalFit(),
+                color,
+                request.styles(),
+                now);
         userInformationRepository.save(info);
-
-        userStyleRepository.deleteAllByUserId(userId);
-        userStyleRepository.saveAll(
-                request.styles().stream().map(style -> UserStyle.of(userId, style)).toList());
         return getMyInfo(userId);
+    }
+
+    private PersonalColor findColor(String code) {
+        return personalColorRepository
+                .findByCode(code)
+                .orElseThrow(
+                        () ->
+                                new BusinessException(
+                                        ErrorCode.VALIDATION_ERROR,
+                                        List.of(new FieldReason("personalColor", "허용되지 않는 값입니다"))));
     }
 
     /** USER-03. 보낸 항목만 바꾼다. 스타일은 보내면 전체 교체. 온보딩 전이면 403 (마이페이지는 온보딩 가드 뒤라 정상 흐름에선 없음). */
@@ -177,34 +164,18 @@ public class UserService {
         }
         LocalDateTime now = LocalDateTime.now(clock);
         PersonalColor color =
-                request.personalColor() == null
-                        ? null
-                        : personalColorRepository
-                                .findByCode(request.personalColor())
-                                .orElseThrow(
-                                        () ->
-                                                new BusinessException(
-                                                        ErrorCode.VALIDATION_ERROR,
-                                                        List.of(
-                                                                new FieldReason(
-                                                                        "personalColor",
-                                                                        "허용되지 않는 값입니다"))));
+                request.personalColor() == null ? null : findColor(request.personalColor());
 
         if (request.username() != null) {
             user.changeUsername(request.username(), now);
         }
-        if (request.ageGroup() != null || color != null) {
+        if (request.ageGroup() != null || color != null || request.styles() != null) {
             UserInformation info =
                     userInformationRepository
                             .findById(userId)
                             .orElseGet(() -> UserInformation.ofSignup(userId, null, null, now));
-            info.updateProfile(request.ageGroup(), color, now);
+            info.updateProfile(request.ageGroup(), color, request.styles(), now);
             userInformationRepository.save(info);
-        }
-        if (request.styles() != null) {
-            userStyleRepository.deleteAllByUserId(userId);
-            userStyleRepository.saveAll(
-                    request.styles().stream().map(style -> UserStyle.of(userId, style)).toList());
         }
     }
 
@@ -242,12 +213,8 @@ public class UserService {
                 info.getGender(),
                 info.getAgeGroup(),
                 info.getPersonalFit(),
-                userStyleRepository.findAllByUserIdOrderByIdAsc(userId).stream()
-                        .map(UserStyle::getStyle)
-                        .toList(),
-                userSituationRepository.findAllByUserIdOrderByIdAsc(userId).stream()
-                        .map(UserSituation::getSituation)
-                        .toList(),
+                info.styles(),
+                List.of(),
                 info.getPersonalColor() == null ? null : info.getPersonalColor().getCode());
     }
 }

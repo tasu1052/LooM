@@ -58,7 +58,7 @@ Authorization: Bearer {accessToken}
 ### 처리 기준
 
 - 사용자는 토큰에서 결정
-- 전체 교체: `user_information` 의 키 · 몸무게 · 선호 핏 · 퍼스널 컬러를 요청 값으로 덮고, `user_styles` 행을 전부 지우고 다시 만든다. `situations` 를 보내도 무시하고 `user_situations` 는 건드리지 않는다
+- 전체 교체: `user_information` 의 키 · 몸무게 · 선호 핏 · 퍼스널 컬러 · `style`(JSONB 배열, #82) 을 요청 값으로 덮는다. `situations` 를 보내도 무시한다 (저장 테이블 없음)
 - `personalColor` 는 `personal_color.code` 와 매칭해 FK 저장. 없는 코드는 `400` (`fields` 에 `personalColor`, USER-03 과 같은 모양)
 - 최초 성공 시 `users.onboarding_completed_at` 설정, 이후 재호출은 완료 시각 유지
 - Transaction: 위 전체가 한 트랜잭션
@@ -107,10 +107,10 @@ Authorization: Bearer {accessToken}
 ### Backend 메모
 
 ```text
-Transaction 범위: user_information 갱신 + styles 전체 교체 + 최초 완료 시각
+Transaction 범위: user_information 갱신(style JSONB 포함) + 최초 완료 시각
 멱등성 / 재전송 제한: 같은 본문 재호출은 같은 결과 (완료 시각만 유지)
 외부 API: 없음
-Index: user_styles(user_id)
+Index: PK 조회
 ```
 
 ### 테스트 체크리스트

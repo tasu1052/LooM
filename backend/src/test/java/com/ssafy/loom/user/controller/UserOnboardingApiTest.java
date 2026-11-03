@@ -51,8 +51,6 @@ class UserOnboardingApiTest {
     @BeforeEach
     void setUp() {
         String mine = " IN (SELECT user_id FROM users WHERE email LIKE '%@onboarding.test')";
-        jdbc.update("DELETE FROM user_styles WHERE user_id" + mine);
-        jdbc.update("DELETE FROM user_situations WHERE user_id" + mine);
         jdbc.update("DELETE FROM user_information WHERE user_id" + mine);
         jdbc.update("DELETE FROM users WHERE email LIKE '%@onboarding.test'");
         // 운영 DB 에는 12톤이 들어 있다. 빈 테스트 DB 에는 쓰는 톤만 넣는다
@@ -118,12 +116,13 @@ class UserOnboardingApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.situations", empty()));
 
+        // 스타일만 JSONB 배열로 남는다 (user_situations · user_styles 테이블은 V7 에서 폐기)
         assertThat(
                         jdbc.queryForObject(
-                                "SELECT count(*) FROM user_situations WHERE user_id = ?",
-                                Integer.class,
+                                "SELECT style::text FROM user_information WHERE user_id = ?",
+                                String.class,
                                 userId))
-                .isZero();
+                .isEqualTo("[\"CASUAL_DAILY\", \"STREET_HIPHOP\"]");
     }
 
     @Test

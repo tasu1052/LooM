@@ -40,8 +40,6 @@ class UserProfileUpdateApiTest {
     @BeforeEach
     void setUp() {
         String mine = " IN (SELECT user_id FROM users WHERE email LIKE '%@profile.test')";
-        jdbc.update("DELETE FROM user_styles WHERE user_id" + mine);
-        jdbc.update("DELETE FROM user_situations WHERE user_id" + mine);
         jdbc.update("DELETE FROM user_information WHERE user_id" + mine);
         jdbc.update("DELETE FROM users WHERE email LIKE '%@profile.test'");
         for (String[] tone :
@@ -56,11 +54,10 @@ class UserProfileUpdateApiTest {
         userId = insertUser("me@profile.test", JOINED.plusMinutes(5), null);
         jdbc.update(
                 "INSERT INTO user_information (user_id, gender, age_group, height_cm, personal_fit,"
-                        + " personal_color_id) VALUES (?, 'FEMALE', 'EARLY_TWENTIES', 162.5,"
+                        + " personal_color_id, style) VALUES (?, 'FEMALE', 'EARLY_TWENTIES', 162.5,"
                         + " 'STANDARD', (SELECT personal_color_id FROM personal_color WHERE code ="
-                        + " 'SUMMER_COOL'))",
+                        + " 'SUMMER_COOL'), '[\"CASUAL_DAILY\"]'::jsonb)",
                 userId);
-        jdbc.update("INSERT INTO user_styles (user_id, style) VALUES (?, 'CASUAL_DAILY')", userId);
     }
 
     @Test
@@ -96,12 +93,7 @@ class UserProfileUpdateApiTest {
                 .andExpect(status().isNoContent());
         patchProfile(userId, "{\"situations\": [\"DATE\"]}").andExpect(status().isNoContent());
 
-        assertThat(
-                        jdbc.queryForObject(
-                                "SELECT count(*) FROM user_situations WHERE user_id = ?",
-                                Integer.class,
-                                userId))
-                .isZero();
+        assertThat(styles(userId)).containsExactly("CASUAL_DAILY");
     }
 
     @Test
@@ -223,7 +215,7 @@ class UserProfileUpdateApiTest {
 
     private List<String> styles(int userId) {
         return jdbc.queryForList(
-                "SELECT style FROM user_styles WHERE user_id = ? ORDER BY user_style_id",
+                "SELECT jsonb_array_elements_text(style) FROM user_information WHERE user_id = ?",
                 String.class,
                 userId);
     }

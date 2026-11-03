@@ -33,8 +33,6 @@ class UserApiTest {
     @BeforeEach
     void cleanUp() {
         String mine = " IN (SELECT user_id FROM users WHERE email LIKE '%@user.test')";
-        jdbc.update("DELETE FROM user_styles WHERE user_id" + mine);
-        jdbc.update("DELETE FROM user_situations WHERE user_id" + mine);
         jdbc.update("DELETE FROM user_information WHERE user_id" + mine);
         jdbc.update("DELETE FROM users WHERE email LIKE '%@user.test'");
     }
@@ -76,15 +74,11 @@ class UserApiTest {
                         Integer.class);
         jdbc.update(
                 "INSERT INTO user_information (user_id, gender, age_group, height_cm, weight_kg,"
-                        + " personal_fit, personal_color_id) VALUES (?, 'MALE', 'THIRTIES_PLUS',"
-                        + " 175.5, 70, 'OVER', ?)",
+                        + " personal_fit, personal_color_id, style) VALUES (?, 'MALE',"
+                        + " 'THIRTIES_PLUS', 175.5, 70, 'OVER', ?,"
+                        + " '[\"STREET_HIPHOP\", \"CASUAL_DAILY\"]'::jsonb)",
                 userId,
                 colorId);
-        // 저장 순서대로 나온다
-        jdbc.update("INSERT INTO user_styles (user_id, style) VALUES (?, 'STREET_HIPHOP')", userId);
-        jdbc.update("INSERT INTO user_styles (user_id, style) VALUES (?, 'CASUAL_DAILY')", userId);
-        jdbc.update("INSERT INTO user_situations (user_id, situation) VALUES (?, 'DATE')", userId);
-        jdbc.update("INSERT INTO user_situations (user_id, situation) VALUES (?, 'DAILY')", userId);
 
         getMyInfo(userId)
                 .andExpect(status().isOk())
@@ -94,8 +88,9 @@ class UserApiTest {
                 .andExpect(jsonPath("$.data.information.weightKg").value(70))
                 .andExpect(jsonPath("$.data.information.personalFit").value("OVER"))
                 .andExpect(jsonPath("$.data.information.personalColor").value("SPRING_LIGHT"))
+                // 저장 순서대로 나온다. 상황은 저장하지 않아 항상 [] (FE 호환 필드)
                 .andExpect(jsonPath("$.data.styles", contains("STREET_HIPHOP", "CASUAL_DAILY")))
-                .andExpect(jsonPath("$.data.situations", contains("DATE", "DAILY")))
+                .andExpect(jsonPath("$.data.situations", empty()))
                 .andExpect(jsonPath("$.data.onboardingCompleted").value(true));
     }
 

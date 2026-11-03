@@ -4,6 +4,7 @@ import com.ssafy.loom.color.entity.PersonalColor;
 import com.ssafy.loom.global.type.Enums.AgeGroup;
 import com.ssafy.loom.global.type.Enums.Fit;
 import com.ssafy.loom.global.type.Enums.Gender;
+import com.ssafy.loom.global.type.Enums.Style;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -15,9 +16,12 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "user_information")
@@ -50,8 +54,16 @@ public class UserInformation {
     @Column(name = "personal_fit")
     private Fit personalFit;
 
+    /** 선호 스타일 배열 JSONB (#82). 온보딩(USER-02) 전엔 null. 1개 이상 · 중복 없음은 API 가 검증 */
+    @JdbcTypeCode(SqlTypes.JSON)
+    private List<Style> style;
+
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
+
+    public List<Style> styles() {
+        return style == null ? List.of() : style;
+    }
 
     /** 가입 시 성별 · 연령대만 채워 만든다 (#73). 나머지는 온보딩(USER-02) 전까지 null. */
     public static UserInformation ofSignup(
@@ -64,13 +76,17 @@ public class UserInformation {
         return info;
     }
 
-    /** 마이페이지 부분 수정 (USER-03). null 인 값은 그대로 둔다. */
-    public void updateProfile(AgeGroup ageGroup, PersonalColor personalColor, LocalDateTime now) {
+    /** 마이페이지 부분 수정 (USER-03). null 인 값은 그대로 둔다. 스타일은 보내면 전체 교체. */
+    public void updateProfile(
+            AgeGroup ageGroup, PersonalColor personalColor, List<Style> styles, LocalDateTime now) {
         if (ageGroup != null) {
             this.ageGroup = ageGroup;
         }
         if (personalColor != null) {
             this.personalColor = personalColor;
+        }
+        if (styles != null) {
+            this.style = List.copyOf(styles);
         }
         this.updatedAt = now;
     }
@@ -81,11 +97,13 @@ public class UserInformation {
             BigDecimal weightKg,
             Fit personalFit,
             PersonalColor personalColor,
+            List<Style> styles,
             LocalDateTime now) {
         this.heightCm = heightCm;
         this.weightKg = weightKg;
         this.personalFit = personalFit;
         this.personalColor = personalColor;
+        this.style = List.copyOf(styles);
         this.updatedAt = now;
     }
 }
