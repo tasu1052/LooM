@@ -32,7 +32,7 @@ SP: 1=1h · 2=반나절 · 3=하루 · 5=이틀. 라벨: 플랫폼(`be`/`fe`/`in
 | [C4 32](https://ssafy.atlassian.net/browse/S15P31A104-32) | [INFRA] 배포 서버 1차 + HTTPS | 김상현 | 5 | 서버 1대, 도메인, 인증서. **웹캠은 https 필수** | https 로 FE · BE · FastAPI 응답 |
 | [C5 33](https://ssafy.atlassian.net/browse/S15P31A104-33) | [BE] global 모듈 — ApiResponse · BusinessException · ErrorCode · RestControllerAdvice | 이영주 | 2 | `docs/API.md` 1.2 · 5장 그대로. ErrorCode enum 에 HTTP · code · message | 샘플 컨트롤러로 성공/실패 응답 형식 테스트 통과 |
 | [C6 34](https://ssafy.atlassian.net/browse/S15P31A104-34) | [BE] Spring Security · JWT 필터 (access 30분 · refresh 14일) | 이영주 | 3 | 공개 API 화이트리스트, 401/403 을 래퍼로 | 토큰 없음 · 만료 · 위조 각각 401 테스트 |
-| [C7 35](https://ssafy.atlassian.net/browse/S15P31A104-35) | [BE] 의류 데이터 적재 — items · item_scores 스키마 + GCS 데이터셋 임포트 | 채원찬 | 3 | -28 의 category.jsonl 을 읽어 DB 적재. 카테고리 TOP · BOTTOM · OUTER | 적재 건수 로그, 샘플 조회 쿼리 |
+| [C7 35](https://ssafy.atlassian.net/browse/S15P31A104-35) | [BE] 의류 스키마 — Jev 판단 결과 JSONB · 태깅 테이블 폐기 (#81) | 채원찬 | 3 | 적재는 AI 서버가 직접. BE 는 V5 마이그레이션 · 엔티티 · 문서 | `./gradlew test` 로 V5 검증, erd.md 반영 |
 | [C8 36](https://ssafy.atlassian.net/browse/S15P31A104-36) | [FE] 프로젝트 골격 — 라우팅 · 레이아웃 · API client · 토큰 저장 · 401 재발급 | 송민우 | 3 | `app/ pages/ features/ shared/` (CODE-STYLE), 래퍼 해제, 재발급 1회 재시도 | 로그인 후 보호 라우트 진입 · 만료 시 재발급 동작 |
 | [C9 37](https://ssafy.atlassian.net/browse/S15P31A104-37) | [FE] 공통 UI — Button · Input · Modal · Spinner · Toast · 카드 | 송민우 | 2 | `shared/ui`, 도메인 모름 | 스토리 없이 샘플 페이지에서 확인 |
 

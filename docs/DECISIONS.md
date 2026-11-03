@@ -139,6 +139,12 @@
 | 79 | 10-30 | Decart 착장 세션은 **최대 30초** | 제한 적용 방식은 **변경됨 → #80**. 실제 종료 및 과금은 Decart 실연동으로 확인 | TRYON-01 · #62 · [spec/05](spec/05-tryon.md) |
 | 80 | 10-30 | BE WebSocket 시그널링 프록시를 사용하고 인증 완료 후 30초에 양쪽 연결을 닫는다. 영상은 WebRTC 직통 | 직접 토큰 발급 제거. BE 내부 토큰에도 30초 제한을 적용하되, 공급자 생성·과금 종료 검증 전에는 기본 차단 | TRYON-01 · #62 · [spec/05](spec/05-tryon.md) |
 
+### 11-03 의류 스키마 (Jev 결과 적재)
+
+| # | 날짜 | 결정 | 비고 | 영향 |
+|---|---|---|---|---|
+| 81 | 11-03 | `clothes` 는 **크롤러 + Jev 판단 결과를 AI 서버가 직접 저장**. BE 는 읽기만. Jev 판단(fit · season · style · situation · pattern · silhouette · material_texture · material_composition · thickness_sheerness_stretch)은 **필드별 JSONB** `{choice, confidence, probabilities}`, situation 은 상황별 0~1 점수. 태깅 테이블 `clothes_styles` · `clothes_situations` · `clothes_personal_colors` 폐기, 퍼컬 매칭은 `signature_color`(colorHex) 로 AI 가 계산. `sub_category` · `color` 제거. 추가: `product_id`(크롤러 productId, UNIQUE(seller, product_id)) · `seller` · `brand_name` · `gender`(MALE·FEMALE·UNISEX) · `review_count` · `review_score`. `main_category` 에 OUTER 추가 | #49 의류 enum 태깅 변경. `clothesGender` 열린 질문 종결. BE 임포터 없음 — AI `db.py` 가 JSONB 읽도록 AI 쪽에서 수정·배포. Migration V5 | `clothes` · RECOM · [erd.md](design/erd.md) · S15P31A104-35 |
+
 ## 추후 (범위 밖, 나중에 다시 논의)
 
 | 항목 | 출처 |
@@ -152,13 +158,12 @@
 | CI/CD · 포매터 · 테스트 게이트 | H46 |
 | 데모 시나리오 · 시드 데이터 | H47 |
 | 온보딩 사진 고르기 세부 (N장 중 M장 · 산식 · 사진 출처 · 태깅) — **구현 때 결정** | 2차 Q2 |
-| Jev 정체 · 의류 점수 컬럼 목록 | 2차 Q3 |
+| ~~Jev 정체 · 의류 점수 컬럼 목록~~ → #81 | 2차 Q3 |
 
 ## 아직 안 정한 것
 
 | 항목 | 막히는 것 |
 |---|---|
-| `clothesGender` (MALE·FEMALE·UNISEX) — 명세 Enum 에 있으나 `clothes` 컬럼 없음 | 크롤링 스키마 · 추천 필터 |
 | 비동기 진단 인프라 — 임시 사진 저장 위치 · 큐 · 유실 복구 · 타임아웃 | COLOR-01/02 구현 |
 | 이용약관 본문·링크·버전, 소셜 가입 동의 필드 구조와 이력 저장 방식 | 이메일·소셜 가입 (#73·#74) |
 | 소셜 제공자 지원 범위, 인증·콜백·가입 완료 API, 계정 연결 정책과 첫 가입 후 토큰 발급 시점 | 소셜 로그인·가입 (#74) |

@@ -162,7 +162,7 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 | `DiagnosisStatus` | `PENDING` `PROCESSING` `COMPLETED` `FAILED` | COLOR (#56) |
 | `VerificationPurpose` | `SIGNUP` `PASSWORD_RESET` | AUTH-01/02 |
 | `Role` | `ADMIN` `USER` | users.role |
-| `ClothesGender` | `MALE` `FEMALE` `UNISEX` | 명세에 있으나 `clothes` 컬럼 미정 — [erd.md 열린 질문](design/erd.md) |
+| `ClothesGender` | `MALE` `FEMALE` `UNISEX` | `clothes.gender` (#81) |
 
 ---
 
