@@ -102,7 +102,7 @@ Authorization: Bearer {accessToken}
 ### 프론트 처리
 
 ```text
-온보딩 ③ 진단 결과 [저장] → PUT → 성공 시 session.verify(token, true) + 초안 삭제 → 추천 홈
+온보딩 ③ 진단 결과 [저장] → PUT → 성공 시 session.verify(token, true) + 초안 삭제 → 메인 홈 (/home) → 추천
 실패 시 결과 화면 유지 + 오류 안내, 재시도 가능
 ```
 

@@ -54,7 +54,7 @@
 | [plans/jira-draft.md](plans/jira-draft.md) | Jira 일감 색인 (-29 ~ -70), 주차 · 담당 · SP |
 | [plans/frontend-auth-onboarding.md](plans/frontend-auth-onboarding.md) | 송민우 W1 FE 구현 설계안, 실제 Jira 연결 확인과 선행 조건 |
 | [plans/tryon-token.md](plans/tryon-token.md) | 61번 기존 토큰 발급 계획과 실연동 시험 이력. 현행 계약은 api/tryon.md |
-| [plans/landing-page.md](plans/landing-page.md) | 71번 랜딩 구현 순서, 세션별 이동, 반응형 검증 |
+| [plans/landing-page.md](plans/landing-page.md) | 71번 메인 홈 진입 흐름, 화면 범위, 검증 |
 
 ## 규칙
 
