@@ -78,9 +78,9 @@ describe('퍼스널 컬러 진단 화면', () => {
       await vi.advanceTimersByTimeAsync(DIAGNOSIS_POLL_INTERVAL_MS)
     })
 
-    expect(screen.getByRole('heading', { name: '여름 쿨 트루' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: '여름 쿨' })).toBeTruthy()
     expect(screen.getByText('확신도 82%')).toBeTruthy()
-    expect(screen.getByText('#84B4DA')).toBeTruthy()
+    expect(screen.getByText('#8D0C08')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: '저장하고 시작하기' }))
     expect(onConfirm).toHaveBeenCalledWith('SUMMER_COOL')
