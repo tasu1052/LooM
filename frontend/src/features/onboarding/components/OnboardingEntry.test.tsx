@@ -54,7 +54,7 @@ function renderEntry() {
             />
           }
         />
-        <Route path="/" element={<p>추천 홈</p>} />
+        <Route path="/home" element={<p>메인 홈</p>} />
       </Routes>
     </MemoryRouter>,
   )
@@ -244,7 +244,7 @@ describe('온보딩 저장 (USER-02)', () => {
     renderEntry()
     fireEvent.click(screen.getByRole('button', { name: '진단 결과 저장' }))
 
-    expect(await screen.findByText('추천 홈')).toBeTruthy()
+    expect(await screen.findByText('메인 홈')).toBeTruthy()
     expect(fetchMock).toHaveBeenCalledTimes(1)
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
     expect(url).toBe('/api/users/onboarding')
