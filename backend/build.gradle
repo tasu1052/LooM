@@ -51,6 +51,8 @@ tasks.named('test') {
 	useJUnitPlatform()
 	// 테스트는 RDS가 아닌 compose.yaml의 로컬 PostgreSQL(5433) 사용 (src/test/resources/application-test.properties)
 	systemProperty 'spring.profiles.active', 'test'
+	// 운영 컨테이너(Dockerfile -Duser.timezone=Asia/Seoul)와 같은 시간대. Jenkins 호스트는 UTC 라 JDBC 로 넣은 시각이 9시간 밀린다
+	systemProperty 'user.timezone', 'Asia/Seoul'
 }
 
 spotless {
