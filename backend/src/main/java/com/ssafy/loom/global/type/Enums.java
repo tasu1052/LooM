@@ -30,6 +30,14 @@ public final class Enums {
         TRAVEL
     }
 
+    /** 가입 방식 (#84). AUTH-08 경로는 EMAIL 을 뺀 소문자 값. */
+    public enum AuthProvider {
+        EMAIL,
+        KAKAO,
+        GOOGLE,
+        NAVER
+    }
+
     public enum AgeGroup {
         UNDER_20,
         EARLY_TWENTIES,

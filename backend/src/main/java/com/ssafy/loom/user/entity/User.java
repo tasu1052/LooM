@@ -1,7 +1,10 @@
 package com.ssafy.loom.user.entity;
 
+import com.ssafy.loom.global.type.Enums.AuthProvider;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -30,8 +33,17 @@ public class User {
     @Column(nullable = false)
     private String email;
 
-    @Column(name = "password_hash", nullable = false)
+    /** BCrypt. 소셜 회원은 NULL (#86). */
+    @Column(name = "password_hash")
     private String passwordHash;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private AuthProvider provider;
+
+    /** 제공자 회원번호. 이메일 회원은 NULL, (provider, provider_user_id) UNIQUE (#84). */
+    @Column(name = "provider_user_id")
+    private String providerUserId;
 
     @Column(nullable = false)
     private String username;
@@ -59,6 +71,7 @@ public class User {
     private User(String email, String passwordHash, String username, LocalDateTime now) {
         this.email = email;
         this.passwordHash = passwordHash;
+        this.provider = AuthProvider.EMAIL;
         this.username = username;
         this.role = "USER";
         this.emailVerifiedAt = now;
