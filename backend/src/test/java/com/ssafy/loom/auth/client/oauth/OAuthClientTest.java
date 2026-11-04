@@ -150,6 +150,23 @@ class OAuthClientTest {
         }
 
         @Test
+        void tokenEndpointInvalidClientIsUnavailable() {
+            // 우리 client id · secret 이 틀린 경우. 사용자에게 "다시 로그인" 을 시키지 않는다
+            replies.put(
+                    "/token",
+                    new Reply(401, "{\"error\":\"invalid_client\",\"error_code\":\"KOE010\"}", 0));
+            assertError(
+                    () -> client().fetchUser("code", state()),
+                    ErrorCode.OAUTH_PROVIDER_UNAVAILABLE);
+        }
+
+        @Test
+        void tokenEndpoint4xxWithoutJsonBodyIsCodeInvalid() {
+            replies.put("/token", new Reply(400, "Bad Request", 0));
+            assertError(() -> client().fetchUser("code", state()), ErrorCode.OAUTH_CODE_INVALID);
+        }
+
+        @Test
         void tokenEndpoint5xxIsUnavailable() {
             replies.put("/token", Reply.status(502));
             assertError(
@@ -353,6 +370,15 @@ class OAuthClientTest {
                     Reply.ok(
                             "{\"error\":\"invalid_request\",\"error_description\":\"no valid data in session\"}"));
             assertError(() -> client().fetchUser("c", "s"), ErrorCode.OAUTH_CODE_INVALID);
+        }
+
+        @Test
+        void invalidClientWith200IsUnavailable() {
+            replies.put(
+                    "/token",
+                    Reply.ok(
+                            "{\"error\":\"invalid_client\",\"error_description\":\"client authentication failed\"}"));
+            assertError(() -> client().fetchUser("c", "s"), ErrorCode.OAUTH_PROVIDER_UNAVAILABLE);
         }
 
         @Test

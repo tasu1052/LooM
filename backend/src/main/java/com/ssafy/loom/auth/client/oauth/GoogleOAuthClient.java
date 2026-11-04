@@ -8,7 +8,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
 
 /**
  * 구글: {@code oauth2.googleapis.com/token} 응답의 id_token 에서 sub · email · email_verified · name 을
@@ -22,7 +21,6 @@ public class GoogleOAuthClient extends AbstractOAuthClient {
 
     private static final Set<String> ISSUERS =
             Set.of("accounts.google.com", "https://accounts.google.com");
-    private static final ObjectMapper JSON = new ObjectMapper();
 
     public GoogleOAuthClient(OAuthProperties properties) {
         super(properties, properties.google());
