@@ -30,7 +30,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-/** COLOR-01 접수 → 비동기 진단 → COLOR-02 폴링을 HTTP → DB 까지. AI 는 가짜로 바꿔 끼운다. */
+/** COLOR-01 접수 → 비동기 진단 → COLOR-02 폴링을 HTTP → DB 까지. AI 호출(진단기)은 목으로 바꿔 끼운다. */
 @SpringBootTest
 @AutoConfigureMockMvc
 class PersonalColorDiagnosisApiTest {
@@ -91,6 +91,21 @@ class PersonalColorDiagnosisApiTest {
                         jsonPath("$.data.failureReason")
                                 .value("얼굴을 찾지 못했어요. 정면이 잘 보이게 다시 촬영해주세요."));
         assertThat(row(id).get("failure_code")).isEqualTo("FACE_NOT_FOUND");
+    }
+
+    @Test
+    void 사진_품질이_낮으면_FAILED_와_재촬영_안내() throws Exception {
+        given(diagnoser.diagnose(any(), anyString()))
+                .willReturn(Result.failed("LOW_QUALITY", "v1"));
+
+        int id = request(userId, FACE);
+
+        poll(userId, id)
+                .andExpect(jsonPath("$.data.status").value("FAILED"))
+                .andExpect(
+                        jsonPath("$.data.failureReason")
+                                .value("얼굴이 너무 작거나 사진 비율이 맞지 않아요. 얼굴이 크게 나오게 다시 촬영해주세요."));
+        assertThat(row(id).get("failure_code")).isEqualTo("LOW_QUALITY");
     }
 
     @Test
