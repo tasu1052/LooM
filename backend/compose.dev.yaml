@@ -1,0 +1,17 @@
+# 개발(dev 프로필) 전용 Redis. bootRun 시 spring-boot-docker-compose가 자동으로 띄우고 접속 정보를 주입합니다.
+# 앱을 꺼도 컨테이너는 계속 실행됩니다(start-only). 끄려면: docker compose -f compose.dev.yaml down
+# DB는 Docker가 아니라 SSH 터널로 RDS를 씁니다 (application-dev.properties).
+# 프로젝트 이름을 compose.yaml(테스트, 기본 이름 backend)과 분리: 테스트 종료 시 down 이 개발용 Redis를 건드리지 않도록
+name: loom-dev
+services:
+  redis:
+    image: redis:7.4-alpine   # 운영(loom-ansible)과 같은 버전
+    ports:
+      - "6379:6379"
+    # 운영과 같이 AOF로 영속 → 컨테이너를 다시 띄워도 로그인(refresh token) 유지
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+
+volumes:
+  redis-data:

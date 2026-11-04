@@ -20,6 +20,8 @@ repositories {
 
 dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+	// refresh token · 소셜 가입 signupToken 저장소 (DECISIONS #85 #87)
+	implementation 'org.springframework.boot:spring-boot-starter-data-redis'
 	// 스키마 마이그레이션: src/main/resources/db/migration/V*__*.sql
 	implementation 'org.springframework.boot:spring-boot-starter-flyway'
 	implementation 'org.flywaydb:flyway-database-postgresql'
@@ -35,7 +37,7 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-websocket'
 	compileOnly 'org.projectlombok:lombok'
 	runtimeOnly 'org.postgresql:postgresql'
-	// 로컬 실행/테스트 시 compose.yaml의 PostgreSQL을 자동 기동 (bootJar에는 포함되지 않음)
+	// 로컬 실행/테스트 시 compose 파일의 PostgreSQL · Redis를 자동 기동 (bootJar에는 포함되지 않음)
 	testAndDevelopmentOnly 'org.springframework.boot:spring-boot-docker-compose'
 	annotationProcessor 'org.projectlombok:lombok'
 	testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
