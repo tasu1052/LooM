@@ -4,3 +4,13 @@ pydantic-settings==2.7.0
 pytest==8.3.4
 httpx==0.28.1
 psycopg[binary]==3.2.6
+python-multipart==0.0.32
+
+# 퍼스널 컬러 진단 추론 (S15P31A104-44). CPU 기준 — Linux 에서 CUDA 없는 torch 가 필요하면
+# pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.7.1
+torchvision==0.22.1
+timm==1.0.30
+pyfacer==0.0.5
+numpy==2.2.6
+pillow==11.2.1

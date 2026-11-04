@@ -93,9 +93,9 @@ Index: personal_color_diagnoses(user_id)
 ### AI 메모
 
 ```text
-모델 · 버전: 퍼컬 분류 모델 (S15P31A104-23~27), model_version 을 이력에 저장 (#56)
+모델 · 버전: ConvNeXt 12톤 (S15P31A104-23~27), model_version 을 이력에 저장 (#56)
 입력: 얼굴 사진 1장
-출력: PersonalColor 12톤 code + confidence(0~1), 실패 시 failure_code (FACE_NOT_FOUND · MULTIPLE_FACES 등)
+출력: PersonalColor 12톤 code + confidence(0~1), 실패 시 failure_code (FACE_NOT_FOUND · MULTIPLE_FACES 등) — 계약은 color.md "BE ↔ AI" 절
 Timeout · Fallback: 타임아웃 값 TBD (실제 AI 연결 시). 초과 · 오류는 FAILED(AI_UNAVAILABLE)
 실패 코드 → 사용자 문장: FACE_NOT_FOUND · MULTIPLE_FACES · AI_UNAVAILABLE, 그 외는 공통 문장
 ```

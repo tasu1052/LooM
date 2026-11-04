@@ -37,12 +37,12 @@ export function DiagnosisResult({
 
       <section className="grid gap-3">
         <h3 className="text-ui-field-label text-fg">잘 어울리는 컬러 팔레트</h3>
-        <ul className="m-0 grid list-none grid-cols-3 gap-3 p-0 sm:grid-cols-6">
+        <ul className="m-0 grid max-w-lg list-none grid-cols-4 gap-3 p-0">
           {tone.palette.map((hex) => (
             <li key={hex} className="grid min-w-0 gap-2">
               <span
                 aria-hidden="true"
-                className="block aspect-square w-full border border-line"
+                className="block aspect-square w-full rounded-full border border-line"
                 // 팔레트 색은 진단 데이터(hex)라 디자인 토큰이 아니다. 데이터 값만 인라인으로 준다.
                 style={{ backgroundColor: hex }}
               />
