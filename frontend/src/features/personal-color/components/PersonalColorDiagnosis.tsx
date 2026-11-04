@@ -1,5 +1,6 @@
 import { useRef, useState, type ChangeEvent } from 'react'
 import { Button } from '../../../shared/ui/Button'
+import { Dialog } from '../../../shared/ui/Dialog'
 import type { PersonalColor } from '../../../shared/types/personalColor'
 import { useColorDiagnosis } from '../hooks/useColorDiagnosis'
 import { CaptureGuide } from './CaptureGuide'
@@ -125,28 +126,6 @@ export function PersonalColorDiagnosis({
       )
     }
 
-    if (phase.step === 'submitting' || phase.step === 'analyzing') {
-      return (
-        <div className="grid gap-6">
-          <div className="border border-line bg-sunken p-6" role="status" aria-live="polite">
-            <p className="font-mono text-label-mono uppercase text-fg-accent">
-              {phase.step === 'submitting' ? 'Uploading' : 'Analyzing'}
-            </p>
-            <p className="mt-3 text-body-default text-fg">
-              {phase.step === 'submitting'
-                ? '사진을 안전하게 올리고 있어요.'
-                : '2초마다 진단 상태를 확인하고 있어요. 보통 금방 끝나요.'}
-            </p>
-          </div>
-          <div>
-            <Button variant="secondary" size="md" onClick={handleRetake}>
-              취소하고 다시 촬영
-            </Button>
-          </div>
-        </div>
-      )
-    }
-
     if (view.name === 'camera') {
       return (
         <div className="grid gap-6">
@@ -183,7 +162,8 @@ export function PersonalColorDiagnosis({
   }
 
   const { heading, description } = describeView()
-  const isBusy = confirming || phase.step === 'submitting' || phase.step === 'analyzing'
+  const diagnosing = phase.step === 'submitting' || phase.step === 'analyzing'
+  const isBusy = confirming || diagnosing
 
   return (
     <main className="flex min-w-0 flex-col px-6 pt-8 pb-8 sm:px-10 lg:min-h-svh lg:px-14 lg:pt-12 lg:pb-10">
@@ -215,6 +195,30 @@ export function PersonalColorDiagnosis({
           이전 단계
         </Button>
       </footer>
+
+      <Dialog
+        open={diagnosing}
+        onClose={handleRetake}
+        title="진단 중입니다"
+        actions={
+          <Button variant="secondary" size="md" onClick={handleRetake}>
+            취소하고 다시 촬영
+          </Button>
+        }
+      >
+        <div className="flex items-center gap-3" role="status" aria-live="polite">
+          <span aria-hidden="true" className="flex gap-1.5">
+            <span className="size-2 animate-dot-1 bg-fg-accent" />
+            <span className="size-2 animate-dot-2 bg-fg-accent" />
+            <span className="size-2 animate-dot-3 bg-fg-accent" />
+          </span>
+          <p>
+            {phase.step === 'submitting'
+              ? '사진을 안전하게 올리고 있어요.'
+              : 'AI가 얼굴의 톤을 분석하고 있어요. 보통 금방 끝나요.'}
+          </p>
+        </div>
+      </Dialog>
     </main>
   )
 }
