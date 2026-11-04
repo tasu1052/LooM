@@ -1,7 +1,10 @@
 package com.ssafy.loom.global.security;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -21,6 +24,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @WebMvcTest(controllers = SecurityConfigTest.SampleController.class)
@@ -33,7 +37,11 @@ import org.springframework.web.bind.annotation.RestController;
     SecurityConfigTest.SampleController.class
 })
 // 이 테스트는 DB 가 필요 없어서 테스트용 PostgreSQL 컨테이너를 띄우지 않는다
-@TestPropertySource(properties = "spring.docker.compose.enabled=false")
+@TestPropertySource(
+        properties = {
+            "spring.docker.compose.enabled=false",
+            "loom.cors.allowed-origins=https://loom.ai.kr,http://localhost:5173"
+        })
 class SecurityConfigTest {
 
     private static final String SECRET = "test-only-jwt-secret-not-for-real-use-0123456789";
@@ -99,6 +107,71 @@ class SecurityConfigTest {
                 .andExpect(status().isOk());
     }
 
+    @Test
+    void 허용된_출처의_preflight_는_CORS_헤더와_함께_200() throws Exception {
+        mockMvc.perform(
+                        options("/api/auth/ping")
+                                .header(HttpHeaders.ORIGIN, "https://loom.ai.kr")
+                                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST")
+                                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "content-type"))
+                .andExpect(status().isOk())
+                .andExpect(
+                        header().string(
+                                        HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN,
+                                        "https://loom.ai.kr"))
+                .andExpect(header().doesNotExist(HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS));
+    }
+
+    @Test
+    void 보호된_경로의_preflight_도_토큰_없이_통과한다() throws Exception {
+        mockMvc.perform(
+                        options("/api/sample/me")
+                                .header(HttpHeaders.ORIGIN, "https://loom.ai.kr")
+                                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET")
+                                .header(
+                                        HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS,
+                                        "authorization"))
+                .andExpect(status().isOk())
+                .andExpect(
+                        header().string(
+                                        HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN,
+                                        "https://loom.ai.kr"));
+    }
+
+    @Test
+    void 허용된_출처의_실제_요청에_CORS_헤더가_붙는다() throws Exception {
+        mockMvc.perform(post("/api/auth/ping").header(HttpHeaders.ORIGIN, "http://localhost:5173"))
+                .andExpect(status().isOk())
+                .andExpect(
+                        header().string(
+                                        HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN,
+                                        "http://localhost:5173"));
+    }
+
+    @Test
+    void 인증_실패_401_에도_CORS_헤더가_붙어_프론트가_오류를_읽을_수_있다() throws Exception {
+        mockMvc.perform(get("/api/sample/me").header(HttpHeaders.ORIGIN, "https://loom.ai.kr"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(
+                        header().string(
+                                        HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN,
+                                        "https://loom.ai.kr"));
+    }
+
+    @Test
+    void 허용하지_않은_출처는_403() throws Exception {
+        mockMvc.perform(
+                        options("/api/auth/ping")
+                                .header(HttpHeaders.ORIGIN, "https://evil.example.com")
+                                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST"))
+                .andExpect(status().isForbidden())
+                .andExpect(header().doesNotExist(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN));
+        mockMvc.perform(
+                        post("/api/auth/ping")
+                                .header(HttpHeaders.ORIGIN, "https://evil.example.com"))
+                .andExpect(status().isForbidden());
+    }
+
     @RestController
     static class SampleController {
 
@@ -109,6 +182,11 @@ class SecurityConfigTest {
 
         @GetMapping("/api/auth/ping")
         ResponseEntity<ApiResponse<String>> ping() {
+            return ResponseEntity.ok(ApiResponse.success("pong"));
+        }
+
+        @PostMapping("/api/auth/ping")
+        ResponseEntity<ApiResponse<String>> pingPost() {
             return ResponseEntity.ok(ApiResponse.success("pong"));
         }
     }
