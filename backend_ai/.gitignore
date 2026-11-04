@@ -3,3 +3,6 @@ __pycache__/
 .venv/
 .env
 .pytest_cache/
+# 모델 가중치는 git 밖 보관 (S15P31A104-44)
+*.pth
+*.pt

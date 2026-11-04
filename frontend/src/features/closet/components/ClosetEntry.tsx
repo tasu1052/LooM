@@ -1,0 +1,221 @@
+import { useState } from 'react'
+import { Link } from 'react-router'
+import { ApiError } from '../../../shared/api/apiError'
+import { getErrorMessage } from '../../../shared/api/errorMessages'
+import { Button } from '../../../shared/ui/Button'
+import { Chip } from '../../../shared/ui/Chip'
+import { Dialog } from '../../../shared/ui/Dialog'
+import { Tab, TabList } from '../../../shared/ui/Tab'
+import { useToast } from '../../../shared/ui/toastContext'
+import { deleteClosetClothes, deleteClosetOutfit } from '../api'
+import { useCloset } from '../hooks/useCloset'
+import {
+  CATEGORY_CHIPS,
+  CLOSET_TABS,
+  closetItemKey,
+  EMPTY_DRAFT,
+  slotOfCategory,
+  type ClosetItem,
+  type ClothesSummary,
+  type CodyDraft,
+  type Slot,
+} from '../types'
+import { ClosetCard } from './ClosetCard'
+import { CodyPanel } from './CodyPanel'
+
+/**
+ * 나의 옷장 (spec/04). 왼쪽은 전체 · 단벌 · 세트 탭 목록, 오른쪽은 내 코디 패널 —
+ * 옷장에서 고른 옷을 슬롯별로 조합해 코디를 만든다 (OUTFIT-01).
+ * 단벌 · 세트 삭제는 서로 연쇄 없음 (#60) — 확인 문구로 알려 준다.
+ */
+export function ClosetEntry() {
+  const showToast = useToast()
+  const { filter, changeFilter, page, totalPages, goToPage, items, error, isFetching, refetch } =
+    useCloset()
+  const [draft, setDraft] = useState<CodyDraft>(EMPTY_DRAFT)
+  const [pendingDelete, setPendingDelete] = useState<ClosetItem | null>(null)
+  const [isDeleting, setIsDeleting] = useState(false)
+
+  /** 단벌 클릭 → 카테고리에 맞는 슬롯에 담는다 (슬롯당 1개, #32). 직접 고치면 세트 유래가 아니다 */
+  function pickClothes(clothes: ClothesSummary) {
+    const slot = slotOfCategory(clothes.category)
+    if (!slot) {
+      showToast({ message: '코디 슬롯을 알 수 없는 옷이에요.' })
+      return
+    }
+    setDraft((prev) => ({ slots: { ...prev.slots, [slot]: clothes }, fromSetId: null }))
+  }
+
+  /** 세트 클릭 → 구성 그대로 담고 유래를 기억한다 (#76) */
+  function pickSet(item: ClosetItem) {
+    setDraft({ slots: { ...item.clothesList }, fromSetId: item.closetEntryId })
+  }
+
+  function removeSlot(slot: Slot) {
+    setDraft((prev) => {
+      const slots = { ...prev.slots }
+      delete slots[slot]
+      return { slots, fromSetId: null }
+    })
+  }
+
+  async function handleDelete() {
+    if (!pendingDelete) return
+    setIsDeleting(true)
+    try {
+      if (pendingDelete.type === 'SINGLE') await deleteClosetClothes(pendingDelete.closetEntryId)
+      else await deleteClosetOutfit(pendingDelete.closetEntryId)
+    } catch (err) {
+      // 404 = 이미 지워진 것으로 보고 목록에서만 뺀다 (closet-clothes.md)
+      if (!(err instanceof ApiError && err.status === 404)) {
+        showToast({ message: getErrorMessage(err, '삭제하지 못했어요.') })
+        setIsDeleting(false)
+        return
+      }
+    }
+    refetch()
+    showToast({ message: '옷장에서 삭제했어요' })
+    setIsDeleting(false)
+    setPendingDelete(null)
+  }
+
+  const isFirstLoading = items === null && !error
+
+  return (
+    <section className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(280px,340px)]">
+      <div className="flex flex-col gap-6">
+        <TabList aria-label="옷장 보기">
+          {CLOSET_TABS.map((tab) => (
+            <Tab
+              key={tab.value}
+              size="sm"
+              active={filter.type === tab.value}
+              aria-controls="closet-items"
+              onClick={() => changeFilter({ ...filter, type: tab.value })}
+            >
+              {tab.label}
+            </Tab>
+          ))}
+        </TabList>
+        {filter.type === 'SINGLE' && (
+          <div role="group" aria-label="카테고리 필터" className="flex flex-wrap gap-2">
+            {CATEGORY_CHIPS.map((chip) => (
+              <Chip
+                key={chip.label}
+                selected={filter.category === chip.value}
+                onClick={() => changeFilter({ ...filter, category: chip.value })}
+              >
+                {chip.label}
+              </Chip>
+            ))}
+          </div>
+        )}
+        <div id="closet-items" role="tabpanel" className="flex flex-col gap-6">
+          {error && (
+            <div className="flex flex-col items-start gap-4">
+              <p role="alert" className="text-body-small text-danger">
+                {error}
+              </p>
+              <Button variant="secondary" size="md" onClick={refetch}>
+                다시 시도
+              </Button>
+            </div>
+          )}
+          {isFirstLoading && (
+            <p role="status" className="text-body-small text-fg-muted">
+              옷장을 불러오고 있어요.
+            </p>
+          )}
+          {items !== null && items.length === 0 && (
+            <p role="status" className="text-body-small text-fg-muted">
+              {filter.type === 'SET'
+                ? '담은 세트가 없어요. 추천 완성 화면에서 세트를 담아보세요.'
+                : '옷장이 비어 있어요. 추천에서 마음에 드는 옷을 담아보세요.'}{' '}
+              <Link to="/recommend" className="text-ui-link text-fg">
+                추천 받으러 가기
+              </Link>
+            </p>
+          )}
+          {items !== null && items.length > 0 && (
+            <ul className="m-0 grid list-none grid-cols-3 gap-4 p-0 xl:grid-cols-4">
+              {items.map((item) => (
+                <ClosetCard
+                  key={closetItemKey(item)}
+                  item={item}
+                  onPick={() =>
+                    item.type === 'SINGLE' && item.clothes
+                      ? pickClothes(item.clothes)
+                      : pickSet(item)
+                  }
+                  onDelete={() => setPendingDelete(item)}
+                />
+              ))}
+            </ul>
+          )}
+          {totalPages > 1 && (
+            <nav aria-label="옷장 페이지" className="flex items-center justify-center gap-2">
+              <Button
+                variant="ghost"
+                size="md"
+                disabled={isFetching || page === 0}
+                onClick={() => goToPage(page - 1)}
+                className="h-8 px-2 text-body-caption"
+              >
+                이전
+              </Button>
+              {Array.from({ length: totalPages }, (_, index) => (
+                <Button
+                  key={index}
+                  variant={index === page ? 'primary' : 'ghost'}
+                  size="md"
+                  aria-current={index === page ? 'page' : undefined}
+                  disabled={isFetching}
+                  onClick={() => goToPage(index)}
+                  className="h-8 px-3 text-body-caption"
+                >
+                  {index + 1}
+                </Button>
+              ))}
+              <Button
+                variant="ghost"
+                size="md"
+                disabled={isFetching || page >= totalPages - 1}
+                onClick={() => goToPage(page + 1)}
+                className="h-8 px-2 text-body-caption"
+              >
+                다음
+              </Button>
+            </nav>
+          )}
+        </div>
+      </div>
+      <CodyPanel draft={draft} onRemoveSlot={removeSlot} onReset={() => setDraft(EMPTY_DRAFT)} />
+      <Dialog
+        open={pendingDelete !== null}
+        onClose={() => {
+          if (!isDeleting) setPendingDelete(null)
+        }}
+        title={pendingDelete?.type === 'SET' ? '세트를 삭제할까요?' : '단벌을 삭제할까요?'}
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              size="md"
+              disabled={isDeleting}
+              onClick={() => setPendingDelete(null)}
+            >
+              취소
+            </Button>
+            <Button size="md" disabled={isDeleting} onClick={handleDelete}>
+              삭제
+            </Button>
+          </>
+        }
+      >
+        {pendingDelete?.type === 'SET'
+          ? '구성 단벌은 옷장에 남아요.'
+          : '이 단벌로 만든 세트와 코디는 그대로 남아요.'}
+      </Dialog>
+    </section>
+  )
+}

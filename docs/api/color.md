@@ -20,6 +20,77 @@ COLOR 는 유일한 **접수 → 폴링** 비동기 도메인이다 ([API.md 1.4
 | 결과 체계 | `PersonalColor` 12톤 + `confidence` DECIMAL(5,4) 0~1 (#37 #38 #58). 한글명 · 설명 · 팔레트는 DB 시드(`personal_color` · `personal_color_palette`) |
 | 재진단 | 횟수 제한 없음 (#41) |
 
+## BE ↔ AI — `POST /color/diagnose` (S15P31A104-44)
+
+BE 가 접수된 진단을 처리할 때 호출하는 **내부** FastAPI 엔드포인트 (`backend_ai/app/api/routes/color.py`).
+외부 공개 API 가 아니므로 `/api` 접두어 · `data` 래퍼 · 인증([API.md 1.2~1.3](../API.md))을 쓰지 않는다.
+구현: facer 얼굴 검출·파싱으로 얼굴+머리만 남긴 뒤(RGB-M) ConvNeXt 12톤 분류. 사진은 응답 후 즉시 폐기한다 (#39).
+
+### Request
+
+```http
+POST /color/diagnose
+Content-Type: multipart/form-data
+```
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `image` | File | Y | 얼굴 사진 1장 (COLOR-01 로 받은 원본 그대로) |
+
+### Response — `200 OK`
+
+파이프라인이 끝까지 돌면 성공·실패 모두 `200`. `status` 로 구분한다 (`null` 필드는 생략).
+
+```json
+{ "status": "COMPLETED", "personalColor": "SPRING_BRIGHT", "confidence": 0.9731,
+  "modelVersion": "convnext_base_20261028_v1", "elapsedMs": 2100 }
+```
+
+```json
+{ "status": "FAILED", "failureCode": "FACE_NOT_FOUND", "failureMessage": "얼굴을 찾지 못했습니다. …",
+  "modelVersion": "convnext_base_20261028_v1", "elapsedMs": 850 }
+```
+
+| 필드 | 타입 | 설명 |
+|---|---|---|
+| `status` | String | `COMPLETED` \| `FAILED` — BE 가 `DiagnosisStatus` 전이에 사용 (#56) |
+| `personalColor` | String | COMPLETED 만. [API.md 4장](../API.md) `PersonalColor` 12톤 값 |
+| `confidence` | Number | COMPLETED 만. 0~1, 소수 4자리 — DECIMAL(5,4) (#38) |
+| `failureCode` | String | FAILED 만. 아래 표. `personal_color_diagnoses.failure_code` 로 저장 |
+| `failureMessage` | String | FAILED 만. 사용자 표시용 한글 문구 (`failure_reason` 저장용) |
+| `modelVersion` | String | 체크포인트 버전. 이력에 저장 (#56) |
+| `elapsedMs` | Integer | AI 서버 내부 처리 시간 |
+
+### failureCode (ErrorCode 가 아니라 진단 실패 사유 값)
+
+[API.md 5장](../API.md) ErrorCode 와 별개 네임스페이스 — HTTP 오류가 아니라 "진단이 왜 FAILED 인가"다.
+
+| 값 | 조건 |
+|---|---|
+| `FACE_NOT_FOUND` | 얼굴 검출 0건 |
+| `MULTIPLE_FACES` | 얼굴 검출 2건 이상 |
+| `LOW_QUALITY` | 사진 비율·해상도 미달, 얼굴 마스크가 기준(100px)보다 작음 |
+| `INVALID_IMAGE` | 이미지 디코딩 불가 |
+
+### HTTP 오류 (BE 처리 기준)
+
+| HTTP | 조건 | BE 처리 |
+|---|---|---|
+| `422` | `image` part 누락 (FastAPI 검증) | BE 버그 — FAILED 처리 후 조사 |
+| `503` | 모델·가중치 로드 실패 (`detail` 에 사유) | 재시도 대상. COLOR-01 접수 시점이면 `AI_SERVICE_UNAVAILABLE` |
+| 연결 실패 · 타임아웃 | AI 서버 다운 | 타임아웃 값 · 재시도 정책 **TBD** (비동기 인프라와 함께 결정) |
+
+### AI 메모
+
+```text
+모델 · 버전: timm convnext_base.fb_in22k_ft_in1k 파인튜닝 (S15P31A104-23~25 · FFHQ 재학습 -85), 체크포인트 convnext_base_20261028_v1
+입력: multipart image 1장 → facer(retinaface + FaRL LaPa) 마스킹 → 224×224
+출력: PersonalColor + confidence, 실패 시 failureCode
+가중치: git 밖. backend_ai .env 의 COLOR_CHECKPOINT · FACER_WEIGHTS_DIR (.env.example 참조)
+Timeout · Fallback: 처리 목표 ≤ 5초 — CPU(torch 2.7.1) 실측 워밍업 후 3.6~4.9초(1384×920 입력 3.8초),
+  모델 로드 포함 첫 요청 11.4초, 실패 응답(FACE_NOT_FOUND 등)은 0.1초 내. BE 측 타임아웃 TBD
+```
+
 ## 이 도메인의 ErrorCode
 
 [API.md 5장](../API.md)의 공통 코드만 쓴다. 새 코드 없음.
