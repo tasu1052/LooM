@@ -45,7 +45,7 @@ Authorization: Bearer {accessToken}
 {
   "data": {
     "email": "user@example.com",
-    "username": "루미",
+    "username": "루미", "provider": "EMAIL",
     "information": {
       "gender": "MALE",
       "ageGroup": "EARLY_TWENTIES",
@@ -65,7 +65,7 @@ Authorization: Bearer {accessToken}
 | 필드 | 타입 | 설명 |
 |---|---|---|
 | `email` | String | 가입 이메일 |
-| `username` | String | 닉네임 |
+| `username` · `provider` | String · `AuthProvider` | 닉네임 · 가입 방식. `EMAIL` 이 아니면(소셜 회원) FE 가 비밀번호 변경 메뉴를 숨긴다 (#86) |
 | `information.gender` · `ageGroup` | `Gender` · `AgeGroup` | 가입 시 저장 (#73). `ageGroup` 은 USER-03 으로 변경 |
 | `information.heightCm` · `weightKg` | Number \| null | 키(cm) · 몸무게(kg) |
 | `information.personalFit` | `Fit` \| null | 선호 핏 |

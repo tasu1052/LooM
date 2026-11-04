@@ -8,6 +8,7 @@ import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.Optional;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
@@ -57,6 +58,15 @@ public class OAuthSignupTokenStore {
         }
         redis.opsForValue().set(TOKEN_PREFIX + hash, json.writeValueAsString(claim), TTL);
         return token;
+    }
+
+    /** 번호표를 꺼내면서 지운다 (GETDEL, 1회용). 동시에 같은 번호표가 와도 하나만 값을 받는다. 없거나 만료 · 이미 썼으면 empty. */
+    public Optional<SignupClaim> consume(String token) {
+        String value = redis.opsForValue().getAndDelete(TOKEN_PREFIX + sha256(token));
+        if (value == null) return Optional.empty();
+        SignupClaim claim = json.readValue(value, SignupClaim.class);
+        redis.delete(ACTIVE_PREFIX + claim.provider() + ":" + claim.providerUserId());
+        return Optional.of(claim);
     }
 
     static String sha256(String raw) {

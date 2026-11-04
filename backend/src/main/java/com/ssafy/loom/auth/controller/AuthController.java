@@ -3,6 +3,7 @@ package com.ssafy.loom.auth.controller;
 import com.ssafy.loom.auth.dto.request.ConfirmVerificationCodeRequest;
 import com.ssafy.loom.auth.dto.request.LoginRequest;
 import com.ssafy.loom.auth.dto.request.OAuthLoginRequest;
+import com.ssafy.loom.auth.dto.request.OAuthSignupRequest;
 import com.ssafy.loom.auth.dto.request.PasswordResetRequest;
 import com.ssafy.loom.auth.dto.request.SendVerificationEmailRequest;
 import com.ssafy.loom.auth.dto.request.SignupRequest;
@@ -76,6 +77,14 @@ public class AuthController {
     public ResponseEntity<ApiResponse<OAuthLoginResponse>> oauthLogin(
             @PathVariable String provider, @Valid @RequestBody OAuthLoginRequest request) {
         return ResponseEntity.ok(ApiResponse.success(oAuthLoginService.login(provider, request)));
+    }
+
+    /** AUTH-09. 소셜 첫 가입 후 바로 로그인 (이메일 가입 #15 와 다름). "signup" 은 provider 가 아니다 — 고정 경로가 먼저 매칭된다 */
+    @PostMapping("/oauth/signup")
+    public ResponseEntity<ApiResponse<LoginResponse>> oauthSignup(
+            @Valid @RequestBody OAuthSignupRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success(oAuthLoginService.signup(request)));
     }
 
     /** AUTH-05 */

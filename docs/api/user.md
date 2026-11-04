@@ -16,7 +16,7 @@
 
 | 항목 | 기준 |
 |---|---|
-| 프로필 응답 구조 | USER-01 의 `email` · `username` · `information{...}` · `styles[]` · `situations[]` · `onboardingCompleted` · `createdAt`. 다른 API 가 프로필을 돌려줄 때도 같은 구조 |
+| 프로필 응답 구조 | USER-01 의 `email` · `username` · `provider` · `information{...}` · `styles[]` · `situations[]` · `onboardingCompleted` · `createdAt`. 다른 API 가 프로필을 돌려줄 때도 같은 구조 |
 | `information` 필드 | `gender` `ageGroup` `heightCm` `weightKg` `personalFit` `personalColor`. 성별 · 연령대는 가입(AUTH-03)에서 저장하고 온보딩에서 재입력하지 않는다 (#73) |
 | 키 · 몸무게 | DECIMAL(5,2), JSON 은 Number. 선택 입력 — 없으면 `null`. 범위 **키 100~250 · 몸무게 30~200**, 소수 둘째 자리까지 |
 | 취향 배열 | `styles` ≥ 1, 값은 [API.md 4장](../API.md)의 `Style`. 쓰기는 **전체 교체**, 배열 내 중복은 `400` ([API.md 1.6](../API.md)). 저장은 `user_information.style` JSONB 배열 (#82). **상황은 받지 않는다** — 추천 요청(RECOM-01)마다 상황 · 예산을 고른다. 응답 `situations[]` 는 FE 호환용으로 항상 `[]` |
@@ -25,13 +25,14 @@
 
 ## 이 도메인의 ErrorCode
 
-[API.md 5장](../API.md)의 공통 코드만 쓴다. 새 코드 없음.
+[API.md 5장](../API.md)의 코드만 쓴다.
 
 | HTTP | Code | 쓰는 곳 |
 |---|---|---|
 | `400` | `VALIDATION_ERROR` | 형식 · 범위 · 배열 중복 · 허용 키 밖 필드 (`fields` 에 필드 · 사유) |
 | `401` | `UNAUTHORIZED` | 토큰 없음 · 만료, USER-04 현재 비밀번호 불일치 |
 | `403` | `ONBOARDING_REQUIRED` | USER-03 을 온보딩 완료 전에 호출 ([user-profile.md](user-profile.md)) |
+| `409` | `SOCIAL_ACCOUNT` | USER-04 를 소셜 회원이 호출 (비밀번호 없음, #86) |
 
 ## 체크리스트
 
