@@ -78,7 +78,7 @@ Content-Type: multipart/form-data
 |---|---|---|
 | `422` | `image` part 누락 (FastAPI 검증) | BE 버그 — FAILED 처리 후 조사 |
 | `503` | 모델·가중치 로드 실패 (`detail` 에 사유) | 재시도 대상. COLOR-01 접수 시점이면 `AI_SERVICE_UNAVAILABLE` |
-| 연결 실패 · 타임아웃 | AI 서버 다운 | 타임아웃 값 · 재시도 정책 **TBD** (비동기 인프라와 함께 결정) |
+| 연결 실패 · 타임아웃 | AI 서버 다운 · 응답 지연 | 연결 2초 · 읽기 20초(`loom.ai.color-timeout`), 재시도 없음 → FAILED(`AI_UNAVAILABLE`) (S15P31A104-102) |
 
 ### AI 메모
 
@@ -88,7 +88,8 @@ Content-Type: multipart/form-data
 출력: PersonalColor + confidence, 실패 시 failureCode
 가중치: git 밖. backend_ai .env 의 COLOR_CHECKPOINT · FACER_WEIGHTS_DIR (.env.example 참조)
 Timeout · Fallback: 처리 목표 ≤ 5초 — CPU(torch 2.7.1) 실측 워밍업 후 3.6~4.9초(1384×920 입력 3.8초),
-  모델 로드 포함 첫 요청 11.4초, 실패 응답(FACE_NOT_FOUND 등)은 0.1초 내. BE 측 타임아웃 TBD
+  모델 로드 포함 첫 요청 11.4초, 실패 응답(FACE_NOT_FOUND 등)은 0.1초 내.
+  운영 EC2(2코어·4스레드) 실측 5.4~6.3초. BE 읽기 타임아웃 20초 (-102)
 ```
 
 ## 이 도메인의 ErrorCode

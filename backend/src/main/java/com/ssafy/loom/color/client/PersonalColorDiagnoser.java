@@ -3,7 +3,7 @@ package com.ssafy.loom.color.client;
 import java.math.BigDecimal;
 
 /**
- * 얼굴 사진 → 퍼스널 컬러. 실제 구현은 FastAPI {@code /color/diagnose} (S15P31A104-44) 를 부른다.
+ * 얼굴 사진 → 퍼스널 컬러. 구현은 {@link AiColorDiagnoseClient} (FastAPI {@code /color/diagnose}).
  *
  * <p>AI 서버 장애 · 타임아웃은 {@link com.ssafy.loom.global.exception.BusinessException}
  * (AI_SERVICE_UNAVAILABLE) 로 던진다. 얼굴을 못 찾는 등 사진 문제는 {@link Result#failed} 로 돌려준다.
