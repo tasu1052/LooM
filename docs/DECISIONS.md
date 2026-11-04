@@ -108,7 +108,7 @@
 | 50 | 10-27 | ~~`AgeGroup` 3구간: UNDER_20 · TWENTIES · THIRTIES_PLUS~~ | #20 변경. **변경됨 → #67** | USER-02/03 |
 | 51 | 10-27 | 체형 → 선호 핏 `Fit` SLIM · STANDARD · OVER. 의류 `fit` 과 공용 enum | #43 변경 | `user_information.personal_fit` |
 | 52 | 10-27 | 응답: 성공 `{ "data": … }` 래핑 · 본문 없으면 204 · 오류 `{ error: {code,message,fields}, requestId }` · 시간 UTC ISO 8601 · 가격 KRW 문자열 | #5 변경 | API 전체 |
-| 53 | 10-27 | 인증 기본안: access 30분 **단일 토큰**, 만료 후 재로그인. AUTH-06/07 은 refresh 저장소·쿠키/CSRF 정책 선행 후 도입 (보류) | #3 변경 | AUTH · ERD |
+| 53 | 10-27 | ~~인증 기본안: access 30분 **단일 토큰**, 만료 후 재로그인. AUTH-06/07 은 refresh 저장소·쿠키/CSRF 정책 선행 후 도입 (보류)~~ | #3 변경. **변경됨 → #87** | AUTH · ERD |
 | 54 | 10-27 | 피드백은 의류 단위 `POST /clothes/{id}/like·dislike` **1회 등록, 변경·취소 불가** | #30 등록 방식 변경 | RECOM-03/04 |
 | 55 | 10-27 | 추천은 **동기**. 요청 1회 = `recommendations` 1행, 조건·적용 프로필·결과 전부 `context_snapshot` JSON (별도 결과 테이블 없음) | 과거 추천은 불변 스냅샷 | RECOM-01/02 |
 | 56 | 10-27 | 퍼컬 진단 **이력 보관** (`personal_color_diagnoses`) · 상태 PENDING·PROCESSING·COMPLETED·FAILED · 실패 코드/사유 저장 | #39 일부 변경 | COLOR |
@@ -121,7 +121,7 @@
 | 63 | 10-27 | USER-05 회원 탈퇴 · OUTFIT-04 코디 수정은 **보류** (명세 제외, 재논의) | #18 변경. 코디는 삭제 후 재생성 | USER · OUTFIT |
 | 64 | 10-26 | ~~SLIM · REGULAR · OVER 는 체형이 아니라 **선호 핏** `FitPreference`. 체형은 받지 않음 (키 · 몸무게로 충분)~~ | master 구 #48. 취지 유지, 값·이름 **변경됨 → #51** (`Fit` SLIM·STANDARD·OVER, 의류 fit 공용) | USER-02 · erd |
 | 65 | 10-26 | Jira 유형은 `작업` 만. 라벨은 플랫폼 + `loom` + `loom-<domain>` | master 구 #49 — 번호 충돌로 이동 | create-jira 스킬 |
-| 66 | 10-28 | FE access token과 만료 시각은 **sessionStorage + 메모리**에 보관. 새로고침 시 USER-01로 온보딩 상태를 확인한 뒤 보호 화면 표시. 저장소 불가 시 메모리로 동작 | #53 단일 토큰 유지. refresh 없음, 만료와 보호 API 401에서 폐기. 비밀번호와 verificationToken은 영속 저장하지 않음 | [frontend-foundation](design/frontend-foundation.md) · S15P31A104-36 |
+| 66 | 10-28 | ~~FE access token과 만료 시각은 **sessionStorage + 메모리**에 보관. 새로고침 시 USER-01로 온보딩 상태를 확인한 뒤 보호 화면 표시. 저장소 불가 시 메모리로 동작~~ | **변경됨 → #88**. #53 단일 토큰 유지. refresh 없음, 만료와 보호 API 401에서 폐기. 비밀번호와 verificationToken은 영속 저장하지 않음 | [frontend-foundation](design/frontend-foundation.md) · S15P31A104-36 |
 | 67 | 10-28 | FE 스타일은 **Tailwind CSS v4** + CSS 변수 토큰, 애니메이션은 **Motion**(`motion/react`), 컴포넌트 미리보기는 개발 전용 `/dev/ui`. 디자인 기준 파일은 Figma `LooM` | CODE-STYLE 스타일 TBD 확정. Tailwind 기본 색 · 모서리 제거, 토큰 밖 값 금지. Storybook 안 씀 | [design-system](design/design-system/README.md) · CODE-STYLE · S15P31A104-37 |
 | 68 | 10-28 | `AgeGroup` **4구간**: UNDER_20(10대) · EARLY_TWENTIES(20대 초반) · LATE_TWENTIES(20대 후반) · THIRTIES_PLUS(30대 이상) | #50 변경. DB 는 V2 마이그레이션으로 CHECK 교체. FE 온보딩(-43) 선택지 갱신 필요 | USER-02/03 · 추천 입력 · `user_information.age_group` |
 | 69 | 10-28 | **통합은 `master` 하나, 배포는 포인터**: 모든 MR 은 `master`. `FE-main` · `BE-main` 은 배포 시 `master` 를 fast-forward 하는 브랜치 (push 하면 Jenkins 가 자기 폴더 바뀐 것만 배포) | 세 갈래 갈라짐 방지. `BE-main` 은 !10 머지 후 생성, `FE-main` 의 -37 은 `master` 로 먼저 합침. `dev-*` 폐기 | [CONTRIBUTING §4](../.gitlab/CONTRIBUTING.md) · Jenkinsfile · mr-creator |
@@ -151,6 +151,17 @@
 |---|---|---|---|---|
 | 82 | 11-03 | 사용자 선호 스타일은 `user_information.style` **JSONB 배열** `["CASUAL_DAILY", "STREET_HIPHOP"]` 로 저장. `user_styles` · `user_situations` 테이블 폐기 (상황은 온보딩 · 마이페이지에서 받지 않음). 온보딩 전 NULL. 같은 V7 에서 V5 가 남긴 `clothes` 의 `fit` · `season` CHECK 제거 (ALTER TYPE 이 CHECK 를 재파싱해 유지했던 버그 — Jev JSON INSERT 전부 실패) | #49 저장 방식 변경. API 계약(USER-01/02/03 의 `styles[]`) 은 그대로, `situations[]` 응답은 FE 호환용 항상 `[]`. 데이터 이관 없음. Migration V7 | `user_information` · `clothes` · USER · RECOM 입력 · [erd.md](design/erd.md) · S15P31A104-89 |
 
+### 11-04 소셜 로그인 · refresh token
+
+| # | 날짜 | 결정 | 비고 | 영향 |
+|---|---|---|---|---|
+| 83 | 11-04 | 소셜 제공자는 **카카오 · 구글 · 네이버**. 제공자가 **FE 콜백** `/oauth/callback/{provider}` 로 code 를 주면 FE 가 AUTH-08 로 넘기고, **BE 가 code 를 교환**한다. state 는 FE 가 만들고 검증(네이버는 BE 로도 전달). client secret 은 BE 환경변수만 | BE 콜백 방식은 토큰을 URL · 쿠키로 다시 넘겨야 해서 제외. access 를 응답 body 로 주는 현행 구조를 유지 | AUTH-08 · FE 콜백 · [api/auth-social.md](api/auth-social.md) · S15P31A104-91~94 |
+| 84 | 11-04 | 소셜 회원은 `users.provider`(`AuthProvider` EMAIL · KAKAO · GOOGLE · NAVER) + `provider_user_id` UNIQUE 로 식별. 이메일은 **제공자가 인증한 값 필수**. **계정 연결 없음**: 같은 이메일이 다른 방식으로 가입돼 있으면 `409 EMAIL_ALREADY_EXISTS` | 회원 1명 = 가입 방식 1개라 별도 연결 테이블 없음. 소셜 회원 `password_hash` NULL | `users` · AUTH-08/09 · ERD |
+| 85 | 11-04 | 소셜 첫 가입: AUTH-08 이 **signupToken**(랜덤 32바이트, **Redis** 에 SHA-256 키, **TTL 10분 · 1회용**)을 주고, AUTH-09 가 닉네임 · 성별 · 연령대 · `termsAgreed` 로 가입 후 **바로 로그인**(토큰 발급). 제공자 닉네임은 `suggestedUsername` 기본값으로만 (네이버는 받지 않음) | #74 의 API · 첫 가입 후 토큰 발급 시점 TBD 확정. 저장소는 #87 의 Redis 를 같이 쓴다. 이메일 가입 #15 와 달리 자동 로그인 | AUTH-08/09 · [spec/01](spec/01-auth.md) · S15P31A104-93 · 95 |
+| 86 | 11-04 | 소셜 회원은 비밀번호 기능이 없다: AUTH-04 `401`, AUTH-01(PASSWORD_RESET) · AUTH-05 · USER-04 `409 SOCIAL_ACCOUNT`. FE 는 USER-01 의 `provider` 로 마이페이지 비밀번호 변경 메뉴를 숨긴다 | 비밀번호 찾기는 로그인 전이라 숨길 수 없어 BE 가 막는다. 숨김과 별개로 BE 도 거부 (직접 호출 대비) | AUTH-01/04/05 · USER-01/04 · S15P31A104-93 · 95 |
+| 87 | 11-04 | **refresh token 도입**: access JWT 30분(body) + refresh 불투명 32바이트 **14일**(쿠키 `loom_refresh; HttpOnly; Secure; SameSite=Strict; Path=/api/auth`). 재발급마다 회전(슬라이딩), 로그인 1회 = `family_id`. 회전 10초 후 재사용은 탈취로 보고 family 폐기. 저장소는 **Redis** (SHA-256 키, TTL 로 자동 만료 — 정리 배치 없음). AUTH-05 · USER-04 성공 시 그 사용자 refresh 전부 폐기. CSRF 는 SameSite + `X-Loom-Client: web` 헤더. 운영 FE `loom.ai.kr` ↔ API `api.loom.ai.kr` 교차 출처(같은 사이트)라 AUTH-06 · 07 만 CORS credentials | #53 변경. 사용 중 30분 로그아웃 · 탭 닫으면 로그아웃 해소. **Redis 신규 도입** (로컬 · 테스트 compose, 운영 배포는 인프라). Redis 데이터가 날아가면 전원 재로그인 → 영속(AOF) 권장. 도입안 [plans/auth-refresh.md](plans/auth-refresh.md). access 블랙리스트 없음 (최대 30분 유효) | AUTH-04~09 · USER-04 · SecurityConfig · ERD · [api/auth-session.md](api/auth-session.md) · S15P31A104-96 · 97 |
+| 88 | 11-04 | FE access token 은 **지금처럼 sessionStorage + 메모리**에 보관. sessionStorage 에 없거나 만료면(새 탭 · 브라우저 재시작) AUTH-06 으로 복원, 보호 API 401 이면 1회 재발급 후 재시도, 만료 60초 전 선제 재발급. 재발급은 single-flight(탭 안 Promise 공유, 탭 사이 `navigator.locks`). AUTH-07 은 인증 없이 쿠키 기준, 항상 204 | #66 변경. 보관 위치는 그대로, 만료 · 401 때 폐기 대신 재발급. 메모리 전용 · 쿠키 전용은 FE 수정이 커서 제외 | FE session · client · AuthProvider · [frontend-foundation](design/frontend-foundation.md) · S15P31A104-98 |
+
 ## 추후 (범위 밖, 나중에 다시 논의)
 
 | 항목 | 출처 |
@@ -172,5 +183,6 @@
 |---|---|
 | 비동기 진단 인프라 — 임시 사진 저장 위치 · 큐 · 유실 복구 · 타임아웃 | COLOR-01/02 구현 |
 | 이용약관 본문·링크·버전, 소셜 가입 동의 필드 구조와 이력 저장 방식 | 이메일·소셜 가입 (#73·#74) |
-| 소셜 제공자 지원 범위, 인증·콜백·가입 완료 API, 계정 연결 정책과 첫 가입 후 토큰 발급 시점 | 소셜 로그인·가입 (#74) |
+| ~~소셜 제공자 지원 범위, 인증·콜백·가입 완료 API, 계정 연결 정책과 첫 가입 후 토큰 발급 시점~~ → #83~#86 | 소셜 로그인·가입 (#74) |
+| 운영 Redis 방식 (EC2 컨테이너 vs ElastiCache · 영속 설정) · "로그인 상태 유지" 선택 여부 · USER-04 후 현재 기기 유지 여부 (기본안: 전부 폐기 후 재로그인) | AUTH-06 · USER-04 · 배포 (#87) |
 | ID 생성 전략(BIGINT 여부) · FK ON DELETE · updated_at 자동 갱신 정책 | Migration |
