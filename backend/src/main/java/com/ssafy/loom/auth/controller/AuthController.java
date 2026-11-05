@@ -117,6 +117,17 @@ public class AuthController {
                 .body(ApiResponse.success(refreshed.body()));
     }
 
+    /** AUTH-07. 항상 204. 헤더가 없으면 family 는 두고 쿠키만 지운다 (CSRF 로 남의 로그인을 끊지 못하게, #87) */
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(
+            @CookieValue(name = RefreshCookies.NAME, required = false) String refreshToken,
+            @RequestHeader(name = CLIENT_HEADER, required = false) String client) {
+        if (client != null && !client.isBlank()) refreshService.logout(refreshToken);
+        return ResponseEntity.noContent()
+                .header(HttpHeaders.SET_COOKIE, refreshCookies.cleared().toString())
+                .build();
+    }
+
     /** AUTH-05 */
     @PostMapping("/password-reset")
     public ResponseEntity<Void> resetPassword(@Valid @RequestBody PasswordResetRequest request) {
