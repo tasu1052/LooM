@@ -66,6 +66,7 @@ export async function login(email: string, password: string) {
   const result = await apiRequest<LoginResponse>('/auth/login', {
     method: 'POST',
     auth: false,
+    credentials: 'include',
     json: { email, password },
   })
   if (
