@@ -44,7 +44,7 @@ const BADGE_TONES: NonNullable<BadgeProps['tone']>[] = [
 function Section({ title, node, children }: { title: string; node: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-6 border-t border-line-strong pt-6">
-      <header className="flex items-baseline gap-3">
+      <header className="flex flex-wrap items-baseline gap-3">
         <h2 className="text-heading-panel">{title}</h2>
         <span className="font-mono text-label-mono uppercase text-fg-muted">Figma {node}</span>
       </header>
@@ -81,7 +81,7 @@ export default function UiCatalogPage() {
     )
 
   return (
-    <main className="mx-auto flex max-w-300 flex-col gap-14 px-14 py-14">
+    <main className="mx-auto flex max-w-300 flex-col gap-14 px-14 py-14 max-sm:px-4">
       <header className="flex flex-col gap-2">
         <span className="font-mono text-label-mono uppercase text-fg-muted">
           Dev only · /dev/ui
@@ -319,7 +319,7 @@ export default function UiCatalogPage() {
           준다.
         </p>
         <TopNav
-          className="-mx-14"
+          className="-mx-14 max-sm:-mx-4"
           items={[
             { label: '홈', to: '/dev/ui', end: true },
             { label: '추천', to: '/recommend' },
@@ -332,12 +332,16 @@ export default function UiCatalogPage() {
       <Section title="Stepper · Progress" node="43:97 · 43:111">
         {[1, 2, 3].map((current) => (
           <Row key={current} label={`current ${current}`}>
-            <Stepper steps={['상의', '하의', '아우터']} current={current} />
+            <Stepper
+              className="min-w-0 max-w-full flex-wrap"
+              steps={['상의', '하의', '아우터']}
+              current={current}
+            />
             <Progress className="w-67" step={current} total={3} aria-label="온보딩 진행" />
           </Row>
         ))}
         <Row label="2단계 흐름">
-          <Stepper steps={['상의', '하의']} current={2} />
+          <Stepper className="min-w-0 max-w-full flex-wrap" steps={['상의', '하의']} current={2} />
         </Row>
       </Section>
 
