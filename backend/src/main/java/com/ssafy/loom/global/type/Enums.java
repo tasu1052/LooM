@@ -32,10 +32,25 @@ public final class Enums {
 
     /** 가입 방식 (#84). AUTH-08 경로는 EMAIL 을 뺀 소문자 값. */
     public enum AuthProvider {
-        EMAIL,
-        KAKAO,
-        GOOGLE,
-        NAVER
+        EMAIL("이메일"),
+        KAKAO("카카오"),
+        GOOGLE("구글"),
+        NAVER("네이버");
+
+        /** 안내 문구용 이름. 넷 다 "로" 가 붙는다 (이메일로 · 카카오로 · 구글로 · 네이버로) */
+        private final String displayName;
+
+        AuthProvider(String displayName) {
+            this.displayName = displayName;
+        }
+
+        public String displayName() {
+            return displayName;
+        }
+
+        public boolean isSocial() {
+            return this != EMAIL;
+        }
     }
 
     public enum AgeGroup {

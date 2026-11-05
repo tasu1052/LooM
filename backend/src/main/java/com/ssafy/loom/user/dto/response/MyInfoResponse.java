@@ -1,6 +1,7 @@
 package com.ssafy.loom.user.dto.response;
 
 import com.ssafy.loom.global.type.Enums.AgeGroup;
+import com.ssafy.loom.global.type.Enums.AuthProvider;
 import com.ssafy.loom.global.type.Enums.Fit;
 import com.ssafy.loom.global.type.Enums.Gender;
 import com.ssafy.loom.global.type.Enums.Situation;
@@ -12,10 +13,14 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
-/** USER-01 (docs/api/user.md). 필드명은 FE mypage/types.ts UserProfile 과 같다. */
+/**
+ * USER-01 (docs/api/user.md). 필드명은 FE mypage/types.ts UserProfile 과 같다. provider 는 가입 방식 — EMAIL 이
+ * 아니면 FE 가 비밀번호 변경 메뉴를 숨긴다 (#86).
+ */
 public record MyInfoResponse(
         String email,
         String username,
+        AuthProvider provider,
         String createdAt,
         Information information,
         List<Style> styles,
@@ -53,6 +58,7 @@ public record MyInfoResponse(
         return new MyInfoResponse(
                 user.getEmail(),
                 user.getUsername(),
+                user.getProvider(),
                 user.getCreatedAt()
                         .atOffset(ZoneOffset.UTC)
                         .format(DateTimeFormatter.ISO_OFFSET_DATE_TIME),

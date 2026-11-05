@@ -61,7 +61,7 @@ Content-Type: application/json
 - 없으면
   - 이메일 없음 · 미인증 → `400 OAUTH_EMAIL_REQUIRED`
   - 같은 이메일 회원 존재(탈퇴 포함) → `409 EMAIL_ALREADY_EXISTS`. message 에 가입 방식 ("이미 카카오로 가입된 이메일이에요")
-  - 그 외 → signupToken 발급. 같은 (provider, provider_user_id) 의 미사용 번호표는 `expires_at = now` 로 끝낸다
+  - 그 외 → signupToken 발급. 같은 (provider, provider_user_id) 의 미사용 번호표는 Redis 에서 지운다 (새 번호표를 먼저 저장한 뒤 앞 번호표 삭제)
 - 제공자 access token 은 저장하지 않는다 (사용자 정보 1회 조회 후 버림)
 
 ### Response

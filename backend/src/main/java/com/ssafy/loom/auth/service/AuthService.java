@@ -74,9 +74,12 @@ public class AuthService {
                 LocalDateTime.now(clock));
     }
 
-    /** AUTH-04. 회원 없음 · 탈퇴 · 비밀번호 불일치는 구분하지 않고 모두 401. */
+    /** AUTH-04. 회원 없음 · 탈퇴 · 소셜 회원(비밀번호 없음, #86) · 비밀번호 불일치는 구분하지 않고 모두 401. */
     public LoginResponse login(LoginRequest request) {
-        Optional<LoginMember> member = userService.findLoginMember(request.email());
+        Optional<LoginMember> member =
+                userService
+                        .findLoginMember(request.email())
+                        .filter(found -> found.passwordHash() != null);
         String hash = member.map(LoginMember::passwordHash).orElse(dummyHash);
         boolean matches = passwordEncoder.matches(request.password(), hash);
         if (member.isEmpty() || !matches) {

@@ -8,6 +8,7 @@ import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.Optional;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
@@ -49,14 +50,25 @@ public class OAuthSignupTokenStore {
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
         String hash = sha256(token);
 
+        // 새 번호표를 먼저 저장해야, 동시에 두 번 발급돼도 뒤에 온 쪽이 앞 번호표를 확실히 지운다
+        redis.opsForValue().set(TOKEN_PREFIX + hash, json.writeValueAsString(claim), TTL);
+
+        // SET ... GET EX 한 번으로 바꾸고 TTL 도 건다 (중간에 죽어도 TTL 없는 키가 남지 않는다)
         String activeKey = ACTIVE_PREFIX + claim.provider() + ":" + claim.providerUserId();
-        String previous = redis.opsForValue().getAndSet(activeKey, hash);
-        redis.expire(activeKey, TTL);
+        String previous = redis.opsForValue().setGet(activeKey, hash, TTL);
         if (previous != null) {
             redis.delete(TOKEN_PREFIX + previous);
         }
-        redis.opsForValue().set(TOKEN_PREFIX + hash, json.writeValueAsString(claim), TTL);
         return token;
+    }
+
+    /** 번호표를 꺼내면서 지운다 (GETDEL, 1회용). 동시에 같은 번호표가 와도 하나만 값을 받는다. 없거나 만료 · 이미 썼으면 empty. */
+    public Optional<SignupClaim> consume(String token) {
+        String value = redis.opsForValue().getAndDelete(TOKEN_PREFIX + sha256(token));
+        if (value == null) return Optional.empty();
+        SignupClaim claim = json.readValue(value, SignupClaim.class);
+        redis.delete(ACTIVE_PREFIX + claim.provider() + ":" + claim.providerUserId());
+        return Optional.of(claim);
     }
 
     static String sha256(String raw) {
