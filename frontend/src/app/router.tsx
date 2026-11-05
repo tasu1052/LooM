@@ -18,6 +18,7 @@ const OutfitsPage = lazy(() => import('../pages/OutfitsPage'))
 const OutfitNewPage = lazy(() => import('../pages/OutfitNewPage'))
 const OutfitDetailPage = lazy(() => import('../pages/OutfitDetailPage'))
 const MypagePage = lazy(() => import('../pages/MypagePage'))
+const TryOnPage = lazy(() => import('../pages/TryOnPage'))
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage'))
 const PrivacyPage = lazy(() => import('../pages/legal/PrivacyPage'))
 const TermsPage = lazy(() => import('../pages/legal/TermsPage'))
@@ -89,6 +90,7 @@ export function AppRouter() {
               <Route path="/outfits/new" element={<OutfitNewPage />} />
               <Route path="/outfits/:outfitId" element={<OutfitDetailPage />} />
               <Route path="/mypage" element={<MypagePage />} />
+              <Route path="/try-on" element={<TryOnPage />} />
             </Route>
           </Route>
         </Route>
