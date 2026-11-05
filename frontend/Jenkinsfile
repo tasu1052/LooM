@@ -26,7 +26,8 @@ pipeline {
         AMPLIFY_APP_ID = 'd17pnnfi7zqb6s'   // loom-terraform 출력 amplify_app_id
         AMPLIFY_BRANCH = 'main'             // Amplify 쪽 브랜치 이름 (Git 브랜치와 무관)
         // 빌드 시점에 번들에 들어가는 값. 프론트에서 import.meta.env.VITE_* 를 쓰기 시작하면 여기에 추가
-        // VITE_API_BASE_URL = 'https://api.example.com'
+        // 백엔드 컨트롤러가 /api/** 로 받으므로 /api 까지 포함 (없으면 기본값 /api 가 Amplify로 가서 index.html을 받음)
+        VITE_API_BASE_URL = 'https://api.loom.ai.kr/api'
     }
 
     stages {

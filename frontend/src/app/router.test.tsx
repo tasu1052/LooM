@@ -49,26 +49,32 @@ describe('라우트 접근 제어', () => {
   )
   it('공통 내비게이션의 메뉴가 실제 보호 경로에 연결된다', async () => {
     login(true)
+    const profile = {
+      email: 'user@example.com',
+      username: '민우',
+      information: {
+        gender: 'MALE',
+        ageGroup: 'EARLY_TWENTIES',
+        heightCm: null,
+        weightKg: null,
+        personalFit: 'STANDARD',
+        personalColor: 'SPRING_LIGHT',
+      },
+      styles: ['CASUAL_DAILY'],
+      situations: ['DAILY'],
+      onboardingCompleted: true,
+    }
+    // Response body 는 한 번만 읽을 수 있어 호출마다 새로 만든다. 옷장은 CLOSET-01 응답
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockImplementation(() =>
-        Response.json({
-          data: {
-            email: 'user@example.com',
-            username: '민우',
-            information: {
-              gender: 'MALE',
-              ageGroup: 'EARLY_TWENTIES',
-              heightCm: null,
-              weightKg: null,
-              personalFit: 'STANDARD',
-              personalColor: 'SPRING_LIGHT',
-            },
-            styles: ['CASUAL_DAILY'],
-            situations: ['DAILY'],
-            onboardingCompleted: true,
-          },
-        }),
+      vi.fn().mockImplementation((input: RequestInfo | URL) =>
+        Promise.resolve(
+          String(input).startsWith('/api/closet') || String(input).startsWith('/api/outfits')
+            ? Response.json({
+                data: { items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 },
+              })
+            : Response.json({ data: profile }),
+        ),
       ),
     )
     open('/')

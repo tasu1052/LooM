@@ -147,9 +147,9 @@ Content-Type: application/json
 
 ### 처리 기준
 
-- 회원 없음 · 탈퇴(`deleted_at`) · 비밀번호 불일치 → 전부 `401 UNAUTHORIZED`, 같은 메시지 (사유 비노출)
+- 회원 없음 · 탈퇴(`deleted_at`) · 소셜 회원(`password_hash` NULL, #86) · 비밀번호 불일치 → 전부 `401 UNAUTHORIZED`, 같은 메시지 (사유 비노출)
 - 회원이 없어도 BCrypt 비교를 한 번 해서 응답 시간 차이를 줄인다
-- 성공: JWT 30분 발급. 로그인 실패 횟수 제한은 **TBD** (지금은 없음)
+- 성공: access JWT 30분 body + 새 family 의 refresh `Set-Cookie` ([auth-session.md](auth-session.md), #87). 실패 횟수 제한은 **TBD**
 
 ### Response
 
@@ -170,7 +170,7 @@ Content-Type: application/json
 | HTTP | Code | 조건 |
 |---|---|---|
 | `400` | `VALIDATION_ERROR` | email · password 누락 · 이메일 형식 |
-| `401` | `UNAUTHORIZED` | 회원 없음 · 탈퇴 · 비밀번호 불일치 |
+| `401` | `UNAUTHORIZED` | 회원 없음 · 탈퇴 · 소셜 회원 · 비밀번호 불일치 |
 
 ### 프론트 처리
 

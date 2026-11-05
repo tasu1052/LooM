@@ -42,6 +42,7 @@ Content-Type: application/json
 
 - `SIGNUP` + 이미 가입된 이메일(탈퇴 포함) → `409 EMAIL_ALREADY_EXISTS`
 - `PASSWORD_RESET` + 가입되지 않은 이메일 → `404 RESOURCE_NOT_FOUND` (#70). 탈퇴(soft delete) 회원도 미가입으로 본다
+- `PASSWORD_RESET` + 소셜 회원 → `409 SOCIAL_ACCOUNT`, 메일 안 보냄. message 에 가입 방식 ("카카오로 가입된 계정이에요. 카카오로 로그인해 주세요", #86)
 - 같은 (email, purpose) 의 마지막 요청이 60초 안이면 `429 RATE_LIMITED`. 응답 전에 검사하고 행을 만들지 않는다
 - 통과하면 이전에 발급한 미사용 코드는 `expires_at = now` 로 끝내고, 새 행을 만든다: `secret_hash = HMAC(code)` · `expires_at = now + 5분` · `attempt_count = 0`
 - 메일은 트랜잭션 커밋 **후** 비동기로 보낸다. 발송 실패는 응답을 바꾸지 않고 로그만 남긴다 → 사용자는 60초 뒤 재요청
@@ -66,6 +67,7 @@ Content-Type: application/json
 | `400` | `VALIDATION_ERROR` | 이메일 형식 오류 · purpose 누락 · 값 오류 |
 | `404` | `RESOURCE_NOT_FOUND` | PASSWORD_RESET 인데 미가입 이메일 |
 | `409` | `EMAIL_ALREADY_EXISTS` | SIGNUP 인데 가입된 이메일 |
+| `409` | `SOCIAL_ACCOUNT` | PASSWORD_RESET 인데 소셜로 가입한 회원 |
 | `429` | `RATE_LIMITED` | 60초 안 재요청 |
 
 ### 프론트 처리

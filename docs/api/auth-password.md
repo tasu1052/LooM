@@ -43,8 +43,9 @@ Content-Type: application/json
 
 - 토큰 검증은 AUTH-03 과 같고 purpose 만 `PASSWORD_RESET`. 아니면 `400 VERIFICATION_FAILED`
 - 대상 사용자는 검증된 이메일로 서버가 찾는다 (userId 안 받음). 없거나 탈퇴 → `404 RESOURCE_NOT_FOUND`
-- `password_hash` 교체 + `consumed_at = now` 를 한 트랜잭션에서
-- 이미 발급된 accessToken 은 만료(최대 30분)까지 유효하다 — refresh · 폐기 저장소가 없어서 (#53)
+- 소셜 회원(`users.provider` ≠ EMAIL) → `409 SOCIAL_ACCOUNT` (#86). 보통 AUTH-01 에서 먼저 막힌다
+- `password_hash` 교체 + `consumed_at = now` 를 한 트랜잭션에서. 커밋 후 그 사용자의 refresh family 를 **전부** Redis 에서 삭제 (#87)
+- 이미 발급된 accessToken 은 만료(최대 30분)까지 유효하다 (블랙리스트 없음)
 
 ### Response
 
@@ -59,6 +60,7 @@ Content-Type: application/json
 | `400` | `VALIDATION_ERROR` | 이메일 · 새 비밀번호 형식 |
 | `400` | `VERIFICATION_FAILED` | 토큰 무효 · 만료 · 재사용 |
 | `404` | `RESOURCE_NOT_FOUND` | 사용자 없음 · 탈퇴 |
+| `409` | `SOCIAL_ACCOUNT` | 소셜로 가입한 회원 |
 
 ### 프론트 처리
 
