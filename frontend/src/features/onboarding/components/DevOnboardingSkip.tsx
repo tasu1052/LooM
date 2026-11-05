@@ -36,7 +36,7 @@ export function DevOnboardingSkip() {
   }
 
   return (
-    <div className="fixed right-4 bottom-4 z-50 flex max-w-xs flex-col items-end gap-2">
+    <div className="fixed bottom-4 left-4 z-50 flex max-w-xs flex-col items-start gap-2">
       {error && (
         <p role="alert" className="bg-surface p-2 text-body-small text-fg">
           {error}
