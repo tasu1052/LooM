@@ -16,14 +16,21 @@ export type SocialSignupInput = {
 
 type SocialSignupEntryProps = {
   onComplete: (input: SocialSignupInput) => Promise<void>
+  email?: string
+  initialUsername?: string
 }
 
-export function SocialSignupEntry({ onComplete }: SocialSignupEntryProps) {
+export function SocialSignupEntry({
+  onComplete,
+  email,
+  initialUsername = '',
+}: SocialSignupEntryProps) {
   const [profile, setProfile] = useState<SignupProfileValues>({
-    username: '',
+    username: initialUsername,
     gender: null,
     ageGroup: null,
     termsAgreed: false,
+    privacyAgreed: false,
   })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -36,8 +43,14 @@ export function SocialSignupEntry({ onComplete }: SocialSignupEntryProps) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy) return
-    if (!profile.username.trim() || !profile.gender || !profile.ageGroup || !profile.termsAgreed) {
-      setError('닉네임, 성별, 연령대와 이용약관 동의를 확인해주세요.')
+    if (
+      !profile.username.trim() ||
+      !profile.gender ||
+      !profile.ageGroup ||
+      !profile.termsAgreed ||
+      !profile.privacyAgreed
+    ) {
+      setError('닉네임, 성별, 연령대와 필수 동의를 확인해주세요.')
       return
     }
 
@@ -68,6 +81,7 @@ export function SocialSignupEntry({ onComplete }: SocialSignupEntryProps) {
       <header className="auth-form-heading">
         <h1>추가 정보를 입력해주세요</h1>
         <p>추천을 시작할 수 있도록 닉네임과 기본 프로필을 설정해주세요.</p>
+        {email && <p>가입 이메일: {email}</p>}
       </header>
       <SignupProfileFields values={profile} onChange={updateProfile} disabled={busy} />
       <Button type="submit" disabled={busy}>

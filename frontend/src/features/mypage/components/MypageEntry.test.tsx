@@ -18,6 +18,7 @@ const profile = {
   styles: ['CASUAL_DAILY'],
   situations: ['WORK'],
   onboardingCompleted: true,
+  provider: 'EMAIL',
 }
 
 beforeEach(() => {
@@ -102,6 +103,14 @@ describe('마이페이지 조회', () => {
     expect((screen.getByLabelText('닉네임') as HTMLInputElement).value).toBe('새 이름')
     expect(screen.queryByText('프로필을 저장했어요.')).toBeNull()
     expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('소셜 회원에게는 비밀번호 변경 메뉴를 보여주지 않는다', async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ data: { ...profile, provider: 'KAKAO' } }))
+    render(<MypageEntry />)
+    await screen.findByRole('heading', { name: '민우님' })
+    fireEvent.click(screen.getByRole('button', { name: '계정 기본 정보' }))
+    expect(screen.queryByRole('button', { name: '비밀번호 변경' })).toBeNull()
   })
 
   it('비밀번호 변경 성공 후 입력을 비우고 완료를 안내한다', async () => {

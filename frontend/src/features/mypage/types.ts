@@ -18,6 +18,7 @@ export type UserProfile = {
   styles: Style[]
   situations: Situation[]
   onboardingCompleted: boolean
+  provider: 'EMAIL' | 'KAKAO' | 'GOOGLE' | 'NAVER'
   createdAt?: string
 }
 
