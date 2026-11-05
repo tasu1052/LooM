@@ -11,6 +11,7 @@ public enum ErrorCode {
     VALIDATION_ERROR(HttpStatus.BAD_REQUEST, "입력값을 확인해주세요."),
     VERIFICATION_FAILED(HttpStatus.BAD_REQUEST, "인증 정보가 올바르지 않거나 만료되었습니다."),
     OAUTH_CODE_INVALID(HttpStatus.BAD_REQUEST, "소셜 로그인 정보가 올바르지 않거나 만료되었습니다. 다시 로그인해주세요."),
+    OAUTH_EMAIL_REQUIRED(HttpStatus.BAD_REQUEST, "이메일 제공에 동의한 소셜 계정으로만 가입할 수 있어요. 이메일 제공에 동의해주세요."),
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "인증이 필요합니다."),
     ONBOARDING_REQUIRED(HttpStatus.FORBIDDEN, "온보딩을 먼저 완료해주세요."),
     RESOURCE_NOT_FOUND(HttpStatus.NOT_FOUND, "요청한 리소스를 찾을 수 없습니다."),
