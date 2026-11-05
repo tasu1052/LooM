@@ -27,7 +27,7 @@ refresh token 으로 로그인을 14일 유지하고, 로그아웃으로 끊는�
 
 Method: `POST`
 URI: `/api/auth/refresh`
-Progress: `시작 전`
+Progress: `진행 중`
 인증: `없음` (refresh 쿠키)
 사용 화면: `전체 (앱 시작 · 보호 API 401 · 만료 60초 전)`
 

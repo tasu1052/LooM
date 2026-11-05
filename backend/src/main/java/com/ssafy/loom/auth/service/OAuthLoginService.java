@@ -27,7 +27,7 @@ import org.springframework.stereotype.Service;
  * AUTH-08 소셜 로그인 (docs/api/auth-social.md) · AUTH-09 소셜 첫 가입 (auth-social-signup.md), #83~#85.
  *
  * <p>AUTH-08 은 제공자 회원번호로 찾으면 로그인, 없으면 가입 번호표를 준다. DB 는 읽기만 하고 제공자 호출은 트랜잭션 밖에서 한다 (최대 5초). AUTH-09
- * 는 번호표로 회원을 만들고 바로 로그인시킨다. refresh 쿠키 발급은 AUTH-06(S15P31A104-96)에서 붙인다.
+ * 는 번호표로 회원을 만들고 바로 로그인시킨다. 로그인이면 userId 를 돌려줘 컨트롤러가 refresh 쿠키를 붙인다 (#87).
  */
 @Service
 @RequiredArgsConstructor
@@ -40,7 +40,7 @@ public class OAuthLoginService {
     private final JwtProvider jwtProvider;
     private final Clock clock;
 
-    public OAuthLoginResponse login(String providerPath, OAuthLoginRequest request) {
+    public Authenticated<OAuthLoginResponse> login(String providerPath, OAuthLoginRequest request) {
         OAuthClient client = clientFor(providerPath);
         OAuthUserInfo info = client.fetchUser(request.code(), request.state());
         AuthProvider provider = client.provider();
@@ -52,8 +52,10 @@ public class OAuthLoginService {
         if (member != null) {
             if (member.isDeleted()) throw new BusinessException(ErrorCode.UNAUTHORIZED);
             IssuedToken token = jwtProvider.issue(member.getId(), member.getRole());
-            return new OAuthLoginResponse.Login(
-                    token.value(), token.expiresIn(), member.isOnboardingCompleted());
+            return new Authenticated<>(
+                    new OAuthLoginResponse.Login(
+                            token.value(), token.expiresIn(), member.isOnboardingCompleted()),
+                    member.getId());
         }
 
         if (info.email() == null || !info.emailVerified()) {
@@ -71,14 +73,15 @@ public class OAuthLoginService {
         String signupToken =
                 signupTokens.issue(
                         new SignupClaim(provider, info.providerUserId(), email, info.nickname()));
-        return new OAuthLoginResponse.SignupRequired(signupToken, email, info.nickname());
+        return new Authenticated<>(
+                new OAuthLoginResponse.SignupRequired(signupToken, email, info.nickname()), null);
     }
 
     /**
      * AUTH-09. 입력값 검증(@Valid)은 컨트롤러에서 끝났다 — 형식 오류로 번호표가 사라지지 않게 번호표는 그 뒤에 꺼낸다. 번호표를 꺼낸 뒤 가입이 409 로
      * 실패하면 번호표도 사라진다 (소셜 로그인부터 다시).
      */
-    public LoginResponse signup(OAuthSignupRequest request) {
+    public Authenticated<LoginResponse> signup(OAuthSignupRequest request) {
         SignupClaim claim =
                 signupTokens
                         .consume(request.signupToken())
@@ -94,7 +97,8 @@ public class OAuthLoginService {
                         request.ageGroup(),
                         LocalDateTime.now(clock));
         IssuedToken token = jwtProvider.issue(user.getId(), user.getRole());
-        return new LoginResponse(token.value(), token.expiresIn(), false);
+        return new Authenticated<>(
+                new LoginResponse(token.value(), token.expiresIn(), false), user.getId());
     }
 
     /** 경로의 소문자 provider → 클라이언트. EMAIL · 모르는 값은 404. 클라이언트가 3개라 요청마다 고른다. */
