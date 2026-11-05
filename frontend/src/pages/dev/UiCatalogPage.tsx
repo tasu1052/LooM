@@ -6,6 +6,9 @@ import { FeedbackButton } from '../../shared/ui/FeedbackButton'
 import { FitCard } from '../../shared/ui/FitCard'
 import { LikeMark } from '../../shared/ui/LikeMark'
 import { LookCard } from '../../shared/ui/LookCard'
+import { OrderSlot, type OrderSlotItem } from '../../shared/ui/OrderSlot'
+import { OutfitCard } from '../../shared/ui/OutfitCard'
+import { OutfitSlot } from '../../shared/ui/OutfitSlot'
 import { ProductCard } from '../../shared/ui/ProductCard'
 import { StyleCard } from '../../shared/ui/StyleCard'
 import { Checkbox } from '../../shared/ui/Checkbox'
@@ -67,6 +70,10 @@ export default function UiCatalogPage() {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [fit, setFit] = useState<'SLIM' | 'STANDARD' | 'OVER'>('STANDARD')
   const [lookSelected, setLookSelected] = useState(false)
+  const [orderItems, setOrderItems] = useState<OrderSlotItem[]>([
+    { id: 'top', category: 'TOP', label: '상의', required: true },
+    { id: 'outer', category: 'OUTER', label: '아우터', required: false },
+  ])
   const showToast = useToast()
   const toggleChip = (label: string) =>
     setSelectedChips((current) =>
@@ -152,6 +159,37 @@ export default function UiCatalogPage() {
             <StyleCard alt="선택한 스타일" label="클래식" selected order="01" />
           </div>
         </Row>
+      </Section>
+      <Section title="OutfitSlot · OrderSlot · OutfitCard" node="338:2513 · 338:2679 · 338:2536">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {(['filled', 'current', 'empty-current', 'next'] as const).map((state) => (
+            <OutfitSlot
+              key={state}
+              state={state}
+              category={state}
+              alt="상품 이미지"
+              item={state === 'filled' || state === 'current' ? '오버셔츠' : undefined}
+            />
+          ))}
+        </div>
+        <OrderSlot
+          items={orderItems}
+          onReorder={setOrderItems}
+          onToggle={(id) =>
+            setOrderItems((items) =>
+              items.map((item) => (item.id === id ? { ...item, removed: !item.removed } : item)),
+            )
+          }
+        />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <OutfitCard
+            name="코디 01"
+            outer={{ alt: '아우터' }}
+            top={{ alt: '상의' }}
+            bottom={{ alt: '하의' }}
+          />
+          <OutfitCard name="코디 02" outer={null} top={{ alt: '상의' }} bottom={{ alt: '하의' }} />
+        </div>
       </Section>
 
       <Section title="Button" node="42:48">
