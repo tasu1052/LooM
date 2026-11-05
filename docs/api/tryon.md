@@ -22,6 +22,14 @@
 - Decart 프록시의 메시지 형식과 실제 VTON 동작, WebSocket 종료 후 WebRTC 생성 종료 및 사용량 중단은 아직 실연동 확인 전이다. **30초 과금 상한을 보장하는 것으로 취급하지 않는다.**
 - 동시 연결과 발급 남용 방지, 총 사용량 제한은 미구현이다. 여러 연결과 재시작은 별도의 비용을 발생시킬 수 있다.
 
+## FE 구현 (S15P31A104-62)
+
+- `frontend/src/features/tryon/signaling.ts` — Decart SDK 를 쓰지 않고 native WebSocket 으로 위 계약을 그대로 따른다. SDK 는 `api_key` 를 쿼리에 넣고 연결 직후 `livekit_join` 을 보내며 끊기면 자동 재연결(5회, 끌 수 없음)해서 `authenticate` 선행 · `ready` 전 침묵 · 재연결 금지(#77)와 맞지 않는다.
+- 흐름: WS 열림 → `authenticate` → `ready` → `livekit_join` → `livekit_room_info{livekit_url, token}` → `livekit-client`(~2.20, `reconnectPolicy` 재시도 없음) 로 룸 join · 웹캠 publish · 원격 비디오 표시 → `set_image{image_data}`.
+- 코디 → 참조 이미지: 상의 · 하의 · 아우터 이미지를 캔버스에 세로 합성한 JPEG 1장(base64). `set_image` 는 1장이 전체 상태라 코디를 바꾸면 다시 보낸다. 쇼핑몰 이미지는 `crossOrigin=anonymous` 로 읽어야 하며 CORS 가 막히면 안내만 하고 세션은 유지한다 (BE 이미지 프록시는 별도 티켓).
+- WS 가 닫히면(BE 30초 · 오류 · 사용자 종료) 룸 연결 · 웹캠 트랙을 정리하고 종료 상태를 보인다. [다시 시작] 은 새 연결. `ready` 수신 시점부터 30초 카운트다운을 보여준다.
+- 로컬 실연동은 `DECART_API_KEY` + `DECART_SESSION_LIMIT_VERIFIED=true` 가 있어야 하며 착장 e2e(-65) 에서 확인한다. `image_data` 가 raw base64 인지 data URL 인지는 SDK 소스로 확정하지 못해 raw base64 로 보낸다 — 실연동에서 확인.
+
 ## 검증 기록
 
 - [x] 모의 테스트: 인증 실패 시 공급자 연결 없음, 서버 타이머의 양쪽 연결 종료, 연결 중 사용자 종료 시 늦게 도착한 공급자 연결 정리.

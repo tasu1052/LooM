@@ -1,0 +1,200 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { session } from '../../shared/auth/session'
+import type { OutfitResponse } from '../outfit/types'
+import { composeOutfitImage } from './garmentImage'
+import { TryOnSession, type TryOnEvent } from './signaling'
+
+export type TryOnPhase =
+  | 'idle'
+  | 'insecure'
+  | 'unsupported'
+  | 'camera'
+  | 'camera-denied'
+  | 'connecting'
+  | 'waiting'
+  | 'live'
+  | 'ended'
+  | 'error'
+
+export type TryOnState = {
+  phase: TryOnPhase
+  message: string
+  queue: { position: number; size: number } | null
+  seconds: number
+  /** 인증(ready) 후 남은 초. BE 가 30초에 닫는다 (#80) */
+  remaining: number | null
+  imageNotice: string
+  localStream: MediaStream | null
+  remoteTrack: MediaStreamTrack | null
+}
+
+const SESSION_SECONDS = 30
+const idle: TryOnState = {
+  phase: 'idle',
+  message: '',
+  queue: null,
+  seconds: 0,
+  remaining: null,
+  imageNotice: '',
+  localStream: null,
+  remoteTrack: null,
+}
+
+function cameraMessage(error: unknown) {
+  if (
+    error instanceof DOMException &&
+    (error.name === 'NotAllowedError' || error.name === 'SecurityError')
+  )
+    return '카메라 권한이 꺼져 있어요. 브라우저 주소창의 권한 설정에서 허용해주세요.'
+  if (error instanceof DOMException && error.name === 'NotFoundError')
+    return '사용할 수 있는 카메라를 찾지 못했어요.'
+  return '카메라를 켜지 못했어요.'
+}
+
+/** 착장 세션 한 번 = 연결 하나. 끝나면 [다시 시작] 이 새 연결을 만든다. 자동 재연결 없음 (#77) */
+export function useTryOn() {
+  const [state, setState] = useState<TryOnState>(idle)
+  const sessionRef = useRef<TryOnSession | null>(null)
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const outfitRef = useRef<OutfitResponse | null>(null)
+  /** 권한 프롬프트 대기 중 화면을 떠나거나 [끝내기] 를 누르면 세운다 */
+  const cancelledRef = useRef(false)
+
+  const clearTimer = () => {
+    if (timerRef.current) clearInterval(timerRef.current)
+    timerRef.current = null
+  }
+
+  const handleEvent = useCallback((event: TryOnEvent) => {
+    // 부수효과는 setState 업데이터 밖에서 (StrictMode 가 업데이터를 두 번 부른다)
+    if (event.type === 'status' && event.status === 'waiting') {
+      // ready = 인증 완료. BE 의 30초는 인증 처리 시점부터라 Decart 연결 시간만큼 실제보다 늦게 표시된다. 안내용 추정치 (#80)
+      clearTimer()
+      timerRef.current = setInterval(
+        () =>
+          setState((s) =>
+            s.remaining === null || s.remaining <= 0 ? s : { ...s, remaining: s.remaining - 1 },
+          ),
+        1000,
+      )
+      setState((prev) => ({ ...prev, phase: 'waiting', remaining: SESSION_SECONDS, message: '' }))
+      return
+    }
+    if (event.type === 'status' && (event.status === 'ended' || event.status === 'error')) {
+      clearTimer()
+      sessionRef.current = null
+      setState((prev) => ({
+        ...prev,
+        phase: event.status,
+        message: event.detail ?? '',
+        remaining: null,
+        localStream: null,
+        remoteTrack: null,
+      }))
+      return
+    }
+    setState((prev) => {
+      switch (event.type) {
+        case 'status':
+          return { ...prev, phase: event.status, message: event.detail ?? '' }
+        case 'remote-track':
+          return { ...prev, remoteTrack: event.track }
+        case 'queue':
+          return { ...prev, queue: { position: event.position, size: event.size } }
+        case 'tick':
+          return { ...prev, seconds: event.seconds, queue: null }
+        case 'image-ack':
+          return {
+            ...prev,
+            imageNotice: event.ok ? '' : `코디 이미지를 적용하지 못했어요. ${event.error ?? ''}`,
+          }
+      }
+    })
+  }, [])
+
+  const sendOutfit = useCallback(async (outfit: OutfitResponse) => {
+    outfitRef.current = outfit
+    const current = sessionRef.current
+    if (!current) return
+    try {
+      const image = await composeOutfitImage(outfit.clothesList)
+      // 합성하는 동안 세션이 끝났거나 다른 코디를 골랐으면 버린다
+      if (sessionRef.current === current && outfitRef.current === outfit) current.setImage(image)
+    } catch {
+      setState((prev) => ({
+        ...prev,
+        imageNotice: '코디 이미지를 불러오지 못했어요. 다른 코디를 골라주세요.',
+      }))
+    }
+  }, [])
+
+  const start = useCallback(
+    async (outfit: OutfitResponse | null) => {
+      if (sessionRef.current) return
+      if (!window.isSecureContext) {
+        setState({
+          ...idle,
+          phase: 'insecure',
+          message: 'https 주소에서만 웹캠 착장을 쓸 수 있어요.',
+        })
+        return
+      }
+      const media = navigator.mediaDevices
+      if (typeof media?.getUserMedia !== 'function') {
+        setState({
+          ...idle,
+          phase: 'unsupported',
+          message: '이 브라우저에서는 웹캠을 쓸 수 없어요.',
+        })
+        return
+      }
+      const accessToken = session.getSnapshot().accessToken
+      if (!accessToken) {
+        setState({ ...idle, phase: 'error', message: '다시 로그인해주세요.' })
+        return
+      }
+      cancelledRef.current = false
+      setState({ ...idle, phase: 'camera' })
+      let stream: MediaStream
+      try {
+        stream = await media.getUserMedia({
+          video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false,
+        })
+      } catch (error) {
+        if (!cancelledRef.current)
+          setState({ ...idle, phase: 'camera-denied', message: cameraMessage(error) })
+        return
+      }
+      if (cancelledRef.current) {
+        // 권한 대기 중 떠났다. 웹캠 끄고 연결 안 함 (Decart 세션은 유료)
+        stream.getTracks().forEach((t) => t.stop())
+        return
+      }
+      const tryOn = new TryOnSession({ accessToken, stream, onEvent: handleEvent })
+      sessionRef.current = tryOn
+      setState((prev) => ({ ...prev, localStream: stream }))
+      tryOn.start()
+      if (outfit) void sendOutfit(outfit)
+    },
+    [handleEvent, sendOutfit],
+  )
+
+  const stop = useCallback(() => {
+    cancelledRef.current = true
+    if (sessionRef.current) sessionRef.current.stop()
+    else setState(idle)
+  }, [])
+
+  // 화면을 떠나면 연결 · 웹캠 정리
+  useEffect(
+    () => () => {
+      cancelledRef.current = true
+      clearTimer()
+      sessionRef.current?.stop()
+    },
+    [],
+  )
+
+  return { state, start, stop, sendOutfit }
+}

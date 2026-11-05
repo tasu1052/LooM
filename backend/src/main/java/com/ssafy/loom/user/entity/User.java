@@ -79,6 +79,23 @@ public class User {
         this.updatedAt = now;
     }
 
+    /** 소셜 첫 가입 (AUTH-09). 비밀번호 없음. 이메일은 제공자가 인증했으므로 email_verified_at = now (#84 #85). */
+    public static User ofSocial(
+            String email,
+            AuthProvider provider,
+            String providerUserId,
+            String username,
+            LocalDateTime now) {
+        User user = new User(email, null, username, now);
+        user.provider = provider;
+        user.providerUserId = providerUserId;
+        return user;
+    }
+
+    public boolean isSocial() {
+        return provider.isSocial();
+    }
+
     /** 닉네임 변경 (USER-03). */
     public void changeUsername(String username, LocalDateTime now) {
         this.username = username;

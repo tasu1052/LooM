@@ -68,6 +68,9 @@ describe('인증 화면 API 흐름', () => {
     fireEvent.click(screen.getByRole('radio', { name: '여성' }))
     fireEvent.click(screen.getByRole('radio', { name: '20대 초반' }))
     fireEvent.click(screen.getByRole('checkbox', { name: '이용약관에 동의합니다 (필수)' }))
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: '개인정보 수집 · 이용에 동의합니다 (필수)' }),
+    )
     fireEvent.click(screen.getByRole('button', { name: '가입하고 취향 엮기 시작' }))
 
     expect(await screen.findByText('회원가입이 완료됐어요. 로그인해주세요.')).toBeDefined()

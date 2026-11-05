@@ -11,6 +11,7 @@ import kakaoIcon from '../../../assets/social/kakao-login-icon.svg'
 import naverIcon from '../../../assets/social/naver-login-icon.png'
 import { AuthTabs } from './AuthTabs'
 import { login } from '../api'
+import { startSocialLogin, type SocialProvider } from '../socialLogin'
 
 type LoginLocationState = { notice?: unknown; email?: unknown }
 
@@ -42,6 +43,18 @@ export function LoginEntry() {
       setError(getErrorMessage(loginError, '로그인하지 못했어요. 잠시 후 다시 시도해주세요.'))
     } finally {
       setBusy(false)
+    }
+  }
+
+  function socialLogin(provider: SocialProvider) {
+    setError('')
+    setNotice('')
+    try {
+      startSocialLogin(provider)
+    } catch (socialError) {
+      setError(
+        socialError instanceof Error ? socialError.message : '간편 로그인을 시작하지 못했어요.',
+      )
     }
   }
 
@@ -82,18 +95,25 @@ export function LoginEntry() {
         <span className="auth-divider-line">
           <img src={divider} alt="" />
         </span>
-        <span className="auth-divider-label">간편 로그인은 준비 중이에요</span>
+        <span className="auth-divider-label">간편 로그인</span>
         <span className="auth-divider-line">
           <img src={divider} alt="" />
         </span>
       </div>
-      <div className="auth-providers" aria-label="간편 로그인 준비 중">
-        {[
-          { name: 'Google', icon: googleIcon, style: 'google' },
-          { name: '카카오', icon: kakaoIcon, style: 'kakao' },
-          { name: '네이버', icon: naverIcon, style: 'naver' },
-        ].map((provider) => (
-          <Button key={provider.name} variant="secondary" disabled>
+      <div className="auth-providers" aria-label="간편 로그인">
+        {(
+          [
+            { id: 'google', name: 'Google', icon: googleIcon, style: 'google' },
+            { id: 'kakao', name: '카카오', icon: kakaoIcon, style: 'kakao' },
+            { id: 'naver', name: '네이버', icon: naverIcon, style: 'naver' },
+          ] satisfies { id: SocialProvider; name: string; icon: string; style: string }[]
+        ).map((provider) => (
+          <Button
+            key={provider.id}
+            variant="secondary"
+            disabled={busy}
+            onClick={() => socialLogin(provider.id)}
+          >
             <span className={'auth-provider-icon auth-provider-icon--' + provider.style}>
               {provider.style === 'naver' ? (
                 <svg viewBox="14 14 20 20" width="20" height="20" aria-hidden="true">

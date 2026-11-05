@@ -113,6 +113,13 @@ public class EmailVerificationService {
                 if (!userService.isActiveMemberEmail(email)) {
                     throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
                 }
+                // 소셜 회원은 비밀번호가 없다 — 메일을 보내지 않고 가입한 제공자로 안내 (#86)
+                userService
+                        .findSocialProvider(email)
+                        .ifPresent(
+                                provider -> {
+                                    throw UserService.socialAccount(provider);
+                                });
             }
         }
     }

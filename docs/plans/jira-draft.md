@@ -98,7 +98,7 @@ SP: 1=1h · 2=반나절 · 3=하루 · 5=이틀. 라벨: 플랫폼(`be`/`fe`/`in
 |---|---|---|---|---|---|
 | [T1 60](https://ssafy.atlassian.net/browse/S15P31A104-60) | [AI] Decart 착장 준비 — 상품 try-on 프롬프트 사전 생성 · 이미지 CORS | 김인송 | 5 | BE 시그널링 프록시 · FE ↔ Decart 영상 직통 (#80), 프롬프트 · 이미지 접근 | 프롬프트와 CORS 확인 |
 | [T2 61](https://ssafy.atlassian.net/browse/S15P31A104-61) | [BE] TRYON-01 시그널링 프록시 | 송민우 | 3 | 인증 및 BE 30초 연결 종료 (#80) | [시그널링 계약](../api/tryon.md)과 실연동 검증 |
-| [T3 62](https://ssafy.atlassian.net/browse/S15P31A104-62) | [FE] 착장 화면 — 웹캠 권한 · 시그널링 연결 · 코디 목록 | 김태수 | 5 | WebRTC 및 웹캠 정리 · 자동 재연결 없음 (#77·#80) | 로컬 연결 및 종료 확인 |
+| [T3 62](https://ssafy.atlassian.net/browse/S15P31A104-62) | [FE] 착장 화면 — 웹캠 권한 · BE 시그널링 프록시 + livekit-client 연결 · 코디 목록 | 채원찬 | 5 | WebRTC 및 웹캠 정리 · 자동 재연결 없음 (#77·#80) | 로컬 연결 및 종료 확인 |
 
 ### 인프라
 

@@ -45,6 +45,7 @@ Authorization: Bearer {accessToken}
 ### 처리 기준
 
 - 사용자는 토큰에서 결정
+- 소셜 회원(`provider` ≠ EMAIL)은 비밀번호가 없어 `409 SOCIAL_ACCOUNT` — 현재 비밀번호 검사 전에 막는다 (#86). FE 는 USER-01 `provider` 로 메뉴를 숨긴다
 - `currentPassword` 가 BCrypt 해시와 불일치하면 `401 UNAUTHORIZED` — 토큰 만료 401 과 code 를 구분하지 않는다 (FE 가 USER-01 재확인으로 구분, 아래 프론트 처리)
 - `newPassword` 형식 위반은 `400 VALIDATION_ERROR`. 새 비밀번호가 현재 비밀번호와 같아도 허용한다
 - 변경 후 기존 accessToken 폐기 정책 **미확정** ([spec/07](../spec/07-mypage.md), #53 보류) — 그 전까지 기존 토큰은 만료까지 유효
@@ -62,6 +63,7 @@ Authorization: Bearer {accessToken}
 |---|---|---|
 | `400` | `VALIDATION_ERROR` | 새 비밀번호 형식 위반 · 필수 누락 |
 | `401` | `UNAUTHORIZED` | 토큰 없음 · 만료, 또는 현재 비밀번호 불일치 |
+| `409` | `SOCIAL_ACCOUNT` | 소셜 회원 (비밀번호 없음) |
 
 ### 프론트 처리
 

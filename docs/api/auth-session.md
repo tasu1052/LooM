@@ -27,7 +27,7 @@ refresh token 으로 로그인을 14일 유지하고, 로그아웃으로 끊는�
 
 Method: `POST`
 URI: `/api/auth/refresh`
-Progress: `시작 전`
+Progress: `진행 중`
 인증: `없음` (refresh 쿠키)
 사용 화면: `전체 (앱 시작 · 보호 API 401 · 만료 60초 전)`
 
@@ -119,7 +119,7 @@ Index: 해당 없음 (Redis 키 조회). 회원 정보만 users PK 조회
 
 Method: `POST`
 URI: `/api/auth/logout`
-Progress: `시작 전`
+Progress: `진행 중`
 인증: `없음` (refresh 쿠키. access 가 만료돼도 로그아웃할 수 있어야 한다)
 사용 화면: `마이페이지 · 헤더 로그아웃`
 

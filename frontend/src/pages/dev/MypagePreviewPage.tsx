@@ -19,6 +19,7 @@ function createPreviewServices(onSignOut: () => void): MypageServices {
     styles: ['CASUAL_DAILY'],
     situations: ['DAILY', 'WORK'],
     onboardingCompleted: true,
+    provider: 'EMAIL',
     createdAt: '2026-10-29T00:00:00Z',
   }
   return {

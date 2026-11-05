@@ -6,6 +6,7 @@ import com.ssafy.loom.global.exception.BusinessException;
 import com.ssafy.loom.global.exception.ErrorCode;
 import com.ssafy.loom.global.response.ApiResponse.FieldReason;
 import com.ssafy.loom.global.type.Enums.AgeGroup;
+import com.ssafy.loom.global.type.Enums.AuthProvider;
 import com.ssafy.loom.global.type.Enums.Gender;
 import com.ssafy.loom.user.dto.request.OnboardingRequest;
 import com.ssafy.loom.user.dto.request.PasswordChangeRequest;
@@ -22,6 +23,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -37,6 +39,7 @@ public class UserService {
     private final PersonalColorRepository personalColorRepository;
     private final PasswordEncoder passwordEncoder;
     private final Clock clock;
+    private final ApplicationEventPublisher eventPublisher;
 
     /** 가입 이력이 있는 이메일인가. 탈퇴(soft delete) 회원도 포함 — users.email UNIQUE 라 재가입 불가. */
     public boolean isEmailTaken(String email) {
@@ -81,7 +84,47 @@ public class UserService {
         return user.getId();
     }
 
-    /** 비밀번호 재설정 (AUTH-05). 비밀번호는 이미 BCrypt 인 값을 받는다. 없거나 탈퇴 → 404. */
+    /**
+     * 소셜 첫 가입 (AUTH-09). users(비밀번호 없음) 와 user_information(성별 · 연령대) 을 함께 만든다. 번호표 발급 뒤 같은 이메일 · 같은
+     * 제공자 계정이 먼저 가입했으면 409 (동시 가입은 UNIQUE 위반으로 잡는다).
+     */
+    @Transactional
+    public User createSocialMember(
+            String email,
+            AuthProvider provider,
+            String providerUserId,
+            String username,
+            Gender gender,
+            AgeGroup ageGroup,
+            LocalDateTime now) {
+        if (userRepository.existsByEmail(email)
+                || userRepository
+                        .findByProviderAndProviderUserId(provider, providerUserId)
+                        .isPresent()) {
+            throw new BusinessException(ErrorCode.EMAIL_ALREADY_EXISTS);
+        }
+        User user;
+        try {
+            user =
+                    userRepository.saveAndFlush(
+                            User.ofSocial(email, provider, providerUserId, username, now));
+        } catch (DataIntegrityViolationException e) {
+            throw new BusinessException(ErrorCode.EMAIL_ALREADY_EXISTS);
+        }
+        userInformationRepository.save(
+                UserInformation.ofSignup(user.getId(), gender, ageGroup, now));
+        return user;
+    }
+
+    /** 지금 쓰는 회원이 소셜 가입이면 그 제공자 (AUTH-01 PASSWORD_RESET 에서 메일 전에 막는다, #86). */
+    public Optional<AuthProvider> findSocialProvider(String email) {
+        return userRepository
+                .findByEmail(email)
+                .filter(user -> !user.isDeleted() && user.isSocial())
+                .map(User::getProvider);
+    }
+
+    /** 비밀번호 재설정 (AUTH-05). 비밀번호는 이미 BCrypt 인 값을 받는다. 없거나 탈퇴 → 404, 소셜 회원 → 409 (#86). */
     @Transactional
     public void resetPassword(String email, String passwordHash, LocalDateTime now) {
         User user =
@@ -89,7 +132,21 @@ public class UserService {
                         .findByEmail(email)
                         .filter(found -> !found.isDeleted())
                         .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND));
+        rejectSocial(user);
         user.changePassword(passwordHash, now);
+        // 커밋 뒤 모든 기기 로그아웃 (#87)
+        eventPublisher.publishEvent(new PasswordChangedEvent(user.getId()));
+    }
+
+    /** 소셜 회원은 비밀번호가 없다 (#86). 안내에 가입한 제공자 이름을 넣는다. */
+    public static BusinessException socialAccount(AuthProvider provider) {
+        String name = provider.displayName();
+        return new BusinessException(
+                ErrorCode.SOCIAL_ACCOUNT, name + "로 가입한 계정이라 비밀번호가 없어요. " + name + "로 로그인해주세요.");
+    }
+
+    private static void rejectSocial(User user) {
+        if (user.isSocial()) throw socialAccount(user.getProvider());
     }
 
     /** 로그인 대상: 탈퇴하지 않은 회원만. */
@@ -179,15 +236,18 @@ public class UserService {
         }
     }
 
-    /** USER-04. 현재 비밀번호가 틀리면 401 (토큰 만료와 같은 code, FE 가 USER-01 로 구분). */
+    /** USER-04. 소셜 회원은 409 (#86). 현재 비밀번호가 틀리면 401 (토큰 만료와 같은 code, FE 가 USER-01 로 구분). */
     @Transactional
     public void changePassword(Integer userId, PasswordChangeRequest request) {
         User user = findActiveUser(userId);
+        rejectSocial(user);
         if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED);
         }
         user.changePassword(
                 passwordEncoder.encode(request.newPassword()), LocalDateTime.now(clock));
+        // 커밋 뒤 모든 기기 로그아웃 (#87)
+        eventPublisher.publishEvent(new PasswordChangedEvent(userId));
     }
 
     private User findActiveUser(Integer userId) {

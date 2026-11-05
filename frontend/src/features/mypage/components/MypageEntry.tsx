@@ -227,7 +227,7 @@ export function MypageEntry({ services = defaultServices }: { services?: MypageS
                   </dd>
                 </div>
               </dl>
-              {changingPassword ? (
+              {profile.provider !== 'EMAIL' ? null : changingPassword ? (
                 <PasswordEditor
                   onCancel={() => setChangingPassword(false)}
                   onChangePassword={services.changePassword}

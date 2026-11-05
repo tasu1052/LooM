@@ -8,6 +8,8 @@ export type SignupProfileValues = {
   gender: Gender | null
   ageGroup: AgeGroup | null
   termsAgreed: boolean
+  // 화면에서만 확인한다. 서버로 보내지 않고 저장하지 않는다 (임시)
+  privacyAgreed: boolean
 }
 
 type SignupProfileFieldsProps = {
@@ -29,14 +31,13 @@ export function SignupProfileFields({
         autoComplete="nickname"
         value={values.username}
         onChange={(event) => onChange({ username: event.currentTarget.value })}
+        onClear={() => onChange({ username: '' })}
         disabled={disabled}
         required
       />
 
       <fieldset className="m-0 grid gap-3 border-0 p-0" disabled={disabled}>
-        <legend className="flex items-center gap-3 text-ui-field-label text-fg">
-          성별 <span className="font-mono text-label-mono text-fg-accent">필수</span>
-        </legend>
+        <legend className="mb-3 p-0 text-ui-field-label text-fg">성별</legend>
         <div className="flex flex-wrap gap-3">
           {GENDER_OPTIONS.map((option) => (
             <label key={option.value} className="block cursor-pointer">
@@ -58,9 +59,7 @@ export function SignupProfileFields({
       </fieldset>
 
       <fieldset className="m-0 grid gap-3 border-0 p-0" disabled={disabled}>
-        <legend className="flex items-center gap-3 text-ui-field-label text-fg">
-          연령대 <span className="font-mono text-label-mono text-fg-accent">필수</span>
-        </legend>
+        <legend className="mb-3 p-0 text-ui-field-label text-fg">연령대</legend>
         <div className="signup-age-container">
           <div className="signup-age-options grid grid-cols-2 gap-3">
             {AGE_GROUP_OPTIONS.map((option) => (
@@ -83,15 +82,26 @@ export function SignupProfileFields({
         </div>
       </fieldset>
 
-      <Checkbox
-        label="이용약관에 동의합니다 (필수)"
-        name="termsAgreed"
-        checked={values.termsAgreed}
-        onChange={(event) => onChange({ termsAgreed: event.currentTarget.checked })}
-        disabled={disabled}
-        required
-        className="text-body-small"
-      />
+      <div className="mt-2 flex flex-col gap-2">
+        <Checkbox
+          label="이용약관에 동의합니다 (필수)"
+          name="termsAgreed"
+          checked={values.termsAgreed}
+          onChange={(event) => onChange({ termsAgreed: event.currentTarget.checked })}
+          disabled={disabled}
+          required
+          className="text-body-small"
+        />
+        <Checkbox
+          label="개인정보 수집 · 이용에 동의합니다 (필수)"
+          name="privacyAgreed"
+          checked={values.privacyAgreed}
+          onChange={(event) => onChange({ privacyAgreed: event.currentTarget.checked })}
+          disabled={disabled}
+          required
+          className="text-body-small"
+        />
+      </div>
     </>
   )
 }
