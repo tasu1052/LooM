@@ -37,7 +37,7 @@ export function TopNav({ items, right, className, ...props }: TopNavProps) {
       <div className="flex h-full min-w-0 flex-1 items-center max-sm:h-14 max-sm:min-w-24">
         <Brand />
       </div>
-      <nav aria-label="주요 메뉴" className="flex h-full shrink-0 gap-12 max-md:gap-3 max-sm:order-last max-sm:h-12 max-sm:basis-full max-sm:justify-between">
+      <nav aria-label="주요 메뉴" className="flex h-full shrink-0 gap-12 max-md:gap-3 max-sm:order-last max-sm:h-12 max-sm:basis-full max-sm:justify-center max-sm:gap-8">
         {items.map((item) => (
           <NavLink
             key={item.to}
