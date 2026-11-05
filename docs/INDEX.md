@@ -55,7 +55,9 @@
 | [plans/frontend-auth-onboarding.md](plans/frontend-auth-onboarding.md) | 송민우 W1 FE 구현 설계안, 실제 Jira 연결 확인과 선행 조건 |
 | [plans/tryon-token.md](plans/tryon-token.md) | 61번 기존 토큰 발급 계획과 실연동 시험 이력. 현행 계약은 api/tryon.md |
 | [plans/landing-page.md](plans/landing-page.md) | 71번 메인 홈 진입 흐름, 화면 범위, 검증 |
+| [plans/domain-ui-components.md](plans/domain-ui-components.md) | 79번 도메인 공통 카드와 슬롯 수행 계획 |
 | [plans/auth-refresh.md](plans/auth-refresh.md) | AUTH-06 · 07 refresh 토큰 도입 배경 · 구현 메모 (확정 #87 #88, 정본은 api/auth-session.md) |
+
 
 ## 규칙
 

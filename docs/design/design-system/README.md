@@ -18,6 +18,9 @@ FE 공통 컴포넌트와 화면이 같이 쓰는 디자인 규칙의 입구. **
 | 폼 | Input · Checkbox · Radio · Switch · Select · MeasureInput | `43:18` · `43:28` · `43:37` · `43:47` · `43:49` · `68:232` |
 | 내비 · 진행 | Tab(+TabList, `tabClassName`) · TopNav · Stepper · Progress | `43:74` · `43:158` · `43:97` · `43:111` |
 | 피드백 | Toast(+`ToastProvider` · `useToast`) · Dialog · Tooltip | `46:117` · `46:126` · `46:123` |
+| 상품 (S15P31A104-80) | ProductCard · LikeMark · FeedbackButton | A104 `338:2446` · `338:2584` · `338:2588` |
+| 선택 카드 (S15P31A104-81) | LookCard · FitCard · StyleCard | A104 `338:2598` · `338:2609` · `338:2502` |
+| 코디 (S15P31A104-82) | OutfitSlot · OrderSlot · OutfitCard | A104 `338:2513` · `338:2679` · `338:2536` |
 
 - props 이름 · 값은 Figma 속성을 따른다 (`Variant=Primary` → `variant="primary"`, `Size=Large` → `size="lg"`). Hover · Focus · Disabled 는 prop 이 아니라 실제 상태
 - 상태(선택 · 켜짐 · 열림)는 부모가 가진다: Chip `selected`, Switch `checked` + `onCheckedChange`, Tab `active`, Dialog `open` + `onClose`
@@ -44,9 +47,6 @@ FE 공통 컴포넌트와 화면이 같이 쓰는 디자인 규칙의 입구. **
 
 | 컴포넌트 | Node | 쓰는 화면 |
 |---|---|---|
-| ProductCard · Like Mark · Feedback Button | `46:59` · `67:18` · `68:158` | 추천 · 옷장 |
-| LookCard · FitCard · StyleCard | `68:204` · `68:220` · `46:70` | 온보딩 |
-| OutfitSlot · Order Slot · OutfitCard | `46:93` · `68:258` · `46:115` | 세트 · 코디 |
 | ThreadLine | `46:143` | 서비스 소개 화면 |
 
 ## Tailwind 이름 규칙
