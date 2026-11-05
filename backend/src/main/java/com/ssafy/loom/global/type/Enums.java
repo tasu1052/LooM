@@ -78,6 +78,12 @@ public final class Enums {
         PASSWORD_RESET
     }
 
+    /** AUTH-08 응답 status. 기존 회원이면 LOGIN, 처음 온 사용자면 SIGNUP_REQUIRED (#85). */
+    public enum OAuthLoginStatus {
+        LOGIN,
+        SIGNUP_REQUIRED
+    }
+
     /** 퍼스널 컬러 진단 상태 (#56). PENDING → PROCESSING → COMPLETED | FAILED */
     public enum DiagnosisStatus {
         PENDING,

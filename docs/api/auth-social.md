@@ -11,7 +11,7 @@
 | state | FE 가 랜덤 생성 → sessionStorage → 콜백에서 비교. 불일치면 AUTH-08 을 부르지 않는다. 네이버는 토큰 교환에 필요해 BE 로도 보낸다 |
 | 비밀값 | `KAKAO_*` · `GOOGLE_*` · `NAVER_*` `CLIENT_ID` · `CLIENT_SECRET` 는 BE 환경변수만. FE 는 `VITE_*_CLIENT_ID` 만 (공개값) |
 | 회원 식별 | `(users.provider, users.provider_user_id)` UNIQUE. 이메일은 식별에 쓰지 않는다 (#84) |
-| 이메일 | 필수. 제공자가 **인증한** 이메일만 (구글 `email_verified` · 카카오 `is_email_verified`). 정규화는 [auth.md](auth.md) 와 같다 |
+| 이메일 | 필수. 제공자가 **인증한** 이메일만 (구글 `email_verified` · 카카오 `is_email_valid` + `is_email_verified`). 네이버는 인증 여부 값을 주지 않아 이메일이 있으면 인증으로 본다. 정규화는 [auth.md](auth.md) 와 같다 |
 | 계정 연결 | 없음. 같은 이메일이 다른 방식(이메일 · 다른 제공자)으로 가입돼 있으면 `409` (#84) |
 | signupToken | 랜덤 32바이트(base64url). Redis `oauth-signup:{sha256}` → provider · provider_user_id · email · suggestedUsername, **TTL 10분 · 1회용** (#85). 같은 제공자 계정의 앞 번호표는 `oauth-signup-active:{provider}:{providerUserId}` 로 찾아 지운다 |
 | 소셜 회원 비밀번호 | 없음 (`password_hash` NULL). AUTH-04 `401`, AUTH-01(PASSWORD_RESET) · AUTH-05 · USER-04 `409 SOCIAL_ACCOUNT` (#86) |
@@ -20,7 +20,7 @@
 
 Method: `POST`
 URI: `/api/auth/oauth/{provider}`
-Progress: `시작 전`
+Progress: `진행 중` (LOGIN 의 refresh 쿠키는 S15P31A104-96 에서)
 인증: `없음`
 사용 화면: `소셜 로그인 콜백`
 

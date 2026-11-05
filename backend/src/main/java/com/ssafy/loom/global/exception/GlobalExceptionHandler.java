@@ -24,7 +24,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ApiResponse<Void>> handleBusiness(BusinessException e) {
-        return toResponse(e.getErrorCode(), e.getFields());
+        return toResponse(e.getErrorCode(), e.getMessage(), e.getFields());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -61,7 +61,12 @@ public class GlobalExceptionHandler {
 
     private ResponseEntity<ApiResponse<Void>> toResponse(
             ErrorCode errorCode, List<FieldReason> fields) {
-        ErrorBody body = new ErrorBody(errorCode.getCode(), errorCode.getMessage(), fields);
+        return toResponse(errorCode, errorCode.getMessage(), fields);
+    }
+
+    private ResponseEntity<ApiResponse<Void>> toResponse(
+            ErrorCode errorCode, String message, List<FieldReason> fields) {
+        ErrorBody body = new ErrorBody(errorCode.getCode(), message, fields);
         String requestId = UUID.randomUUID().toString();
         return ResponseEntity.status(errorCode.getStatus())
                 .body(ApiResponse.failure(body, requestId));
