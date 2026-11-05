@@ -2,6 +2,9 @@ import { useState, type ReactNode } from 'react'
 import { Avatar } from '../../shared/ui/Avatar'
 import { Badge, type BadgeProps } from '../../shared/ui/Badge'
 import { Button } from '../../shared/ui/Button'
+import { FeedbackButton } from '../../shared/ui/FeedbackButton'
+import { LikeMark } from '../../shared/ui/LikeMark'
+import { ProductCard } from '../../shared/ui/ProductCard'
 import { Checkbox } from '../../shared/ui/Checkbox'
 import { Dialog } from '../../shared/ui/Dialog'
 import { Chip } from '../../shared/ui/Chip'
@@ -76,6 +79,37 @@ export default function UiCatalogPage() {
           Figma LooM Components(41:2) 기준. hover · focus 는 직접 마우스와 Tab 키로 확인한다.
         </p>
       </header>
+
+      <Section title="ProductCard" node="338:2446">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
+          {([false, true] as const).flatMap((selected) =>
+            (['none', 'like', 'dislike'] as const).map((feedback) => (
+              <ProductCard
+                key={String(selected) + feedback}
+                alt="상품 이미지"
+                name="울 블렌드 오버셔츠"
+                brand="LOOM EDIT"
+                meta="TOP / REGULAR"
+                selected={selected}
+                feedback={feedback}
+              />
+            )),
+          )}
+          <ProductCard alt="상품 이미지" name="옷장 상품" showBrand={false} showBadge />
+        </div>
+      </Section>
+      <Section title="Like Mark" node="338:2584">
+        <LikeMark />
+      </Section>
+      <Section title="Feedback Button" node="338:2588">
+        {(['like', 'dislike'] as const).map((feedback) => (
+          <Row key={feedback} label={feedback}>
+            <FeedbackButton feedback={feedback} />
+            <FeedbackButton feedback={feedback} selected />
+            <FeedbackButton feedback={feedback} disabled />
+          </Row>
+        ))}
+      </Section>
 
       <Section title="Button" node="42:48">
         {BUTTON_VARIANTS.map((variant) =>
