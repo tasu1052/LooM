@@ -23,6 +23,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -38,6 +39,7 @@ public class UserService {
     private final PersonalColorRepository personalColorRepository;
     private final PasswordEncoder passwordEncoder;
     private final Clock clock;
+    private final ApplicationEventPublisher eventPublisher;
 
     /** 가입 이력이 있는 이메일인가. 탈퇴(soft delete) 회원도 포함 — users.email UNIQUE 라 재가입 불가. */
     public boolean isEmailTaken(String email) {
@@ -132,6 +134,8 @@ public class UserService {
                         .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND));
         rejectSocial(user);
         user.changePassword(passwordHash, now);
+        // 커밋 뒤 모든 기기 로그아웃 (#87)
+        eventPublisher.publishEvent(new PasswordChangedEvent(user.getId()));
     }
 
     /** 소셜 회원은 비밀번호가 없다 (#86). 안내에 가입한 제공자 이름을 넣는다. */
@@ -242,6 +246,8 @@ public class UserService {
         }
         user.changePassword(
                 passwordEncoder.encode(request.newPassword()), LocalDateTime.now(clock));
+        // 커밋 뒤 모든 기기 로그아웃 (#87)
+        eventPublisher.publishEvent(new PasswordChangedEvent(userId));
     }
 
     private User findActiveUser(Integer userId) {

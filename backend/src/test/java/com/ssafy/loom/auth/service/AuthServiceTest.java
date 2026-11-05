@@ -105,7 +105,10 @@ class AuthServiceTest {
     void 로그인_성공이면_30분_토큰과_온보딩_여부() {
         givenMember(false);
 
-        LoginResponse response = service.login(new LoginRequest(EMAIL, "password1"));
+        Authenticated<LoginResponse> result = service.login(new LoginRequest(EMAIL, "password1"));
+        LoginResponse response = result.body();
+
+        assertThat(result.userId()).isEqualTo(7);
 
         assertThat(response.expiresIn()).isEqualTo(1800);
         assertThat(response.onboardingCompleted()).isFalse();
@@ -116,7 +119,7 @@ class AuthServiceTest {
     void 온보딩을_마친_회원은_onboardingCompleted_true() {
         givenMember(true);
 
-        assertThat(service.login(new LoginRequest(EMAIL, "password1")).onboardingCompleted())
+        assertThat(service.login(new LoginRequest(EMAIL, "password1")).body().onboardingCompleted())
                 .isTrue();
     }
 

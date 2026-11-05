@@ -26,7 +26,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @EnableConfigurationProperties({JwtProperties.class, CorsProperties.class})
 public class SecurityConfig {
 
-    /** 로그인 없이 쓰는 경로. AUTH-06 · 07 은 보류라 /api/auth/** 로 묶어 둔다 (#53) */
+    /** 로그인 없이 쓰는 경로. AUTH-06 · 07 은 accessToken 대신 refresh 쿠키로 확인한다 (#87) */
     private static final String[] PUBLIC_PATHS = {
         "/api/auth/**",
         "/api/try-on/signal",
@@ -41,7 +41,10 @@ public class SecurityConfig {
             HttpSecurity http, JwtProvider jwtProvider, RestAuthenticationEntryPoint entryPoint)
             throws Exception {
         return http
-                // 쿠키 세션을 쓰지 않으므로 CSRF 토큰이 필요 없다. 기본 로그인 폼 · Basic 인증도 끈다
+                // CSRF 토큰은 쓰지 않는다. 일반 API 는 Authorization 헤더라 대상이 아니고, 쿠키(loom_refresh)는
+                // Path=/api/auth
+                // 로 AUTH-06 · 07 에만 실리며 SameSite=Strict + X-Loom-Client 헤더로 막는다 (#87). 기본 로그인 폼 ·
+                // Basic 인증도 끈다
                 .csrf(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
@@ -63,7 +66,8 @@ public class SecurityConfig {
     }
 
     /**
-     * 허용한 프론트 출처에서만 브라우저 호출을 받는다. 토큰은 Authorization 헤더로 보내고 쿠키는 쓰지 않으므로 credentials 는 허용하지 않는다.
+     * 허용한 프론트 출처에서만 브라우저 호출을 받는다. 운영은 loom.ai.kr ↔ api.loom.ai.kr 교차 출처라, refresh 쿠키가 오가는 AUTH-06 ·
+     * 07 을 위해 credentials 를 허용한다 (허용 출처는 정확히 지정, * 금지). X-Loom-Client 는 그 두 API 의 CSRF 2차 방어 헤더.
      * preflight 결과는 1시간 캐시.
      */
     @Bean
@@ -72,7 +76,8 @@ public class SecurityConfig {
         config.setAllowedOrigins(
                 properties.allowedOrigins() == null ? List.of() : properties.allowedOrigins());
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Loom-Client"));
+        config.setAllowCredentials(true);
         config.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

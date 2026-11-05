@@ -1,5 +1,6 @@
 package com.ssafy.loom.global.security;
 
+import static org.hamcrest.Matchers.containsStringIgnoringCase;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -119,7 +120,24 @@ class SecurityConfigTest {
                         header().string(
                                         HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN,
                                         "https://loom.ai.kr"))
-                .andExpect(header().doesNotExist(HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS));
+                // refresh 쿠키가 교차 출처(loom.ai.kr ↔ api.loom.ai.kr)로 오가야 한다 (#87)
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS, "true"));
+    }
+
+    @Test
+    void refresh_preflight_는_X_Loom_Client_헤더를_허용한다() throws Exception {
+        mockMvc.perform(
+                        options("/api/auth/refresh")
+                                .header(HttpHeaders.ORIGIN, "https://loom.ai.kr")
+                                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST")
+                                .header(
+                                        HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS,
+                                        "x-loom-client"))
+                .andExpect(status().isOk())
+                .andExpect(
+                        header().string(
+                                        HttpHeaders.ACCESS_CONTROL_ALLOW_HEADERS,
+                                        containsStringIgnoringCase("x-loom-client")));
     }
 
     @Test

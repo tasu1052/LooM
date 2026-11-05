@@ -20,7 +20,7 @@
 
 Method: `POST`
 URI: `/api/auth/oauth/{provider}`
-Progress: `진행 중` (LOGIN 의 refresh 쿠키는 S15P31A104-96 에서)
+Progress: `진행 중`
 인증: `없음`
 사용 화면: `소셜 로그인 콜백`
 
