@@ -3,8 +3,11 @@ import { Avatar } from '../../shared/ui/Avatar'
 import { Badge, type BadgeProps } from '../../shared/ui/Badge'
 import { Button } from '../../shared/ui/Button'
 import { FeedbackButton } from '../../shared/ui/FeedbackButton'
+import { FitCard } from '../../shared/ui/FitCard'
 import { LikeMark } from '../../shared/ui/LikeMark'
+import { LookCard } from '../../shared/ui/LookCard'
 import { ProductCard } from '../../shared/ui/ProductCard'
+import { StyleCard } from '../../shared/ui/StyleCard'
 import { Checkbox } from '../../shared/ui/Checkbox'
 import { Dialog } from '../../shared/ui/Dialog'
 import { Chip } from '../../shared/ui/Chip'
@@ -62,6 +65,8 @@ export default function UiCatalogPage() {
   const [switchOff, setSwitchOff] = useState(false)
   const [activeTabs, setActiveTabs] = useState({ lg: 0, md: 0, sm: 0 })
   const [dialogOpen, setDialogOpen] = useState(false)
+  const [fit, setFit] = useState<'SLIM' | 'STANDARD' | 'OVER'>('STANDARD')
+  const [lookSelected, setLookSelected] = useState(false)
   const showToast = useToast()
   const toggleChip = (label: string) =>
     setSelectedChips((current) =>
@@ -109,6 +114,44 @@ export default function UiCatalogPage() {
             <FeedbackButton feedback={feedback} disabled />
           </Row>
         ))}
+      </Section>
+      <Section title="LookCard · FitCard · StyleCard" node="338:2598 · 338:2609 · 338:2502">
+        <Row label="look">
+          <div className="w-40">
+            <LookCard
+              alt="옷 선택"
+              number="01"
+              selected={lookSelected}
+              onClick={() => setLookSelected(!lookSelected)}
+            />
+          </div>
+          <div className="w-40">
+            <LookCard alt="선택된 옷" number="02" selected />
+          </div>
+        </Row>
+        <div
+          role="radiogroup"
+          aria-label="핏 예시"
+          className="grid grid-cols-1 gap-4 sm:grid-cols-3"
+        >
+          {(['SLIM', 'STANDARD', 'OVER'] as const).map((value) => (
+            <FitCard
+              key={value}
+              name="preview-fit"
+              value={value}
+              selected={fit === value}
+              onChange={setFit}
+            />
+          ))}
+        </div>
+        <Row label="style">
+          <div className="w-40">
+            <StyleCard alt="미니멀 스타일" label="미니멀" />
+          </div>
+          <div className="w-40">
+            <StyleCard alt="선택한 스타일" label="클래식" selected order="01" />
+          </div>
+        </Row>
       </Section>
 
       <Section title="Button" node="42:48">
