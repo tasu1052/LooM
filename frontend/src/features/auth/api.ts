@@ -1,5 +1,6 @@
 import { apiRequest } from '../../shared/api/client'
 import type { AgeGroup, Gender } from '../../shared/types/userProfile'
+import type { SocialProvider } from './socialLogin'
 
 export type VerificationPurpose = 'SIGNUP' | 'PASSWORD_RESET'
 
@@ -77,6 +78,39 @@ export async function login(email: string, password: string) {
     throw new Error('로그인 응답을 확인해주세요.')
   }
   return result
+}
+
+export type OAuthLoginResult =
+  | ({ status: 'LOGIN' } & LoginResponse)
+  | {
+      status: 'SIGNUP_REQUIRED'
+      signupToken: string
+      email: string
+      suggestedUsername: string | null
+    }
+
+// AUTH-08. LOGIN 응답의 refresh 쿠키를 교차 출처(운영)에서 받으려면 credentials 가 필요하다.
+export async function loginWithOAuth(provider: SocialProvider, code: string, state: string) {
+  const result = await apiRequest<OAuthLoginResult>(`/auth/oauth/${provider}`, {
+    method: 'POST',
+    auth: false,
+    credentials: 'include',
+    json: { code, state },
+  })
+  if (result?.status === 'LOGIN') {
+    if (
+      typeof result.accessToken === 'string' &&
+      result.accessToken.trim() &&
+      Number.isFinite(result.expiresIn) &&
+      result.expiresIn > 0 &&
+      typeof result.onboardingCompleted === 'boolean'
+    ) {
+      return result
+    }
+  } else if (result?.status === 'SIGNUP_REQUIRED') {
+    if (typeof result.signupToken === 'string' && typeof result.email === 'string') return result
+  }
+  throw new Error('소셜 로그인 응답을 확인해주세요.')
 }
 
 export async function resetPassword(email: string, verificationToken: string, newPassword: string) {

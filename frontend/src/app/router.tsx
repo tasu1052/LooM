@@ -19,6 +19,7 @@ const OutfitNewPage = lazy(() => import('../pages/OutfitNewPage'))
 const OutfitDetailPage = lazy(() => import('../pages/OutfitDetailPage'))
 const MypagePage = lazy(() => import('../pages/MypagePage'))
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage'))
+const OAuthCallbackPage = lazy(() => import('../pages/OAuthCallbackPage'))
 const PrivacyPage = lazy(() => import('../pages/legal/PrivacyPage'))
 const TermsPage = lazy(() => import('../pages/legal/TermsPage'))
 // 개발 모드에서만 등록. 운영 빌드에서는 이 import 가 제거된다.
@@ -72,6 +73,7 @@ export function AppRouter() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/signup" element={<SignupPage />} />
             <Route path="/password-reset" element={<PasswordResetPage />} />
+            <Route path="/oauth/callback/:provider" element={<OAuthCallbackPage />} />
           </Route>
         </Route>
         {/* / 는 비로그인이면 랜딩, 로그인이면 /home (온보딩 전이면 RequireOnboarding 이 온보딩으로) — S15P31A104-88 */}
