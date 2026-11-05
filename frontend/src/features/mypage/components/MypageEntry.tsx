@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Button } from '../../../shared/ui/Button'
-import { session } from '../../../shared/auth/session'
+import { logout } from '../../auth/logout'
 import { getErrorMessage } from '../../../shared/api/errorMessages'
 import { AGE_GROUP_OPTIONS, GENDER_OPTIONS } from '../../../shared/types/userProfile'
 import { SITUATION_OPTIONS, STYLE_OPTIONS } from '../../../shared/types/preferences'
@@ -33,7 +33,7 @@ const defaultServices: MypageServices = {
   getProfile,
   updateProfile,
   changePassword,
-  signOut: session.signOut,
+  signOut: () => void logout(),
 }
 
 export function MypageEntry({ services = defaultServices }: { services?: MypageServices }) {

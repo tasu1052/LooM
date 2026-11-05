@@ -26,7 +26,7 @@ const anonymous: SessionState = {
 function restoreSession(): SessionState {
   try {
     const raw = sessionStorage.getItem(STORAGE_KEY)
-    if (!raw) return anonymous
+    if (!raw) return { ...anonymous, status: 'checking' }
     const value: unknown = JSON.parse(raw)
     if (
       typeof value === 'object' &&
@@ -50,10 +50,11 @@ function restoreSession(): SessionState {
   } catch {
     // 저장소가 차단되거나 값이 손상되면 메모리 세션으로 계속 동작한다.
   }
-  return anonymous
+  return { ...anonymous, status: 'checking' }
 }
 
 let state = restoreSession()
+let generation = 0
 const listeners = new Set<() => void>()
 
 function publish(next: SessionState) {
@@ -86,6 +87,7 @@ function clearOnboardingDraft() {
 
 export const session = {
   getSnapshot: () => state,
+  getGeneration: () => generation,
   subscribe(listener: () => void) {
     listeners.add(listener)
     return () => {
@@ -96,6 +98,7 @@ export const session = {
     if (!value.accessToken.trim() || !Number.isFinite(value.expiresIn) || value.expiresIn <= 0) {
       throw new Error('로그인 응답을 확인해주세요.')
     }
+    generation++
     const next: SessionState = {
       status: 'authenticated',
       accessToken: value.accessToken,
@@ -108,9 +111,30 @@ export const session = {
     publish(next)
   },
   signOut() {
+    generation++
     clearOnboardingDraft()
     persist(anonymous)
     publish(anonymous)
+  },
+  refresh(value: LoginSession, expectedGeneration: number) {
+    if (generation !== expectedGeneration) return false
+    if (
+      !value.accessToken.trim() ||
+      !Number.isFinite(value.expiresIn) ||
+      value.expiresIn <= 0 ||
+      typeof value.onboardingCompleted !== 'boolean'
+    )
+      throw new Error('재발급 응답을 확인해주세요.')
+    const next: SessionState = {
+      status: 'authenticated',
+      accessToken: value.accessToken,
+      expiresAt: Date.now() + value.expiresIn * 1000,
+      onboardingCompleted: value.onboardingCompleted,
+      error: null,
+    }
+    persist(next)
+    publish(next)
+    return true
   },
   verify(token: string, onboardingCompleted: boolean) {
     if (state.accessToken !== token) return
