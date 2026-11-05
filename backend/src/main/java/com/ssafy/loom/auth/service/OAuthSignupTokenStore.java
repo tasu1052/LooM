@@ -50,13 +50,15 @@ public class OAuthSignupTokenStore {
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
         String hash = sha256(token);
 
+        // 새 번호표를 먼저 저장해야, 동시에 두 번 발급돼도 뒤에 온 쪽이 앞 번호표를 확실히 지운다
+        redis.opsForValue().set(TOKEN_PREFIX + hash, json.writeValueAsString(claim), TTL);
+
+        // SET ... GET EX 한 번으로 바꾸고 TTL 도 건다 (중간에 죽어도 TTL 없는 키가 남지 않는다)
         String activeKey = ACTIVE_PREFIX + claim.provider() + ":" + claim.providerUserId();
-        String previous = redis.opsForValue().getAndSet(activeKey, hash);
-        redis.expire(activeKey, TTL);
+        String previous = redis.opsForValue().setGet(activeKey, hash, TTL);
         if (previous != null) {
             redis.delete(TOKEN_PREFIX + previous);
         }
-        redis.opsForValue().set(TOKEN_PREFIX + hash, json.writeValueAsString(claim), TTL);
         return token;
     }
 
