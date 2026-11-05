@@ -247,6 +247,57 @@ class RefreshApiTest {
         refresh(phone).andExpect(error(401, "UNAUTHORIZED"));
     }
 
+    // ── AUTH-07 로그아웃 ──────────────────────────────────
+
+    @Test
+    void 로그아웃하면_204_쿠키_삭제_family_폐기_이후_재발급_401() throws Exception {
+        insertEmailUser();
+        String token = cookieValue(login().andReturn());
+        String family = familyOf(token);
+
+        logout(token, true)
+                .andExpect(status().isNoContent())
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("Max-Age=0")));
+
+        assertThat(redis.hasKey("refresh-family:" + family)).isFalse();
+        refresh(token).andExpect(error(401, "UNAUTHORIZED"));
+    }
+
+    @Test
+    void 로그아웃해도_다른_기기는_유지된다() throws Exception {
+        insertEmailUser();
+        String laptop = cookieValue(login().andReturn());
+        String phone = cookieValue(login().andReturn());
+
+        logout(laptop, true).andExpect(status().isNoContent());
+
+        refresh(laptop).andExpect(error(401, "UNAUTHORIZED"));
+        refresh(phone).andExpect(status().isOk());
+    }
+
+    @Test
+    void 쿠키가_없거나_모르는_토큰이어도_204_두_번째_요청도_204() throws Exception {
+        insertEmailUser();
+        String token = cookieValue(login().andReturn());
+
+        logout(null, true).andExpect(status().isNoContent());
+        logout("broken-token", true).andExpect(status().isNoContent());
+        logout(token, true).andExpect(status().isNoContent());
+        logout(token, true).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void 헤더가_없으면_쿠키만_지우고_family_는_유지한다() throws Exception {
+        insertEmailUser();
+        String token = cookieValue(login().andReturn());
+
+        logout(token, false)
+                .andExpect(status().isNoContent())
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("Max-Age=0")));
+
+        assertThat(redis.hasKey("refresh-family:" + familyOf(token))).isTrue();
+    }
+
     // ── helpers ──────────────────────────────────────────
 
     private int insertEmailUser() {
@@ -267,6 +318,17 @@ class RefreshApiTest {
                         .header("X-Loom-Client", "web")
                         .cookie(new Cookie("loom_refresh", token));
         return mockMvc.perform(request);
+    }
+
+    private ResultActions logout(String token, boolean withHeader) throws Exception {
+        MockHttpServletRequestBuilder request = MockMvcRequestBuilders.post("/api/auth/logout");
+        if (withHeader) request.header("X-Loom-Client", "web");
+        if (token != null) request.cookie(new Cookie("loom_refresh", token));
+        return mockMvc.perform(request);
+    }
+
+    private String familyOf(String token) throws Exception {
+        return (String) redis.opsForHash().get("refresh:" + sha256(token), "familyId");
     }
 
     private ResultActions post(String uri, Map<String, ?> body) throws Exception {

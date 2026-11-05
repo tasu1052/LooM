@@ -23,6 +23,11 @@ public class RefreshService {
      */
     public record Refreshed(LoginResponse body, String newRefreshToken) {}
 
+    /** AUTH-07. 이 기기의 family 만 끊는다. 없거나 무효한 토큰이면 아무것도 하지 않는다 (멱등). */
+    public void logout(String refreshToken) {
+        if (refreshToken != null && !refreshToken.isBlank()) store.revokeFamilyOf(refreshToken);
+    }
+
     public Refreshed refresh(String refreshToken) {
         if (refreshToken == null || refreshToken.isBlank()) {
             throw new RefreshRejectedException(false);
