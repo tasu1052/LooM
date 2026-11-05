@@ -1,6 +1,6 @@
-# 테스트 전용 PostgreSQL (개발 실행과 운영은 RDS)
+# 테스트 전용 PostgreSQL · Redis (개발 실행과 운영은 RDS · 운영 Redis)
 # ./gradlew test 시 spring-boot-docker-compose가 자동으로 띄우고 접속 정보를 주입합니다 (test 프로필).
-# 테스트마다 빈 DB로 시작해 Flyway 마이그레이션을 처음부터 적용합니다 (데이터 보관 안 함).
+# 테스트마다 빈 DB · 빈 Redis로 시작합니다 (데이터 보관 안 함). 개발용 Redis는 compose.dev.yaml.
 services:
   postgres:
     image: postgres:18-alpine   # RDS와 같은 메이저 버전
@@ -15,3 +15,11 @@ services:
     # 데이터를 메모리에만 저장: 컨테이너가 내려가면 사라지고, 디스크 볼륨이 쌓이지 않음
     tmpfs:
       - /var/lib/postgresql
+
+  redis:
+    image: redis:7.4-alpine   # 운영(loom-ansible)과 같은 버전
+    # 호스트 6380: 개발용 Redis(6379)와 충돌하지 않도록
+    ports:
+      - "6380:6379"
+    # 영속 없이 메모리에만 (테스트마다 빈 상태)
+    command: ["redis-server", "--save", "", "--appendonly", "no"]

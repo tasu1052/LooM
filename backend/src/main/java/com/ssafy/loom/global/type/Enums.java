@@ -30,6 +30,29 @@ public final class Enums {
         TRAVEL
     }
 
+    /** 가입 방식 (#84). AUTH-08 경로는 EMAIL 을 뺀 소문자 값. */
+    public enum AuthProvider {
+        EMAIL("이메일"),
+        KAKAO("카카오"),
+        GOOGLE("구글"),
+        NAVER("네이버");
+
+        /** 안내 문구용 이름. 넷 다 "로" 가 붙는다 (이메일로 · 카카오로 · 구글로 · 네이버로) */
+        private final String displayName;
+
+        AuthProvider(String displayName) {
+            this.displayName = displayName;
+        }
+
+        public String displayName() {
+            return displayName;
+        }
+
+        public boolean isSocial() {
+            return this != EMAIL;
+        }
+    }
+
     public enum AgeGroup {
         UNDER_20,
         EARLY_TWENTIES,
@@ -68,6 +91,12 @@ public final class Enums {
     public enum VerificationPurpose {
         SIGNUP,
         PASSWORD_RESET
+    }
+
+    /** AUTH-08 응답 status. 기존 회원이면 LOGIN, 처음 온 사용자면 SIGNUP_REQUIRED (#85). */
+    public enum OAuthLoginStatus {
+        LOGIN,
+        SIGNUP_REQUIRED
     }
 
     /** 퍼스널 컬러 진단 상태 (#56). PENDING → PROCESSING → COMPLETED | FAILED */

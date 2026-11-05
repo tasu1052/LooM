@@ -340,6 +340,10 @@ function LandingFooter() {
     <footer className="flex items-center justify-between gap-4 border-t border-line-strong px-5 py-7 max-sm:flex-col lg:px-14">
       <span className="font-display text-display-kicker text-fg">LooM</span>
       <span className="text-body-caption text-fg-muted">Your taste, woven together.</span>
+      <nav className="flex gap-4 text-body-caption text-fg-muted">
+        <Link to="/terms">이용약관</Link>
+        <Link to="/privacy">개인정보처리방침</Link>
+      </nav>
       <span className="font-mono text-label-mono-small text-fg-muted uppercase">© 2026 LooM</span>
     </footer>
   )

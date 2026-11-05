@@ -19,6 +19,8 @@ const OutfitNewPage = lazy(() => import('../pages/OutfitNewPage'))
 const OutfitDetailPage = lazy(() => import('../pages/OutfitDetailPage'))
 const MypagePage = lazy(() => import('../pages/MypagePage'))
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage'))
+const PrivacyPage = lazy(() => import('../pages/legal/PrivacyPage'))
+const TermsPage = lazy(() => import('../pages/legal/TermsPage'))
 // 개발 모드에서만 등록. 운영 빌드에서는 이 import 가 제거된다.
 const UiCatalogPage = import.meta.env.DEV ? lazy(() => import('../pages/dev/UiCatalogPage')) : null
 const OnboardingPreviewPage = import.meta.env.DEV
@@ -62,6 +64,9 @@ export function AppRouter() {
             <Route path="/dev/home" element={<HomePreviewPage />} />
           </Route>
         )}
+        {/* 가드 없음: 로그인 여부와 상관없이 열린다 (Google OAuth 동의 화면 링크) */}
+        <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/terms" element={<TermsPage />} />
         <Route element={<PublicOnly />}>
           <Route element={<AuthLayout />}>
             <Route path="/login" element={<LoginPage />} />

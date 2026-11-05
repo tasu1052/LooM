@@ -49,7 +49,7 @@ multipart part 1개.
 - Transaction: 이력 행 생성까지. 커밋 뒤 별도 스레드에서 AI 를 호출한다
 - 사진은 **서버 메모리에만** 두고 AI 호출이 끝나면 버린다 — 디스크 · GCS 에 저장하지 않는다 (#39). 서버가 진단 중에 재시작되면 그 진단은 `PROCESSING` 에 남는다 (유실 복구 TBD)
 - AI 장애 · 타임아웃은 접수 응답(`503`)이 아니라 폴링의 `FAILED` 로 전달한다 (`failure_code=AI_UNAVAILABLE`). AI 가 모르는 톤 코드를 주면 `FAILED` (`UNKNOWN_RESULT`)
-- **현재 AI 는 가짜다** (`FakePersonalColorDiagnoser`): 사진을 분석하지 않고 같은 사진이면 같은 톤, confidence `0.8215`, `model_version=fake-0`. FastAPI `/color/diagnose`(S15P31A104-44) 완성 시 교체
+- AI 호출은 `AiColorDiagnoseClient` 가 FastAPI `/color/diagnose` 를 부른다 (S15P31A104-102). 계약은 [color.md](color.md) "BE ↔ AI" 절
 
 ### Response
 
@@ -86,18 +86,18 @@ multipart part 1개.
 ```text
 Transaction 범위: 이력 행 생성
 멱등성 / 재전송 제한: 없음 (재진단 무제한 #41)
-외부 API: FastAPI /color/diagnose (S15P31A104-44, 현재 가짜 구현)
+외부 API: FastAPI /color/diagnose (S15P31A104-44 · BE 연동 -102)
 Index: personal_color_diagnoses(user_id)
 ```
 
 ### AI 메모
 
 ```text
-모델 · 버전: 퍼컬 분류 모델 (S15P31A104-23~27), model_version 을 이력에 저장 (#56)
+모델 · 버전: ConvNeXt 12톤 (S15P31A104-23~27), model_version 을 이력에 저장 (#56)
 입력: 얼굴 사진 1장
-출력: PersonalColor 12톤 code + confidence(0~1), 실패 시 failure_code (FACE_NOT_FOUND · MULTIPLE_FACES 등)
-Timeout · Fallback: 타임아웃 값 TBD (실제 AI 연결 시). 초과 · 오류는 FAILED(AI_UNAVAILABLE)
-실패 코드 → 사용자 문장: FACE_NOT_FOUND · MULTIPLE_FACES · AI_UNAVAILABLE, 그 외는 공통 문장
+출력: PersonalColor 12톤 code + confidence(0~1), 실패 시 failure_code (FACE_NOT_FOUND · MULTIPLE_FACES 등) — 계약은 color.md "BE ↔ AI" 절
+Timeout · Fallback: 연결 2초 · 읽기 20초(loom.ai.color-timeout). 재시도 없음. 503 · 연결 실패 · 타임아웃은 FAILED(AI_UNAVAILABLE), 422 등 그 밖의 응답은 FAILED(UNKNOWN_RESULT) + error 로그
+실패 코드 → 사용자 문장: FACE_NOT_FOUND · MULTIPLE_FACES · LOW_QUALITY · INVALID_IMAGE · AI_UNAVAILABLE, 그 외는 공통 문장
 ```
 
 ### 테스트 체크리스트

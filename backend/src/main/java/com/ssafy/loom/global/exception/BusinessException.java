@@ -14,12 +14,19 @@ public class BusinessException extends RuntimeException {
     private final List<FieldReason> fields;
 
     public BusinessException(ErrorCode errorCode) {
-        this(errorCode, null);
+        this(errorCode, (List<FieldReason>) null);
     }
 
     public BusinessException(ErrorCode errorCode, List<FieldReason> fields) {
         super(errorCode.getMessage());
         this.errorCode = errorCode;
         this.fields = fields;
+    }
+
+    /** 같은 코드인데 상황마다 안내가 다를 때 (예: "이미 카카오로 가입된 이메일이에요"). 응답 message 가 이 값이 된다. */
+    public BusinessException(ErrorCode errorCode, String message) {
+        super(message);
+        this.errorCode = errorCode;
+        this.fields = null;
     }
 }
