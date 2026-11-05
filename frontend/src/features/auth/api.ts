@@ -113,6 +113,32 @@ export async function loginWithOAuth(provider: SocialProvider, code: string, sta
   throw new Error('소셜 로그인 응답을 확인해주세요.')
 }
 
+// AUTH-09. 가입 즉시 로그인이라 refresh 쿠키를 받으려면 AUTH-08 처럼 credentials 가 필요하다.
+export async function signupWithOAuth(input: {
+  signupToken: string
+  username: string
+  gender: Gender
+  ageGroup: AgeGroup
+  termsAgreed: true
+}) {
+  const result = await apiRequest<LoginResponse>('/auth/oauth/signup', {
+    method: 'POST',
+    auth: false,
+    credentials: 'include',
+    json: input,
+  })
+  if (
+    typeof result?.accessToken !== 'string' ||
+    !result.accessToken.trim() ||
+    !Number.isFinite(result.expiresIn) ||
+    result.expiresIn <= 0 ||
+    typeof result.onboardingCompleted !== 'boolean'
+  ) {
+    throw new Error('소셜 가입 응답을 확인해주세요.')
+  }
+  return result
+}
+
 export async function resetPassword(email: string, verificationToken: string, newPassword: string) {
   await apiRequest<void>('/auth/password-reset', {
     method: 'POST',

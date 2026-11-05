@@ -88,10 +88,17 @@
   /* 등장 애니메이션. animate-fade-up — 토스트 · 다이얼로그 (220ms) */
   --animate-*: initial;
   --animate-fade-up: loom-fade-up var(--dur-base) var(--ease-out) both;
+  /* 로딩 표시 회전. animate-spin */
+  --animate-spin: loom-spin 0.8s linear infinite;
   @keyframes loom-fade-up {
     from {
       opacity: 0;
       transform: translateY(8px);
+    }
+  }
+  @keyframes loom-spin {
+    to {
+      transform: rotate(360deg);
     }
   }
 

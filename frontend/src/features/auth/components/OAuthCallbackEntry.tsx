@@ -3,6 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { ApiError } from '../../../shared/api/apiError'
 import { getErrorMessage } from '../../../shared/api/errorMessages'
 import { session } from '../../../shared/auth/session'
+import { Spinner } from '../../../shared/ui/Spinner'
 import { loginWithOAuth } from '../api'
 import { consumeSocialState, isSocialProvider } from '../socialLogin'
 
@@ -60,5 +61,5 @@ export function OAuthCallbackEntry() {
       .catch((error: unknown) => toLogin(failureNotice(error)))
   }, [navigate, params, provider])
 
-  return <p role="status">로그인하고 있어요.</p>
+  return <Spinner label="로그인하고 있어요" className="min-h-dvh" />
 }

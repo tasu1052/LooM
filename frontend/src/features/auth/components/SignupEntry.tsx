@@ -20,6 +20,7 @@ export function SignupEntry() {
     gender: null,
     ageGroup: null,
     termsAgreed: false,
+    privacyAgreed: false,
   })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -48,8 +49,14 @@ export function SignupEntry() {
       setError('비밀번호가 일치하지 않아요.')
       return
     }
-    if (!profile.username.trim() || !profile.gender || !profile.ageGroup || !profile.termsAgreed) {
-      setError('닉네임, 성별, 연령대와 이용약관 동의를 확인해주세요.')
+    if (
+      !profile.username.trim() ||
+      !profile.gender ||
+      !profile.ageGroup ||
+      !profile.termsAgreed ||
+      !profile.privacyAgreed
+    ) {
+      setError('닉네임, 성별, 연령대와 필수 동의를 확인해주세요.')
       return
     }
 
