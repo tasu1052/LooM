@@ -8,7 +8,7 @@
 
 ## TRYON-01 WebSocket 시그널링
 
-- 경로: `GET /api/try-on/signal` WebSocket 업그레이드. 브라우저에서는 `wss://`를 사용한다. Spring의 기본 동일 출처 정책을 사용하므로 개발 환경도 같은 출처의 리버스 프록시가 필요하다.
+- 경로: `GET /api/try-on/signal` WebSocket 업그레이드. 배포 브라우저에서는 `wss://`를 사용한다. 같은 출처와 `CORS_ALLOWED_ORIGINS`에 정확히 등록된 FE 출처를 허용한다. 와일드카드 출처는 허용 목록에서 제외한다.
 - 연결 직후 5초 이내 첫 텍스트 메시지: `{"type":"authenticate","token":"{Loom accessToken}"}`. 토큰을 URL에 넣지 않는다. 서버가 JWT, 활성 사용자와 온보딩 완료를 검증한다.
 - 인증 실패, 미온보딩, 잘못된 메시지 또는 제한 검증 전 기본 차단 상태면 연결을 종료한다. 인증 메시지는 Decart에 전달하지 않는다.
 - `DECART_SESSION_LIMIT_VERIFIED`는 기본 `false`다. Decart 측 30초 제한이 실제 영상 생성과 과금을 종료하는지 검증하기 전에는 유료 세션을 열지 않는다. 이 설정을 켜는 행위 자체가 제한 작동을 증명하지 않는다.
