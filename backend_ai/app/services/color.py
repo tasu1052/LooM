@@ -1,8 +1,9 @@
 """퍼스널 컬러 진단: facer 마스킹(RGB-M) + ConvNeXt 12톤 분류 (Jira -44).
 
 PersonalColorStudio 의 predict.py · face_masking.py 추론 경로를 이식했다.
-학습 변형이 RGB-M(마스킹된 얼굴+머리, 배경 0) 이므로 추론 입력도
-같은 마스킹·크롭을 거쳐야 한다. 사진은 메모리에서만 다루고 저장하지 않는다 (#39).
+추론 입력은 학습 변형과 같은 마스킹·크롭을 거쳐야 하며, 어떤 변형인지는
+체크포인트의 data_variant 를 따른다 — RGB-M(얼굴+머리) 또는 RGB-M-skin(피부만).
+사진은 메모리에서만 다루고 저장하지 않는다 (#39).
 """
 
 import io
@@ -32,6 +33,16 @@ LOW_QUALITY = "LOW_QUALITY"
 INVALID_IMAGE = "INVALID_IMAGE"
 
 LAPA_LABELS = ["background", "face", "rb", "lb", "re", "le", "nose", "ulip", "imouth", "llip", "hair"]
+SUPPORTED_VARIANTS = ("RGB-M", "RGB-M-skin")
+
+
+def foreground_mask(seg, data_variant: str):
+    """LaPa argmax 라벨맵 → 전경 마스크. RGB-M 은 배경만 제외(얼굴+머리),
+    RGB-M-skin 은 머리카락까지 제외해 피부·이목구비만 남긴다."""
+    mask = seg.ne(0)  # facer_mask_profile.json 의 argmax 정책
+    if data_variant == "RGB-M-skin":
+        mask = mask & seg.ne(LAPA_LABELS.index("hair"))
+    return mask
 DETECTOR_FILE = "mobilenet0.25_Final.pth"
 PARSER_FILE = "face_parsing.farl.lapa.main_ema_136500_jit191.pt"
 MIN_MASK_PIXELS = 100  # 원본 파이프라인과 동일한 품질 하한
@@ -114,6 +125,9 @@ class ColorDiagnoser:
         info = json.loads(info_path.read_text(encoding="utf-8")) if info_path.exists() else {}
         if info.get("classes", self.classes) != self.classes:
             raise RuntimeError("체크포인트와 model_info.json 의 클래스 순서가 다릅니다")
+        self.data_variant = str(saved.get("data_variant", info.get("data_variant", "RGB-M")))
+        if self.data_variant not in SUPPORTED_VARIANTS:
+            raise RuntimeError(f"지원하지 않는 data_variant: {self.data_variant} (지원: {SUPPORTED_VARIANTS})")
         self.image_size = int(saved.get("img_size", info.get("img_size", 224)))
         mean = list(info.get("normalization_mean", [0.485, 0.456, 0.406]))
         std = list(info.get("normalization_std", [0.229, 0.224, 0.225]))
@@ -153,7 +167,7 @@ class ColorDiagnoser:
         return ImageOps.exif_transpose(image).convert("RGB")
 
     def _mask(self, image):
-        """얼굴+머리 전경만 남기고(배경 0) 전경 박스로 크롭 — RGB-M 학습 도메인."""
+        """data_variant 전경만 남기고(배경 0) 전경 박스로 크롭 — RGB-M(얼굴+머리) | RGB-M-skin(피부만)."""
         import numpy as np
         import torch
         from PIL import Image
@@ -172,7 +186,7 @@ class ColorDiagnoser:
                 raise DiagnosisFailure(MULTIPLE_FACES, f"얼굴이 {count}개 감지되었습니다. 한 사람만 나온 사진을 올려 주세요.")
             faces = self.parser(inputs, faces)
         logits = faces["seg"]["logits"][0]
-        mask = logits.argmax(0).ne(0).cpu().numpy()  # facer_mask_profile.json 의 argmax 정책
+        mask = foreground_mask(logits.argmax(0), self.data_variant).cpu().numpy()
         rgb = np.asarray(working)
         yy, xx = np.nonzero(mask)
         if len(xx) < MIN_MASK_PIXELS:

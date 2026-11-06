@@ -67,3 +67,17 @@ def test_image_part_required():
         assert TestClient(app).post("/color/diagnose").status_code == 422
     finally:
         app.dependency_overrides.clear()
+
+
+def test_foreground_mask_follows_data_variant():
+    import torch
+
+    from app.services.color import LAPA_LABELS, foreground_mask
+
+    hair = LAPA_LABELS.index("hair")
+    nose = LAPA_LABELS.index("nose")
+    seg = torch.tensor([[0, LAPA_LABELS.index("face")], [hair, nose]])
+    # RGB-M: 배경(0)만 제외 — 머리카락 포함
+    assert foreground_mask(seg, "RGB-M").tolist() == [[False, True], [True, True]]
+    # RGB-M-skin: 머리카락도 제외
+    assert foreground_mask(seg, "RGB-M-skin").tolist() == [[False, True], [False, True]]
