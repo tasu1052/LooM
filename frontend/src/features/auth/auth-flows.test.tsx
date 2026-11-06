@@ -106,6 +106,7 @@ describe('인증 화면 API 흐름', () => {
       verificationToken: 'signup-verification',
     })
     expect(requestBody(3)).toEqual({ email: 'minwoo@example.com', password: 'loom1234' })
+    expect(fetchMock.mock.calls[3][1]?.credentials).toBe('include')
     for (const [, init] of fetchMock.mock.calls) {
       expect(new Headers(init?.headers).has('Authorization')).toBe(false)
     }

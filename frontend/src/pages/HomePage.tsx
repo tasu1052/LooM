@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { getProfile } from '../features/mypage/api'
-import { SignOutButton } from '../features/auth/components/SignOutButton'
 import { BUDGET_OPTIONS, type RecommendConditions } from '../features/recommend/types'
 import { SITUATION_OPTIONS } from '../shared/types/preferences'
 
@@ -121,11 +120,6 @@ export default function HomePage({ preview = false }: { preview?: boolean }) {
           </span>
         </Link>
       </div>
-      {!preview && (
-        <div className="self-end">
-          <SignOutButton />
-        </div>
-      )}
     </section>
   )
 }

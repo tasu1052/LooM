@@ -118,9 +118,23 @@ describe('라우트 접근 제어', () => {
     login(true)
     open('/login')
     expect(await screen.findByRole('heading', { name: /오늘은 어떤 룩을/ })).toBeDefined()
-    fireEvent.click(screen.getByRole('button', { name: '로그아웃' }))
-    // /home 은 보호 경로라 로그아웃하면 로그인으로 간다 (랜딩은 비로그인으로 / 에 들어올 때만)
+    expect(screen.queryByRole('button', { name: /^로그아웃$/ })).toBeNull()
+  })
+  it('상단 로그아웃은 서버에 요청하고 로그인 화면으로 이동한다', async () => {
+    login(true)
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }))
+    vi.stubGlobal('fetch', fetchMock)
+    open('/home')
+    fireEvent.click(await screen.findByRole('button', { name: '상단 로그아웃' }))
     expect(await screen.findByRole('heading', { name: '로그인' })).toBeDefined()
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/auth/logout',
+      expect.objectContaining({
+        method: 'POST',
+        credentials: 'include',
+      }),
+    )
+    expect(session.getSnapshot().status).toBe('anonymous')
   })
   it('공개 인증 경로와 없는 경로를 렌더링한다', async () => {
     const view = open('/signup')

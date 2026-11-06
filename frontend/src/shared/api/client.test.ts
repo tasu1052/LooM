@@ -46,7 +46,7 @@ describe('공통 API client', () => {
     await expect(apiRequest('/users/password', { method: 'PUT' })).resolves.toBeUndefined()
   })
 
-  it('보호 API 401에서 세션을 지우고 재발급이나 재시도를 하지 않는다', async () => {
+  it('보호 API와 재발급이 401이면 세션을 지운다', async () => {
     login()
     fetchMock.mockResolvedValue(failure(401, 'UNAUTHORIZED'))
     await expect(apiRequest('/users')).rejects.toMatchObject({
@@ -55,7 +55,7 @@ describe('공통 API client', () => {
       requestId: 'request-1',
     })
     expect(session.getSnapshot().status).toBe('anonymous')
-    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
   it('공개 로그인 API의 401은 세션 전역 처리와 구분한다', async () => {
@@ -116,13 +116,14 @@ describe('공통 API client', () => {
     })
   })
 
-  it('만료된 토큰과 외부 URL 요청은 네트워크로 보내지 않는다', async () => {
+  it('만료된 토큰은 재발급을 시도하고 외부 URL은 거부한다', async () => {
     vi.useFakeTimers()
     login()
+    fetchMock.mockResolvedValue(failure(401, 'UNAUTHORIZED'))
     vi.advanceTimersByTime(1800_001)
     await expect(apiRequest('/users')).rejects.toMatchObject({ status: 401 })
     await expect(apiRequest('https://example.com', { auth: false })).rejects.toThrow()
-    expect(fetchMock).not.toHaveBeenCalled()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
   it('비JSON 오류와 잘못된 성공 래퍼를 안전하게 처리한다', async () => {
