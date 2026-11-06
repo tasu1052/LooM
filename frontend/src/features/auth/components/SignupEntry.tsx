@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Button } from '../../../shared/ui/Button'
 import { Input } from '../../../shared/ui/Input'
@@ -24,6 +24,11 @@ export function SignupEntry() {
   })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const errorMessage = useRef<HTMLParagraphElement>(null)
+
+  useEffect(() => {
+    if (error) errorMessage.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [error])
 
   function updateProfile(values: Partial<SignupProfileValues>) {
     setProfile((current) => ({ ...current, ...values }))
@@ -197,9 +202,6 @@ export function SignupEntry() {
         onChange={updateProfile}
         disabled={!verification.isVerified || verification.pending || busy}
       />
-      <Button type="submit" disabled={!verification.isVerified || verification.pending || busy}>
-        {busy ? '가입 중…' : '가입하고 취향 엮기 시작'}
-      </Button>
       <p className="auth-prompt">
         이미 계정이 있나요? <Link to="/login">로그인</Link>
       </p>
@@ -209,10 +211,19 @@ export function SignupEntry() {
         </p>
       )}
       {error && (
-        <p className="auth-inline-message auth-inline-message--error" role="alert">
+        <p
+          ref={errorMessage}
+          className="auth-inline-message auth-inline-message--error"
+          role="alert"
+        >
           {error}
         </p>
       )}
+      <div className="signup-submit-bar">
+        <Button type="submit" disabled={!verification.isVerified || verification.pending || busy}>
+          {busy ? '가입 중…' : '가입하고 취향 엮기 시작'}
+        </Button>
+      </div>
     </form>
   )
 }
