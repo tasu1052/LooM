@@ -15,6 +15,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.ssafy.loom.auth.client.VerificationMailClient;
 import com.ssafy.loom.auth.service.VerificationHasher;
 import com.ssafy.loom.global.type.Enums.VerificationPurpose;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.LocalDateTime;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,6 +48,7 @@ class EmailVerificationApiTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired VerificationHasher hasher;
     @MockitoBean VerificationMailClient mailClient;
+    @Autowired MeterRegistry meterRegistry;
 
     private final JsonMapper json = JsonMapper.builder().build();
 
@@ -60,6 +63,8 @@ class EmailVerificationApiTest {
 
     @Test
     void 코드_요청_202_DB_에는_HMAC_만_있다() throws Exception {
+        double sentBefore = mailCount("SIGNUP", "SUCCESS");
+
         requestCode(EMAIL, "SIGNUP")
                 .andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.data.expiresIn").value(300));
@@ -69,6 +74,7 @@ class EmailVerificationApiTest {
         assertThat(row.get("purpose")).isEqualTo("SIGNUP");
         assertThat(row.get("secret_hash")).isEqualTo(hasher.hash(code)).isNotEqualTo(code);
         assertThat(row.get("attempt_count")).isEqualTo(0);
+        assertThat(awaitMailCount("SIGNUP", "SUCCESS", sentBefore + 1)).isEqualTo(sentBefore + 1);
     }
 
     @Test
@@ -142,11 +148,15 @@ class EmailVerificationApiTest {
         doThrow(new MailSendException("smtp down"))
                 .when(mailClient)
                 .send(anyString(), any(), anyString());
+        double failedBefore = mailCount("SIGNUP", "FAILURE");
 
         requestCode(EMAIL, "SIGNUP").andExpect(status().isAccepted());
 
         verify(mailClient, timeout(3000)).send(eq(EMAIL), eq(VerificationPurpose.SIGNUP), any());
         assertThat(rowCount(EMAIL)).isEqualTo(1);
+        // 사용자에게는 202 라 실패가 보이지 않는다 — 메트릭으로만 알 수 있어야 한다
+        assertThat(awaitMailCount("SIGNUP", "FAILURE", failedBefore + 1))
+                .isEqualTo(failedBefore + 1);
     }
 
     // ── AUTH-02 ──────────────────────────────────────────
@@ -229,6 +239,26 @@ class EmailVerificationApiTest {
     }
 
     /** 메일은 커밋 후 다른 스레드에서 나가므로 잠깐 기다렸다가 받은 코드를 꺼낸다. */
+    private double mailCount(String purpose, String result) {
+        Counter counter =
+                meterRegistry
+                        .find("loom.auth.mail")
+                        .tag("purpose", purpose)
+                        .tag("result", result)
+                        .counter();
+        return counter == null ? 0 : counter.count();
+    }
+
+    /** 발송 결과는 메일 클라이언트 호출 뒤 별도 스레드에서 센다. 기대값에 닿을 때까지(최대 3초) 기다린다 */
+    private double awaitMailCount(String purpose, String result, double expected)
+            throws InterruptedException {
+        long deadline = System.currentTimeMillis() + 3_000;
+        while (mailCount(purpose, result) < expected && System.currentTimeMillis() < deadline) {
+            Thread.sleep(20);
+        }
+        return mailCount(purpose, result);
+    }
+
     private String sentCode(String email, VerificationPurpose purpose) {
         ArgumentCaptor<String> code = ArgumentCaptor.forClass(String.class);
         verify(mailClient, timeout(3000)).send(eq(email), eq(purpose), code.capture());
