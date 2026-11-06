@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from app import db
-from app.services.recommend import MODEL_VERSION, Profile, Query, recommend
+from app.services.recommend import MODEL_VERSION, Profile, Query, normalize_styles, recommend
 
 router = APIRouter(tags=["recommend"])
 
@@ -51,15 +51,30 @@ def get_loader():
     return db.load_candidates
 
 
+def get_palette_loader():
+    return db.load_palette
+
+
 @router.post("/recommend", response_model=RecommendResponse)
-def post_recommend(req: RecommendRequest, load=Depends(get_loader)) -> RecommendResponse:
+def post_recommend(
+    req: RecommendRequest, load=Depends(get_loader), load_palette=Depends(get_palette_loader)
+) -> RecommendResponse:
     t0 = time.perf_counter()
     category = None if req.category == "ALL" else req.category
     cands = load(category)
     selected = load(None, req.selectedItems) if req.selectedItems else []
     u = req.user
+    palette = load_palette(u.personalColor) if u.personalColor else frozenset()
     q = Query(
-        profile=Profile(u.gender, u.ageGroup, u.personalFit, set(u.styles), set(u.situations), u.personalColor),
+        profile=Profile(
+            u.gender,
+            u.ageGroup,
+            u.personalFit,
+            normalize_styles(u.styles),
+            set(u.situations),
+            u.personalColor,
+            palette,
+        ),
         selected=selected,
         situation=req.situation,
         season=req.season,
