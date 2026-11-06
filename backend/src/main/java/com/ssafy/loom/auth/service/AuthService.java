@@ -74,8 +74,11 @@ public class AuthService {
                 LocalDateTime.now(clock));
     }
 
-    /** AUTH-04. 회원 없음 · 탈퇴 · 소셜 회원(비밀번호 없음, #86) · 비밀번호 불일치는 구분하지 않고 모두 401. */
-    public LoginResponse login(LoginRequest request) {
+    /**
+     * AUTH-04. 회원 없음 · 탈퇴 · 소셜 회원(비밀번호 없음, #86) · 비밀번호 불일치는 구분하지 않고 모두 401. 성공하면 컨트롤러가 userId 로
+     * refresh 쿠키를 붙인다 (#87).
+     */
+    public Authenticated<LoginResponse> login(LoginRequest request) {
         Optional<LoginMember> member =
                 userService
                         .findLoginMember(request.email())
@@ -87,6 +90,8 @@ public class AuthService {
         }
         LoginMember found = member.get();
         IssuedToken token = jwtProvider.issue(found.userId(), found.role());
-        return new LoginResponse(token.value(), token.expiresIn(), found.onboardingCompleted());
+        return new Authenticated<>(
+                new LoginResponse(token.value(), token.expiresIn(), found.onboardingCompleted()),
+                found.userId());
     }
 }

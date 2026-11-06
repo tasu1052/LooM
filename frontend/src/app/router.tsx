@@ -6,6 +6,7 @@ import { LandingGate } from './guards/LandingGate'
 import { PublicOnly } from './guards/PublicOnly'
 import { RequireAuth } from './guards/RequireAuth'
 import { RequireOnboarding } from './guards/RequireOnboarding'
+import { Spinner } from '../shared/ui/Spinner'
 const LandingPage = lazy(() => import('../pages/landing/LandingPage'))
 const LoginPage = lazy(() => import('../pages/LoginPage'))
 const SignupPage = lazy(() => import('../pages/SignupPage'))
@@ -18,7 +19,10 @@ const OutfitsPage = lazy(() => import('../pages/OutfitsPage'))
 const OutfitNewPage = lazy(() => import('../pages/OutfitNewPage'))
 const OutfitDetailPage = lazy(() => import('../pages/OutfitDetailPage'))
 const MypagePage = lazy(() => import('../pages/MypagePage'))
+const TryOnPage = lazy(() => import('../pages/TryOnPage'))
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage'))
+const OAuthCallbackPage = lazy(() => import('../pages/OAuthCallbackPage'))
+const SocialSignupPage = lazy(() => import('../pages/SocialSignupPage'))
 const PrivacyPage = lazy(() => import('../pages/legal/PrivacyPage'))
 const TermsPage = lazy(() => import('../pages/legal/TermsPage'))
 // 개발 모드에서만 등록. 운영 빌드에서는 이 import 가 제거된다.
@@ -40,7 +44,7 @@ const PhotoSelectionPreviewPage = import.meta.env.DEV
   : null
 export function AppRouter() {
   return (
-    <Suspense fallback={<p role="status">화면을 불러오고 있어요.</p>}>
+    <Suspense fallback={<Spinner label="화면을 불러오고 있어요" className="min-h-dvh" />}>
       <Routes>
         {UiCatalogPage && <Route path="/dev/ui" element={<UiCatalogPage />} />}
         {OnboardingPreviewPage && (
@@ -68,9 +72,12 @@ export function AppRouter() {
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/terms" element={<TermsPage />} />
         <Route element={<PublicOnly />}>
+          {/* AuthLayout 밖: 페이지 로딩 스피너와 같은 자리에 보여 하나로 이어진다 */}
+          <Route path="/oauth/callback/:provider" element={<OAuthCallbackPage />} />
           <Route element={<AuthLayout />}>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/signup" element={<SignupPage />} />
+            <Route path="/signup/social" element={<SocialSignupPage />} />
             <Route path="/password-reset" element={<PasswordResetPage />} />
           </Route>
         </Route>
@@ -89,6 +96,7 @@ export function AppRouter() {
               <Route path="/outfits/new" element={<OutfitNewPage />} />
               <Route path="/outfits/:outfitId" element={<OutfitDetailPage />} />
               <Route path="/mypage" element={<MypagePage />} />
+              <Route path="/try-on" element={<TryOnPage />} />
             </Route>
           </Route>
         </Route>

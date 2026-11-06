@@ -28,6 +28,10 @@ pipeline {
         // 빌드 시점에 번들에 들어가는 값. 프론트에서 import.meta.env.VITE_* 를 쓰기 시작하면 여기에 추가
         // 백엔드 컨트롤러가 /api/** 로 받으므로 /api 까지 포함 (없으면 기본값 /api 가 Amplify로 가서 index.html을 받음)
         VITE_API_BASE_URL = 'https://api.loom.ai.kr/api'
+        // 소셜 로그인 인가 URL 의 client_id. 공개 값이라 여기 둔다 (secret 은 BE vault 에만). BE 의 *_CLIENT_ID 와 같아야 함
+        VITE_KAKAO_CLIENT_ID  = '9b0a2518bf095c48d540b44c40b4d9af'
+        VITE_GOOGLE_CLIENT_ID = '576356994381-upg4dttfrj5q36td929d8dj211set4u0.apps.googleusercontent.com'
+        VITE_NAVER_CLIENT_ID  = 'HsfYJlXDkk8ix018KbHL'
     }
 
     stages {

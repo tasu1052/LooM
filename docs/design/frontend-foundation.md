@@ -61,7 +61,9 @@ UI는 `useSession()`으로 상태를 구독한다. 직접 sessionStorage를 수�
 새로고침 시 서버 확인 전에는 보호 화면을 표시하지 않는다.
 네트워크 실패는 인증 실패로 단정하지 않고 다시 시도와 로그인 복귀를 제공한다.
 클라이언트 만료 처리는 UX 보조이며 실제 접근 권한은 서버가 판정한다.
-로그아웃 버튼은 FE 세션만 폐기한다. 서버 로그아웃과 토큰 재발급 API는 보류다.
+access가 없거나 만료된 채 앱을 시작하면 refresh 쿠키로 AUTH-06을 호출해 세션 복원을 시도한다. 유효한 저장 토큰은 기존처럼 USER-01로 확인한다.
+재발급은 만료 60초 전과 보호 API의 401에서도 시도한다. 같은 탭에서는 Promise를 공유하고 Web Locks를 지원하면 탭 사이에서 `loom-refresh` 잠금을 사용한다.
+로그아웃 버튼은 AUTH-07을 호출하며 실패해도 로컬 세션을 비운다. AUTH-06과 AUTH-07에는 `credentials: 'include'`와 `X-Loom-Client: web`을 설정한다.
 
 ## API client 사용
 
@@ -81,9 +83,9 @@ const result = await apiRequest<LoginResponse>('/auth/login', {
 - JSON은 `json`, 파일 전송은 `body: FormData`로 전달한다.
 - 성공은 data만 반환한다. 204는 파싱하지 않고 undefined를 반환한다.
 - ApiError는 status, code, message, fields, requestId를 보존한다.
-- 보호 API의 401에서만 세션을 비운다. 공개 로그인 401은 폼에서 처리한다.
+- 보호 API의 401은 재발급 후 원래 요청을 한 번 재시도한다. 재발급 실패나 재시도 401은 세션을 비운다. 공개 로그인 401은 폼에서 처리한다.
 - 403은 code가 ONBOARDING_REQUIRED일 때만 온보딩 가드를 갱신한다.
-- 응답을 한 번만 처리하며 재발급과 자동 재요청은 하지 않는다.
+- AUTH-06 자체의 401은 다시 재발급하지 않는다.
 - 이전 토큰의 늦은 401/403은 새로운 로그인 세션에 영향을 주지 않는다.
 - 요청 signal과 타임아웃으로 취소할 수 있다. 비JSON 성공 응답은 계약 오류로 처리한다.
 

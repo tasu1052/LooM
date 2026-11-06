@@ -6,7 +6,7 @@
 
 Method: `POST`
 URI: `/api/auth/oauth/signup`
-Progress: `진행 중` (refresh 쿠키는 S15P31A104-96 에서)
+Progress: `진행 중`
 인증: `없음` (signupToken 으로 증명)
 사용 화면: `소셜 첫 가입 추가 정보`
 

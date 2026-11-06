@@ -35,11 +35,11 @@ describe('세션 복원과 보관', () => {
   })
 
   it.each(['not-json', JSON.stringify({ accessToken: 'expired', expiresAt: 1 })])(
-    '손상되거나 만료된 저장값은 로그인으로 돌린다',
+    '손상되거나 만료된 저장값은 재발급을 확인한다',
     async (value) => {
       sessionStorage.setItem('loom.access-session', value)
       const { session } = await import('./session')
-      expect(session.getSnapshot().status).toBe('anonymous')
+      expect(session.getSnapshot().status).toBe('checking')
     },
   )
 

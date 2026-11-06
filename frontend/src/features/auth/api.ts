@@ -1,5 +1,6 @@
 import { apiRequest } from '../../shared/api/client'
 import type { AgeGroup, Gender } from '../../shared/types/userProfile'
+import type { SocialProvider } from './socialLogin'
 
 export type VerificationPurpose = 'SIGNUP' | 'PASSWORD_RESET'
 
@@ -65,6 +66,7 @@ export async function login(email: string, password: string) {
   const result = await apiRequest<LoginResponse>('/auth/login', {
     method: 'POST',
     auth: false,
+    credentials: 'include',
     json: { email, password },
   })
   if (
@@ -75,6 +77,65 @@ export async function login(email: string, password: string) {
     typeof result.onboardingCompleted !== 'boolean'
   ) {
     throw new Error('로그인 응답을 확인해주세요.')
+  }
+  return result
+}
+
+export type OAuthLoginResult =
+  | ({ status: 'LOGIN' } & LoginResponse)
+  | {
+      status: 'SIGNUP_REQUIRED'
+      signupToken: string
+      email: string
+      suggestedUsername: string | null
+    }
+
+// AUTH-08. LOGIN 응답의 refresh 쿠키를 교차 출처(운영)에서 받으려면 credentials 가 필요하다.
+export async function loginWithOAuth(provider: SocialProvider, code: string, state: string) {
+  const result = await apiRequest<OAuthLoginResult>(`/auth/oauth/${provider}`, {
+    method: 'POST',
+    auth: false,
+    credentials: 'include',
+    json: { code, state },
+  })
+  if (result?.status === 'LOGIN') {
+    if (
+      typeof result.accessToken === 'string' &&
+      result.accessToken.trim() &&
+      Number.isFinite(result.expiresIn) &&
+      result.expiresIn > 0 &&
+      typeof result.onboardingCompleted === 'boolean'
+    ) {
+      return result
+    }
+  } else if (result?.status === 'SIGNUP_REQUIRED') {
+    if (typeof result.signupToken === 'string' && typeof result.email === 'string') return result
+  }
+  throw new Error('소셜 로그인 응답을 확인해주세요.')
+}
+
+// AUTH-09. 가입 즉시 로그인이라 refresh 쿠키를 받으려면 AUTH-08 처럼 credentials 가 필요하다.
+export async function signupWithOAuth(input: {
+  signupToken: string
+  username: string
+  gender: Gender
+  ageGroup: AgeGroup
+  termsAgreed: true
+}) {
+  const result = await apiRequest<LoginResponse>('/auth/oauth/signup', {
+    method: 'POST',
+    auth: false,
+    credentials: 'include',
+    json: input,
+  })
+  if (
+    typeof result?.accessToken !== 'string' ||
+    !result.accessToken.trim() ||
+    !Number.isFinite(result.expiresIn) ||
+    result.expiresIn <= 0 ||
+    typeof result.onboardingCompleted !== 'boolean'
+  ) {
+    throw new Error('소셜 가입 응답을 확인해주세요.')
   }
   return result
 }

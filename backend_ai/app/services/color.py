@@ -85,6 +85,14 @@ class ColorDiagnoser:
                 parser_self.setting = pretrain_settings["lapa/448"]
                 parser_self.label_names = parser_self.setting["label_names"]
 
+            def forward_warped(parser_self, images, return_preds: bool = True):
+                # grid_sample 보간 오차로 warp 결과 최대값이 1.0을 미세하게 넘으면(예: 1.0000001)
+                # facer 의 unify_image_dtype 이 uint8 분기로 빠져 AssertionError 가 난다.
+                # 255 픽셀이 있는 모든 사진에서 재현되므로 [0,1] 로 클램프해 보정한다.
+                if images.is_floating_point():
+                    images = images.clamp(0.0, 1.0)
+                return super().forward_warped(images, return_preds)
+
         self.parser = _LocalPathParser().to(self.device).eval()
         if list(self.parser.label_names) != LAPA_LABELS:
             raise RuntimeError("FACER LaPa 라벨 순서가 예상과 다릅니다")
