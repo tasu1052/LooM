@@ -8,7 +8,8 @@ refresh token 으로 로그인을 14일 유지하고, 로그아웃으로 끊는�
 |---|---|
 | 값 | 불투명 랜덤 32바이트 (base64url). JWT 아님. Redis 에 **SHA-256 hex** 만 키로 저장 (원문 저장 금지) |
 | 발급 | AUTH-04 · AUTH-08(`LOGIN`) · AUTH-09 성공 응답에 새 family 로 `Set-Cookie`. **응답 body 에는 넣지 않는다** |
-| 쿠키 | `loom_refresh={refreshToken}; Path=/api/auth; Max-Age=1209600; HttpOnly; Secure; SameSite=Strict` |
+| 쿠키 | `loom_refresh={refreshToken}; Path=/api/auth; Max-Age=1209600; HttpOnly; Secure; SameSite=Strict`. 로그인 유지를 안 하면 `Max-Age` 가 없는 세션 쿠키 (#90) |
+| 로그인 유지 | AUTH-04 · 08 · 09 의 `rememberMe`. `true` 면 14일, 없거나 `false` 면 브라우저를 끌 때까지. 선택값은 Redis 에 두고 재발급 때 이어받는다. 필드가 없는 기존 토큰은 14일로 본다 |
 | 수명 | 14일. 재발급할 때마다 회전하고 만료는 **재발급 시각 + 14일** (슬라이딩) |
 | family | 로그인 1회 = `family_id`(UUID) 1개. 회전해도 유지. 폐기는 family 단위 (로그아웃 · 재사용 탐지) |
 | 출처 | 운영은 FE `https://loom.ai.kr` ↔ API `https://api.loom.ai.kr` — **교차 출처 · 같은 사이트**. `SameSite=Strict` 쿠키가 실린다. CORS `allowCredentials=true` + 허용 출처 정확히 지정, FE 는 AUTH-06 · 07 만 `credentials: 'include'` |
@@ -19,7 +20,7 @@ refresh token 으로 로그인을 14일 유지하고, 로그아웃으로 끊는�
 
 | Redis 키 | 값 | TTL |
 |---|---|---|
-| `refresh:{sha256}` | Hash `userId` · `familyId` · `rotatedAt`(회전 시각, 없으면 미사용) | 14일 |
+| `refresh:{sha256}` | Hash `userId` · `familyId` · `remember`(로그인 유지) · `rotatedAt`(회전 시각, 없으면 미사용) | 14일 |
 | `refresh-family:{familyId}` | `userId`. **이 키가 있어야 family 가 살아 있다.** 폐기 = 삭제 | 14일, 회전마다 연장 |
 | `user-families:{userId}` | Set — 그 사용자의 familyId 들 (전체 폐기용) | 14일, 발급마다 연장 |
 

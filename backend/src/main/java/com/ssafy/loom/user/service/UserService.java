@@ -40,8 +40,9 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final Clock clock;
     private final ApplicationEventPublisher eventPublisher;
+    private final UserDataPurger userDataPurger;
 
-    /** 가입 이력이 있는 이메일인가. 탈퇴(soft delete) 회원도 포함 — users.email UNIQUE 라 재가입 불가. */
+    /** 가입 이력이 있는 이메일인가. USER-05 로 탈퇴한 회원은 이메일을 덮어써서 걸리지 않는다 (#89). */
     public boolean isEmailTaken(String email) {
         return userRepository.existsByEmail(email);
     }
@@ -248,6 +249,17 @@ public class UserService {
                 passwordEncoder.encode(request.newPassword()), LocalDateTime.now(clock));
         // 커밋 뒤 모든 기기 로그아웃 (#87)
         eventPublisher.publishEvent(new PasswordChangedEvent(userId));
+    }
+
+    /** USER-05. 회원 데이터를 지우고 재가입할 수 있게 한다 (#89). 없거나 이미 탈퇴 → 401. */
+    @Transactional
+    public void withdraw(Integer userId) {
+        User user = findActiveUser(userId);
+        String email = user.getEmail();
+        userDataPurger.purge(userId);
+        user.withdraw(LocalDateTime.now(clock));
+        // 이메일 인증 기록 삭제 · 모든 기기 로그아웃
+        eventPublisher.publishEvent(new UserWithdrawnEvent(userId, email));
     }
 
     private User findActiveUser(Integer userId) {

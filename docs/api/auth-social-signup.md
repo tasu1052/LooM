@@ -30,7 +30,7 @@ Content-Type: application/json
 #### Body
 
 ```json
-{ "signupToken": "{signupToken}", "username": "루미", "gender": "FEMALE", "ageGroup": "EARLY_TWENTIES", "termsAgreed": true }
+{ "signupToken": "{signupToken}", "username": "루미", "gender": "FEMALE", "ageGroup": "EARLY_TWENTIES", "termsAgreed": true, "rememberMe": true }
 ```
 
 | 필드 | 타입 | 필수 | 설명 |
@@ -40,6 +40,7 @@ Content-Type: application/json
 | `gender` | `Gender` | Y | |
 | `ageGroup` | `AgeGroup` | Y | |
 | `termsAgreed` | Boolean | Y | `true` 만 (#75) |
+| `rememberMe` | Boolean | N | 로그인 유지. 기본 false ([auth-session.md](auth-session.md)) |
 
 ### 처리 기준
 

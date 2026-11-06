@@ -2,6 +2,7 @@ export type SocialProvider = 'kakao' | 'google' | 'naver'
 
 // 값은 공개되는 client id 뿐이다. secret 은 BE 환경변수에만 둔다.
 const STATE_KEY = 'loom.oauth.state'
+const REMEMBER_KEY = 'loom.oauth.remember'
 
 const AUTHORIZE_URLS: Record<SocialProvider, string> = {
   kakao: 'https://kauth.kakao.com/oauth/authorize',
@@ -37,10 +38,11 @@ export function buildAuthorizeUrl(provider: SocialProvider, state: string, origi
   return url.toString()
 }
 
-export function startSocialLogin(provider: SocialProvider) {
+export function startSocialLogin(provider: SocialProvider, rememberMe: boolean) {
   const state = crypto.randomUUID()
   const url = buildAuthorizeUrl(provider, state, window.location.origin)
   sessionStorage.setItem(STATE_KEY, state)
+  sessionStorage.setItem(REMEMBER_KEY, String(rememberMe))
   window.location.assign(url)
 }
 
@@ -49,4 +51,11 @@ export function consumeSocialState() {
   const state = sessionStorage.getItem(STATE_KEY)
   sessionStorage.removeItem(STATE_KEY)
   return state
+}
+
+// 제공자 화면을 다녀오면 화면 상태가 사라져서, 로그인 유지 선택을 저장해 두었다가 꺼낸다.
+export function consumeSocialRemember() {
+  const remember = sessionStorage.getItem(REMEMBER_KEY) === 'true'
+  sessionStorage.removeItem(REMEMBER_KEY)
+  return remember
 }

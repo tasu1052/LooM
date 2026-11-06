@@ -68,8 +68,22 @@ describe('OAuthCallbackEntry', () => {
     const [url, init] = fetchMock.mock.calls[0]
     expect(String(url)).toContain('/auth/oauth/kakao')
     expect(init?.credentials).toBe('include')
-    expect(JSON.parse(String(init?.body))).toEqual({ code: 'c1', state: 's1' })
+    expect(JSON.parse(String(init?.body))).toEqual({ code: 'c1', state: 's1', rememberMe: false })
     expect(session.getSnapshot().accessToken).toBe('t')
+  })
+
+  it('로그인 유지 선택을 AUTH-08 과 가입 화면으로 넘긴다', async () => {
+    sessionStorage.setItem('loom.oauth.remember', 'true')
+    fetchMock.mockResolvedValue(
+      ok({ status: 'SIGNUP_REQUIRED', signupToken: 'tk', email: 'a@b.c', suggestedUsername: null }),
+    )
+
+    open('/oauth/callback/kakao?code=c1&state=s1')
+
+    expect(await screen.findByRole('heading', { name: '소셜 가입' })).toBeTruthy()
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body)).rememberMe).toBe(true)
+    expect(routeState()).toContain('"rememberMe":true')
+    expect(sessionStorage.getItem('loom.oauth.remember')).toBeNull()
   })
 
   it('온보딩 전이면 온보딩으로 간다', async () => {

@@ -60,9 +60,7 @@ export function OnboardingLayout({ draft, children }: OnboardingLayoutProps) {
               </>
             )}
           </dl>
-          <p className="text-body-micro text-fg-muted">
-            온보딩을 건너뛸 수는 없어요. 키와 몸무게는 선택 입력이에요.
-          </p>
+          <p className="text-body-micro text-fg-muted">키와 몸무게는 선택 입력이에요.</p>
         </section>
       </aside>
       {children}

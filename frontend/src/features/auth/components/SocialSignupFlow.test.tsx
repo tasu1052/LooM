@@ -76,8 +76,24 @@ describe('SocialSignupFlow', () => {
       gender: 'FEMALE',
       ageGroup: 'EARLY_TWENTIES',
       termsAgreed: true,
+      rememberMe: false,
     })
     expect(session.getSnapshot().accessToken).toBe('t')
+  })
+
+  it('로그인 유지를 선택했으면 AUTH-09 에 전달한다', async () => {
+    fetchMock.mockResolvedValue(
+      Response.json(
+        { data: { accessToken: 't', expiresIn: 1800, onboardingCompleted: false } },
+        { status: 201 },
+      ),
+    )
+    open({ ...signupState, rememberMe: true })
+
+    submitForm()
+
+    expect(await screen.findByRole('heading', { name: '온보딩' })).toBeTruthy()
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body)).rememberMe).toBe(true)
   })
 
   it('닉네임을 X 버튼으로 한 번에 지운다', () => {

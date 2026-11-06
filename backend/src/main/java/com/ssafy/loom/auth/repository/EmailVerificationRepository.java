@@ -48,4 +48,7 @@ public interface EmailVerificationRepository extends JpaRepository<EmailVerifica
               and v.verifiedAt is null and v.expiresAt > :now
             """)
     int expireOpenCodes(String email, VerificationPurpose purpose, LocalDateTime now);
+
+    /** 탈퇴한 회원의 인증 기록을 지운다 (#89). */
+    void deleteByEmail(String email);
 }

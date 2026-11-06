@@ -6,9 +6,9 @@ import { Button } from '../../../shared/ui/Button'
 import { saveOnboarding } from '../api'
 import { resetOnboardingDraft } from '../model/onboardingDraft'
 
-// 개발 모드 전용 (OnboardingPage 가 import.meta.env.DEV 로만 렌더). 임시값을 실제 API 로 저장해
+// 임시: 온보딩 2단계 저장이 준비될 때까지 운영에서도 건너뛸 수 있게 둔다. 임시값을 실제 API 로 저장해
 // 추천처럼 서버가 온보딩을 확인하는 기능도 그대로 쓸 수 있게 한다.
-export function DevOnboardingSkip() {
+export function OnboardingSkip() {
   const navigate = useNavigate()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -43,7 +43,7 @@ export function DevOnboardingSkip() {
         </p>
       )}
       <Button type="button" disabled={saving} onClick={() => void handleSkip()}>
-        [DEV] 온보딩 건너뛰기
+        온보딩 건너뛰기
       </Button>
     </div>
   )

@@ -40,7 +40,7 @@
 | `400` | `OAUTH_CODE_INVALID` | 제공자 code 만료 · 재사용 · 위조 (AUTH-08) |
 | `400` | `OAUTH_EMAIL_REQUIRED` | 제공자 이메일 미동의 · 미인증 (AUTH-08) |
 | `400` | `OAUTH_SIGNUP_TOKEN_INVALID` | signupToken 없음 · 만료 · 재사용 (AUTH-09) |
-| `401` | `UNAUTHORIZED` | 로그인 실패 (사유 구분 없음, AUTH-04), refresh 무효 (AUTH-06), 탈퇴 소셜 회원 (AUTH-08) |
+| `401` | `UNAUTHORIZED` | 로그인 실패 (사유 구분 없음, AUTH-04), refresh 무효 (AUTH-06) |
 | `404` | `RESOURCE_NOT_FOUND` | PASSWORD_RESET 인데 가입되지 않은 이메일 (AUTH-01 · 05, #70), 지원하지 않는 provider (AUTH-08) |
 | `409` | `EMAIL_ALREADY_EXISTS` | SIGNUP 인데 이미 가입된 이메일 (AUTH-01 · 03), 같은 이메일이 다른 방식으로 가입됨 (AUTH-08 · 09) |
 | `409` | `SOCIAL_ACCOUNT` | 소셜 회원의 비밀번호 재설정 · 변경 (AUTH-01 · 05, USER-04) |

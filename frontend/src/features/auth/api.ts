@@ -62,12 +62,12 @@ export async function signup(input: {
   })
 }
 
-export async function login(email: string, password: string) {
+export async function login(email: string, password: string, rememberMe: boolean) {
   const result = await apiRequest<LoginResponse>('/auth/login', {
     method: 'POST',
     auth: false,
     credentials: 'include',
-    json: { email, password },
+    json: { email, password, rememberMe },
   })
   if (
     typeof result?.accessToken !== 'string' ||
@@ -91,12 +91,17 @@ export type OAuthLoginResult =
     }
 
 // AUTH-08. LOGIN 응답의 refresh 쿠키를 교차 출처(운영)에서 받으려면 credentials 가 필요하다.
-export async function loginWithOAuth(provider: SocialProvider, code: string, state: string) {
+export async function loginWithOAuth(
+  provider: SocialProvider,
+  code: string,
+  state: string,
+  rememberMe: boolean,
+) {
   const result = await apiRequest<OAuthLoginResult>(`/auth/oauth/${provider}`, {
     method: 'POST',
     auth: false,
     credentials: 'include',
-    json: { code, state },
+    json: { code, state, rememberMe },
   })
   if (result?.status === 'LOGIN') {
     if (
@@ -121,6 +126,7 @@ export async function signupWithOAuth(input: {
   gender: Gender
   ageGroup: AgeGroup
   termsAgreed: true
+  rememberMe: boolean
 }) {
   const result = await apiRequest<LoginResponse>('/auth/oauth/signup', {
     method: 'POST',
