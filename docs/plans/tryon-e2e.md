@@ -25,8 +25,8 @@
 ### 1. 배포 경로와 테스트 데이터 준비
 
 1. [FE Jenkinsfile](../../frontend/Jenkinsfile)의 `VITE_API_BASE_URL`과 [BE Jenkinsfile](../../backend/Jenkinsfile) 기준으로 실제 배포 리비전을 기록한다. `master` 병합과 `FE-main`·`BE-main` 배포 완료를 구분한다. 온보딩을 완료한 테스트 계정과 사용할 코디 ID 2개를 준비한다. `/try-on?outfitId=<id>` 진입 시 올바른 코디를 선택하는지 확인한다.
-2. **첫 확인 항목은 WebSocket 출처다.** FE는 `https://loom.ai.kr`에서 `wss://api.loom.ai.kr/api/try-on/signal`로 연결하도록 빌드된다. [TryOnWebSocketConfig.java](../../backend/src/main/java/com/ssafy/loom/tryon/TryOnWebSocketConfig.java)는 허용 출처를 별도로 설정하지 않아 Spring 기본 정책이 적용된다. 이 조합은 코드상 출처 거부가 예상되며 배포 서버에서 확인해야 한다. 일반 HTTP CORS가 통과해도 WebSocket 출처 검증은 따로 확인한다. [Spring WebSocket 출처 정책](https://docs.spring.io/spring-framework/reference/web/websocket/server.html#websocket-server-allowed-origins)
-3. `DECART_SESSION_LIMIT_VERIFIED=false` 상태에서 실제 FE 출처로 업그레이드 응답 `101`까지 확인한다. 인증 없이 5초가 지나면 `1008`로 닫히고, 미온보딩·잘못된 JWT·허용하지 않은 출처에서는 공급자 호출이 없는지 확인한다. 업그레이드가 거부되면 프록시의 경로·Upgrade 전달과 Spring의 Origin 검사를 구분한다. 별도 버그에서 해당 WebSocket 경로에 정확한 FE 출처를 허용하는 변경을 우선 검토하고, 허용 출처와 거부 출처를 함께 검증한다.
+2. **첫 확인 항목은 WebSocket 출처다.** FE는 `https://loom.ai.kr`에서 `wss://api.loom.ai.kr/api/try-on/signal`로 연결하도록 빌드된다. 기존 [TryOnWebSocketConfig.java](../../backend/src/main/java/com/ssafy/loom/tryon/TryOnWebSocketConfig.java)는 Spring 기본 동일 출처 정책을 적용해 로컬에서 교차 출처를 거부했다. 수정 후 `CORS_ALLOWED_ORIGINS`에 정확히 등록된 FE 출처를 착장 WebSocket에도 허용한다. 배포 환경에서는 해당 변수와 실제 WebSocket 연결을 확인한다. [Spring WebSocket 출처 정책](https://docs.spring.io/spring-framework/reference/web/websocket/server.html#websocket-server-allowed-origins)
+3. `DECART_SESSION_LIMIT_VERIFIED=false` 상태에서 실제 FE 출처로 업그레이드 응답 `101`까지 확인한다. 인증 없이 5초가 지나면 `1008`로 닫히고, 미온보딩·잘못된 JWT·허용하지 않은 출처에서는 공급자 호출이 없는지 확인한다. 업그레이드가 거부되면 프록시의 경로·Upgrade 전달과 Spring의 Origin 검사를 구분한다.
 4. [garmentImage.ts](../../frontend/src/features/tryon/garmentImage.ts)와 같은 방식으로 사용할 코디의 이미지가 `crossOrigin=anonymous`로 로드되고 캔버스에서 JPEG로 내보내지는지 확인한다. 화면에 이미지를 표시할 수 있어도 캔버스 내보내기는 실패할 수 있다. 막힌 CDN이나 프롬프트 준비 누락은 #60에 남기고, 데모 전에 입력을 확보한다.
 
 ### 2. 공급자 연결 없이 회귀 검증
@@ -63,3 +63,18 @@ npm run build
 - [ ] 발견 결함은 별도 Jira에 남기고 배포 검증을 막는 항목은 65번과 연결.
 
 기록에는 환경 URL, FE·BE 커밋, 브라우저·OS, 테스트 코디 ID, 시작·종료 시각과 결과, 관련 버그 링크를 남긴다. 브라우저 화면이나 로그를 첨부할 때는 키·JWT·LiveKit 토큰, 웹캠 원본과 개인정보를 제외한다. 문서와 재현에 필요한 수정은 Jira 키가 있는 브랜치에서 기능별로 커밋한다.
+
+## 로컬 Docker 검증 기록
+
+환경은 `loom-local`의 FE `http://localhost:5175`와 Spring `http://localhost:8080`이다. 같은 DB·Redis를 유지하고 Spring 컨테이너만 수정 버전으로 다시 빌드했다.
+
+| 시나리오 | 수정 전 | 수정 후 |
+|---|---|---|
+| BE 동일 출처, 인증 메시지 없음 | `101` → 약 5초 뒤 `1008` | `101` → 약 5초 뒤 `1008` |
+| 등록된 FE 출처에서 BE로 직접 연결 | `403` | `101` → 잘못된 JWT 즉시 `1008` |
+| FE의 Vite 프록시로 연결 | `403` | `101` → 인증 없음은 약 5초 뒤 `1008`, 잘못된 JWT는 즉시 `1008` |
+| 미등록 출처에서 BE 연결 | `403` | `403` |
+
+- BE 착장 회귀 테스트 7개, FE 착장·라우팅 테스트 22개가 통과했다. FE 빌드를 막던 라우팅 테스트의 미지원 `exact` 옵션을 제거했고, FE lint와 빌드가 통과했다.
+- 실행 중인 BE에 Decart 키가 없고 기본 차단이 적용됐다. 로컬 DB 조회 기준 상품과 저장 코디도 각각 0개였다. 이미지 CORS와 합성, 유효한 사용자로 실제 영상 연결, 코디 교체, 수동 재시작, 공급자 생성·과금 종료는 미검증이다.
+- 다음 실행은 테스트 상품과 코디를 준비한 제한된 HTTPS 환경에서 시작한다. 키를 BE에 주입하고, 유료 시험 횟수와 한도를 정한 뒤 영상·종료·사용량을 검증한다. 배포 WebSocket 업그레이드와 65번 완료 조건은 열어둔다.
