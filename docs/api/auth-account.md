@@ -54,7 +54,7 @@ Content-Type: application/json
 
 - 형식 검사(이메일 · 비밀번호 규칙 · 닉네임 길이)를 먼저 하고, 그다음 토큰을 본다
 - 토큰은 (email, SIGNUP) 의 최근 **확인된 · 미사용 · 미만료** 행의 `secret_hash` 와 HMAC 상수 시간 비교. 아니면 `400 VERIFICATION_FAILED`
-- 이미 가입된 이메일(탈퇴 포함 — `users.email` UNIQUE) → `409 EMAIL_ALREADY_EXISTS`. 동시 가입은 DB UNIQUE 위반을 잡아 같은 409
+- 이미 가입된 이메일 (`users.email` UNIQUE. USER-05 로 탈퇴한 이메일은 비어 있어 다시 가입할 수 있다, #89) → `409 EMAIL_ALREADY_EXISTS`. 동시 가입은 DB UNIQUE 위반을 잡아 같은 409
 - 저장: `password_hash = BCrypt` · `role = USER` · `email_verified_at = now` · `onboarding_completed_at = null`
 - 가입 시 `user_information`에 성별과 연령대를 저장한다. 약관 본문·버전 및 동의 이력 저장 방식은 TBD (#73).
 - 성별·연령대 누락 또는 이용약관 미동의는 `400 VALIDATION_ERROR`로 거부한다.
@@ -137,13 +137,14 @@ Content-Type: application/json
 #### Body
 
 ```json
-{ "email": "user@example.com", "password": "{password}" }
+{ "email": "user@example.com", "password": "{password}", "rememberMe": true }
 ```
 
 | 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
 | `email` | String | Y | 정규화 후 조회 |
 | `password` | String | Y | 형식 검사 없이 BCrypt 비교만 (규칙이 바뀌어도 기존 회원 로그인 가능) |
+| `rememberMe` | Boolean | N | 로그인 유지. 기본 false ([auth-session.md](auth-session.md)) |
 
 ### 처리 기준
 

@@ -24,6 +24,12 @@ export async function updateProfile(input: ProfileUpdate) {
   await apiRequest('/users', { method: 'PATCH', json: input })
 }
 
+// USER-05. refresh 쿠키 삭제 응답을 교차 출처(운영)에서 받으려면 credentials 가 필요하다.
+export async function withdraw() {
+  await apiRequest('/users', { method: 'DELETE', credentials: 'include' })
+  session.signOut()
+}
+
 export class CurrentPasswordMismatchError extends Error {}
 export class SessionCheckError extends Error {}
 

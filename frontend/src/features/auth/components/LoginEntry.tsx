@@ -23,6 +23,7 @@ export function LoginEntry() {
     typeof routeState?.email === 'string' ? routeState.email : '',
   )
   const [password, setPassword] = useState('')
+  const [rememberMe, setRememberMe] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState(() =>
@@ -36,7 +37,7 @@ export function LoginEntry() {
     setError('')
     setNotice('')
     try {
-      const result = await login(email.trim(), password)
+      const result = await login(email.trim(), password, rememberMe)
       session.signIn(result)
       navigate(result.onboardingCompleted ? '/home' : '/onboarding', { replace: true })
     } catch (loginError) {
@@ -50,7 +51,7 @@ export function LoginEntry() {
     setError('')
     setNotice('')
     try {
-      startSocialLogin(provider)
+      startSocialLogin(provider, rememberMe)
     } catch (socialError) {
       setError(
         socialError instanceof Error ? socialError.message : '간편 로그인을 시작하지 못했어요.',
@@ -82,9 +83,8 @@ export function LoginEntry() {
       <div className="auth-options">
         <Checkbox
           label="로그인 유지"
-          defaultChecked
-          disabled
-          title="로그인은 30분 동안 유지돼요."
+          checked={rememberMe}
+          onChange={(event) => setRememberMe(event.currentTarget.checked)}
         />
         <Link to="/password-reset">비밀번호 찾기</Link>
       </div>

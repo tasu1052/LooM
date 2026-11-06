@@ -4,10 +4,11 @@ import { logout } from '../../auth/logout'
 import { getErrorMessage } from '../../../shared/api/errorMessages'
 import { AGE_GROUP_OPTIONS, GENDER_OPTIONS } from '../../../shared/types/userProfile'
 import { SITUATION_OPTIONS, STYLE_OPTIONS } from '../../../shared/types/preferences'
-import { changePassword, getProfile, updateProfile } from '../api'
+import { changePassword, getProfile, updateProfile, withdraw } from '../api'
 import { PERSONAL_COLORS } from '../options'
 import { ProfileEditor } from './ProfileEditor'
 import { PasswordEditor } from './PasswordEditor'
+import { WithdrawDialog } from './WithdrawDialog'
 import type { ProfileUpdate, UserProfile } from '../types'
 
 function labels<T extends string>(values: T[], options: { label: string; value: T }[]) {
@@ -27,6 +28,7 @@ export type MypageServices = {
   updateProfile: (changes: ProfileUpdate) => Promise<void>
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>
   signOut: () => void
+  withdraw: () => Promise<void>
 }
 
 const defaultServices: MypageServices = {
@@ -34,6 +36,7 @@ const defaultServices: MypageServices = {
   updateProfile,
   changePassword,
   signOut: () => void logout(),
+  withdraw,
 }
 
 export function MypageEntry({ services = defaultServices }: { services?: MypageServices }) {
@@ -45,6 +48,7 @@ export function MypageEntry({ services = defaultServices }: { services?: MypageS
   const [saved, setSaved] = useState(false)
   const [changingPassword, setChangingPassword] = useState(false)
   const [showDetails, setShowDetails] = useState(false)
+  const [withdrawing, setWithdrawing] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -245,11 +249,19 @@ export function MypageEntry({ services = defaultServices }: { services?: MypageS
             </>
           )}
         </section>
-        <div className="border-t border-line-subtle pt-6">
+        <div className="flex gap-2 border-t border-line-subtle pt-6">
           <Button variant="ghost" size="md" onClick={services.signOut}>
             로그아웃
           </Button>
+          <Button variant="ghost" size="md" onClick={() => setWithdrawing(true)}>
+            회원 탈퇴
+          </Button>
         </div>
+        <WithdrawDialog
+          open={withdrawing}
+          onClose={() => setWithdrawing(false)}
+          onWithdraw={services.withdraw}
+        />
       </section>
     </div>
   )

@@ -104,7 +104,7 @@
 | # | 날짜 | 결정 | 비고 | 영향 |
 |---|---|---|---|---|
 | 48 | 10-27 | **ERD 확정** — ERDCloud 17개 테이블, [erd.md](design/erd.md) 가 Git 정본 | Notion API 명세와 동기화 | DB 전체 |
-| 49 | 10-27 | **점수 모델 폐기.** 사용자 취향(스타일·상황)은 enum **다중 선택**(~~`user_styles` `user_situations`~~ → #82), 의류는 enum **태깅**(~~`clothes_styles` `clothes_situations` `clothes_personal_colors`~~ → #81). 추천 산식은 AI 측 | #21 #25 변경. 사진 고르기·Jev 점수 없음. 저장 방식은 #81 #82 로 변경 | USER-02 · RECOM · 온보딩 |
+| 49 | 10-27 | **점수 모델 폐기.** 사용자 취향(스타일·상황)은 enum **다중 선택**(~~`user_styles` `user_situations`~~ → #82), 의류는 enum **태깅**(~~`clothes_styles` `clothes_situations` `clothes_personal_colors`~~ → #81). 추천 산식은 AI 측 | #21 #25 변경. 사진 고르기·Jev 점수 없음. 저장 방식은 #81 #82 로 변경. **스타일 입력(enum 다중 선택)은 코디 사진 선택으로 다시 변경 → #91 #92** | USER-02 · RECOM · 온보딩 |
 | 50 | 10-27 | ~~`AgeGroup` 3구간: UNDER_20 · TWENTIES · THIRTIES_PLUS~~ | #20 변경. **변경됨 → #67** | USER-02/03 |
 | 51 | 10-27 | 체형 → 선호 핏 `Fit` SLIM · STANDARD · OVER. 의류 `fit` 과 공용 enum | #43 변경 | `user_information.personal_fit` |
 | 52 | 10-27 | 응답: 성공 `{ "data": … }` 래핑 · 본문 없으면 204 · 오류 `{ error: {code,message,fields}, requestId }` · 시간 UTC ISO 8601 · 가격 KRW 문자열 | #5 변경 | API 전체 |
@@ -118,7 +118,7 @@
 | 60 | 10-27 | soft delete 는 `users` · `clothes` 만. 옷장·세트·코디·피드백은 **hard delete**. 코디·세트는 JSON ID 참조라 상호 삭제 연쇄 없음 | #11 #33 변경 (코디 유지 효과는 동일) | DB 전체 |
 | 61 | 10-27 | 가격 `DECIMAL(12,2)`, API 응답은 KRW **문자열** | #24 가격 타입 변경 | `clothes` |
 | 62 | 10-27 | 타인 소유 리소스는 **404** (존재 비노출) · 온보딩 미완료는 **403 ONBOARDING_REQUIRED** | 구 `COMMON_ACCESS_DENIED`(403) · `USER_ONBOARDING_REQUIRED`(409) 대체 | API 전체 |
-| 63 | 10-27 | USER-05 회원 탈퇴 · OUTFIT-04 코디 수정은 **보류** (명세 제외, 재논의) | #18 변경. 코디는 삭제 후 재생성 | USER · OUTFIT |
+| 63 | 10-27 | USER-05 회원 탈퇴 · OUTFIT-04 코디 수정은 **보류** (명세 제외, 재논의) | #18 변경. 코디는 삭제 후 재생성. **USER-05 는 변경됨 → #89** | USER · OUTFIT |
 | 64 | 10-26 | ~~SLIM · REGULAR · OVER 는 체형이 아니라 **선호 핏** `FitPreference`. 체형은 받지 않음 (키 · 몸무게로 충분)~~ | master 구 #48. 취지 유지, 값·이름 **변경됨 → #51** (`Fit` SLIM·STANDARD·OVER, 의류 fit 공용) | USER-02 · erd |
 | 65 | 10-26 | Jira 유형은 `작업` 만. 라벨은 플랫폼 + `loom` + `loom-<domain>` | master 구 #49 — 번호 충돌로 이동 | create-jira 스킬 |
 | 66 | 10-28 | ~~FE access token과 만료 시각은 **sessionStorage + 메모리**에 보관. 새로고침 시 USER-01로 온보딩 상태를 확인한 뒤 보호 화면 표시. 저장소 불가 시 메모리로 동작~~ | **변경됨 → #88**. #53 단일 토큰 유지. refresh 없음, 만료와 보호 API 401에서 폐기. 비밀번호와 verificationToken은 영속 저장하지 않음 | [frontend-foundation](design/frontend-foundation.md) · S15P31A104-36 |
@@ -149,7 +149,7 @@
 
 | # | 날짜 | 결정 | 비고 | 영향 |
 |---|---|---|---|---|
-| 82 | 11-03 | 사용자 선호 스타일은 `user_information.style` **JSONB 배열** `["CASUAL_DAILY", "STREET_HIPHOP"]` 로 저장. `user_styles` · `user_situations` 테이블 폐기 (상황은 온보딩 · 마이페이지에서 받지 않음). 온보딩 전 NULL. 같은 V7 에서 V5 가 남긴 `clothes` 의 `fit` · `season` CHECK 제거 (ALTER TYPE 이 CHECK 를 재파싱해 유지했던 버그 — Jev JSON INSERT 전부 실패) | #49 저장 방식 변경. API 계약(USER-01/02/03 의 `styles[]`) 은 그대로, `situations[]` 응답은 FE 호환용 항상 `[]`. 데이터 이관 없음. Migration V7 | `user_information` · `clothes` · USER · RECOM 입력 · [erd.md](design/erd.md) · S15P31A104-89 |
+| 82 | 11-03 | 사용자 선호 스타일은 `user_information.style` **JSONB 배열** `["CASUAL_DAILY", "STREET_HIPHOP"]` 로 저장. `user_styles` · `user_situations` 테이블 폐기 (상황은 온보딩 · 마이페이지에서 받지 않음). 온보딩 전 NULL. 같은 V7 에서 V5 가 남긴 `clothes` 의 `fit` · `season` CHECK 제거 (ALTER TYPE 이 CHECK 를 재파싱해 유지했던 버그 — Jev JSON INSERT 전부 실패) | **스타일 값 형식은 #92 로 변경 (배열 → 10키 벡터 객체).** #49 저장 방식 변경. API 계약(USER-01/02/03 의 `styles[]`) 은 그대로, `situations[]` 응답은 FE 호환용 항상 `[]`. 데이터 이관 없음. Migration V7 | `user_information` · `clothes` · USER · RECOM 입력 · [erd.md](design/erd.md) · S15P31A104-89 |
 
 ### 11-04 소셜 로그인 · refresh token
 
@@ -161,6 +161,17 @@
 | 86 | 11-04 | 소셜 회원은 비밀번호 기능이 없다: AUTH-04 `401`, AUTH-01(PASSWORD_RESET) · AUTH-05 · USER-04 `409 SOCIAL_ACCOUNT`. FE 는 USER-01 의 `provider` 로 마이페이지 비밀번호 변경 메뉴를 숨긴다 | 비밀번호 찾기는 로그인 전이라 숨길 수 없어 BE 가 막는다. 숨김과 별개로 BE 도 거부 (직접 호출 대비) | AUTH-01/04/05 · USER-01/04 · S15P31A104-93 · 95 |
 | 87 | 11-04 | **refresh token 도입**: access JWT 30분(body) + refresh 불투명 32바이트 **14일**(쿠키 `loom_refresh; HttpOnly; Secure; SameSite=Strict; Path=/api/auth`). 재발급마다 회전(슬라이딩), 로그인 1회 = `family_id`. 회전 10초 후 재사용은 탈취로 보고 family 폐기. 저장소는 **Redis** (SHA-256 키, TTL 로 자동 만료 — 정리 배치 없음). AUTH-05 · USER-04 성공 시 그 사용자 refresh 전부 폐기. CSRF 는 SameSite + `X-Loom-Client: web` 헤더. 운영 FE `loom.ai.kr` ↔ API `api.loom.ai.kr` 교차 출처(같은 사이트)라 AUTH-06 · 07 만 CORS credentials | #53 변경. 사용 중 30분 로그아웃 · 탭 닫으면 로그아웃 해소. **Redis 신규 도입** (로컬 · 테스트 compose, 운영 배포는 인프라). Redis 데이터가 날아가면 전원 재로그인 → 영속(AOF) 권장. 도입안 [plans/auth-refresh.md](plans/auth-refresh.md). access 블랙리스트 없음 (최대 30분 유효) | AUTH-04~09 · USER-04 · SecurityConfig · ERD · [api/auth-session.md](api/auth-session.md) · S15P31A104-96 · 97 |
 | 88 | 11-04 | FE access token 은 **지금처럼 sessionStorage + 메모리**에 보관. sessionStorage 에 없거나 만료면(새 탭 · 브라우저 재시작) AUTH-06 으로 복원, 보호 API 401 이면 1회 재발급 후 재시도, 만료 60초 전 선제 재발급. 재발급은 single-flight(탭 안 Promise 공유, 탭 사이 `navigator.locks`). AUTH-07 은 인증 없이 쿠키 기준, 항상 204 | #66 변경. 보관 위치는 그대로, 만료 · 401 때 폐기 대신 재발급. 메모리 전용 · 쿠키 전용은 FE 수정이 커서 제외 | FE session · client · AuthProvider · [frontend-foundation](design/frontend-foundation.md) · S15P31A104-98 |
+| 89 | 11-06 | **USER-05 회원 탈퇴 도입** (`DELETE /api/users`). `users` 행은 soft delete 로 남기고 이메일 · 닉네임 · 소셜 회원번호 · 비밀번호를 덮어쓴다. 회원 소유 데이터(`user_information` · 진단 · 추천 · 피드백 · 옷장 · 코디)와 `email_verifications` 는 삭제한다. 같은 이메일 · 소셜 계정으로 재가입 가능 | #63 변경. 개인정보처리방침의 파기 · 탈퇴 안내와 맞추고 소셜 검수에 대비. 재가입은 새 회원 | USER · AUTH |
+| 90 | 11-06 | **로그인 유지는 사용자가 고른다.** AUTH-04 · 08 · 09 의 `rememberMe` 가 true 면 refresh 쿠키 14일, 없거나 false 면 `Max-Age` 없는 세션 쿠키 (브라우저 종료 시 로그아웃). 기본은 체크 해제. 선택값은 Redis 에 두고 재발급 때 이어받는다 | 공용 PC 에서 다음 사람이 그대로 들어가는 것을 막는다. #87 의 무조건 14일을 변경 | AUTH |
+
+### 11-06 온보딩 코디 사진 · 취향 벡터
+
+| # | 날짜 | 결정 | 비고 | 영향 |
+|---|---|---|---|---|
+| 91 | 11-06 | **온보딩 ② 취향은 코디 사진 고르기.** `onboarding_looks`(V9, 남녀 각 20장 안팎의 고정 데이터) 중 **내 성별과 같은 활성 사진을 3장 이상** 고른다. 고른 사진 id 는 `user_information.onboarding_look_ids` 에 저장(온보딩 시점 원본 기록). 사진 목록은 새 API 로 내려주되 Jev 판단값(`style` · `style_scores`)은 내려주지 않는다 | #49 "enum 다중 선택 · id 저장 안 함" 변경. 사진 출처는 GCS `a104-loom/codi/`. S15P31A104-109 의 "BE · DB 변경 없음" 문구 갱신 필요 | USER-02 · 사진 목록 API(신규) · 온보딩 FE · [erd.md](design/erd.md) · S15P31A104-113 |
+| 92 | 11-06 | **`Style` enum 삭제.** 스타일 체계는 Jev 의 **10키** `CASUAL_BASIC` `MINIMAL_MODERN` `CLASSIC_FORMAL` `STREET_HIPHOP` `AMEKAJI_WORKWEAR` `GORPCORE_OUTDOOR` `SPORTY_ATHLEISURE` `PREPPY_COLLEGIATE` `ROMANTIC_FEMININE` `OTHER` 로 통일. **OTHER 는 뺄 수 없다** (`clothes` 1만 건 이상이 OTHER 확률을 가짐) → 10차원 그대로 쓴다. `user_information.style` 은 **JSONB 객체** `{"MINIMAL_MODERN": 0.25, ..., "OTHER": 0.0}` (키 10개 · 합 1) 이고, 고른 사진들의 `style.probabilities` **평균**이다. BE 는 계산한 결과가 **10키 · 합 1** 인지 단위 테스트로 확인한다. 벡터를 받는 곳은 AI `/recommend` 의 user 절뿐이며 그 검증은 AI 쪽 문서에 둔다 | #20 #82 변경. 평균이라 따로 정규화하지 않음. 코디 사진은 OTHER 가 거의 0 이라 OTHER 비중이 큰 옷은 스타일 점수가 구조적으로 낮을 수 있음 → 추천 검증 때 확인. Migration V10 은 COMMENT 갱신만 (JSONB 컬럼 그대로) | `Enums.Style` · USER-01/02/03 · `RecommendProfile` · AI `/recommend` user 절 · FE `Style` 타입 · [erd.md](design/erd.md) |
+| 93 | 11-06 | **추천은 `user_information.style` 벡터 기반.** 스타일 점수 = Σ 취향[k] × 옷확률[k] (10키 전체). **피드백 보정은 BE 가 직접 계산해 저장한다**: 👍/👎(RECOM-03/04)를 받을 때 대상 옷의 `clothes.style.probabilities` 를 취향에 **±0.5**(사진 한 장 = 1, 피드백 한 번 = 0.5) 더하고 빼, 음수는 0 으로 자르고 합 1 로 **재정규화**해 `user_information.style` 을 갱신한다. AI 는 계산에 관여하지 않고 `/recommend` 에서 BE 가 넘긴 벡터로 점수만 낸다. `onboarding_look_ids` 는 온보딩 시점의 원본으로만 남는다 | 추천 산식 전체는 AI 프로토타입 문서 기준. 프로토타입은 음수를 0 으로 자르기만 하고 재정규화하지 않으므로 이 결정에 맞춰 한 줄 고친다. 피드백 반영 시점은 "다시 추천받기" | REC · RECOM-03/04 (BE) · AI `/recommend` · `recommendation_feedback` |
+| 94 | 11-06 | **마이페이지 취향 수정은 "사진 다시 고르기"**. USER-03 의 `styles` 는 폐기하고 `lookIds` 로 대체 (USER-02 와 같은 규칙). **기존 온보딩 완료자 2명(RDS 8명 중, 테스트 계정으로 추정)은 마이그레이션이 아니라 RDS 에서 직접** `style` 과 `onboarding_completed_at` 을 NULL 로 초기화해 재온보딩시킨다. **새 코드 배포 후** 실행하고, 새 코드는 배열 형식 `style` 을 NULL 로 간주한다 | 배열 → 벡터 변환 불가라 균등 벡터 대신 초기화. 이전 `style` 값은 복구되지 않음 | USER-03 · 마이페이지 FE · 운영 RDS |
 
 ## 추후 (범위 밖, 나중에 다시 논의)
 
@@ -184,5 +195,5 @@
 | 비동기 진단 인프라 — 임시 사진 저장 위치 · 큐 · 유실 복구 · 타임아웃 | COLOR-01/02 구현 |
 | 이용약관 본문·링크·버전, 소셜 가입 동의 필드 구조와 이력 저장 방식 | 이메일·소셜 가입 (#73·#74) |
 | ~~소셜 제공자 지원 범위, 인증·콜백·가입 완료 API, 계정 연결 정책과 첫 가입 후 토큰 발급 시점~~ → #83~#86 | 소셜 로그인·가입 (#74) |
-| 운영 Redis 방식 (EC2 컨테이너 vs ElastiCache · 영속 설정) · "로그인 상태 유지" 선택 여부 · USER-04 후 현재 기기 유지 여부 (기본안: 전부 폐기 후 재로그인) | AUTH-06 · USER-04 · 배포 (#87) |
+| 운영 Redis 방식 (EC2 컨테이너 vs ElastiCache · 영속 설정) · ~~"로그인 상태 유지" 선택 여부~~ → #90 · USER-04 후 현재 기기 유지 여부 (기본안: 전부 폐기 후 재로그인) | AUTH-06 · USER-04 · 배포 (#87) |
 | ID 생성 전략(BIGINT 여부) · FK ON DELETE · updated_at 자동 갱신 정책 | Migration |

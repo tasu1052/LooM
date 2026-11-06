@@ -39,6 +39,7 @@ function createPreviewServices(onSignOut: () => void): MypageServices {
     },
     changePassword: async () => {},
     signOut: onSignOut,
+    withdraw: async () => onSignOut(),
   }
 }
 

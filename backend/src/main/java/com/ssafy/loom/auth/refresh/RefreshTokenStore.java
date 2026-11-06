@@ -18,7 +18,8 @@ import org.springframework.stereotype.Component;
  * 만료는 TTL 로 자동 삭제.
  *
  * <ul>
- *   <li>{@code refresh:{sha256}} → Hash userId · familyId · rotatedAt(회전 시각 ms, 없으면 미사용)
+ *   <li>{@code refresh:{sha256}} → Hash userId · familyId · remember(로그인 유지) · rotatedAt(회전 시각 ms,
+ *       없으면 미사용)
  *   <li>{@code refresh-family:{familyId}} → userId. 이 키가 있어야 family 가 살아 있다. 폐기 = 삭제
  *   <li>{@code user-families:{userId}} → Set familyId. 비밀번호 변경 · 재설정 때 전부 폐기
  * </ul>
@@ -45,7 +46,10 @@ public class RefreshTokenStore {
 
     /** 재발급 결과. 실패는 쿠키를 지울지(무효 · 탈취)와 그대로 둘지(동시 요청 경합)로 나뉜다. */
     public sealed interface Rotation {
-        record Rotated(Integer userId, String token) implements Rotation {}
+        /**
+         * @param remember 로그인 유지 선택. 새 쿠키도 같은 수명으로 준다 (#90)
+         */
+        record Rotated(Integer userId, String token, boolean remember) implements Rotation {}
 
         /**
          * @param clearCookie false 면 같은 브라우저의 다른 요청이 이미 새 쿠키를 받았을 수 있으니 쿠키를 건드리지 않는다
@@ -54,12 +58,17 @@ public class RefreshTokenStore {
     }
 
     /** 로그인 1회 = 새 family. AUTH-04 · AUTH-08(LOGIN) · AUTH-09 성공 때. */
-    public String issue(Integer userId) {
+    public String issue(Integer userId, boolean remember) {
         String familyId = UUID.randomUUID().toString();
         redis.opsForSet().add(USER_PREFIX + userId, familyId);
         redis.opsForValue()
                 .set(FAMILY_PREFIX + familyId, String.valueOf(userId), properties.validity());
-        return saveToken(userId, familyId);
+        return saveToken(userId, familyId, remember);
+    }
+
+    /** 로그인 유지를 선택한 발급. */
+    public String issue(Integer userId) {
+        return issue(userId, true);
     }
 
     /**
@@ -97,7 +106,9 @@ public class RefreshTokenStore {
                                         String.valueOf(userId),
                                         properties.validity()));
         if (!alive) return new Rotation.Rejected(true);
-        return new Rotation.Rotated(userId, saveToken(userId, familyId));
+        // remember 가 없으면 이 필드 전에 발급한 14일 토큰이다
+        boolean remember = !"false".equals(entry.get("remember"));
+        return new Rotation.Rotated(userId, saveToken(userId, familyId, remember), remember);
     }
 
     /** 이 토큰의 family 폐기 (AUTH-07 · 탈퇴 회원 재발급). 없는 토큰이면 아무것도 하지 않는다. */
@@ -115,13 +126,21 @@ public class RefreshTokenStore {
         redis.delete(USER_PREFIX + userId);
     }
 
-    private String saveToken(Integer userId, String familyId) {
+    private String saveToken(Integer userId, String familyId, boolean remember) {
         byte[] bytes = new byte[TOKEN_BYTES];
         random.nextBytes(bytes);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
         String key = TOKEN_PREFIX + sha256(token);
         redis.opsForHash()
-                .putAll(key, Map.of("userId", String.valueOf(userId), "familyId", familyId));
+                .putAll(
+                        key,
+                        Map.of(
+                                "userId",
+                                String.valueOf(userId),
+                                "familyId",
+                                familyId,
+                                "remember",
+                                String.valueOf(remember)));
         redis.expire(key, properties.validity());
         redis.expire(USER_PREFIX + userId, properties.validity());
         return token;

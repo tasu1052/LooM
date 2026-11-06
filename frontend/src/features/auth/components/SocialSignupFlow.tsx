@@ -4,7 +4,12 @@ import { session } from '../../../shared/auth/session'
 import { signupWithOAuth } from '../api'
 import { SocialSignupEntry, type SocialSignupInput } from './SocialSignupEntry'
 
-type SignupRouteState = { signupToken?: unknown; email?: unknown; suggestedUsername?: unknown }
+type SignupRouteState = {
+  signupToken?: unknown
+  email?: unknown
+  suggestedUsername?: unknown
+  rememberMe?: unknown
+}
 
 export function SocialSignupFlow() {
   const location = useLocation()
@@ -16,7 +21,11 @@ export function SocialSignupFlow() {
 
   async function complete(input: SocialSignupInput) {
     try {
-      const result = await signupWithOAuth({ signupToken: signupToken as string, ...input })
+      const result = await signupWithOAuth({
+        signupToken: signupToken as string,
+        rememberMe: routeState?.rememberMe === true,
+        ...input,
+      })
       session.signIn(result)
       navigate('/onboarding', { replace: true })
     } catch (error) {

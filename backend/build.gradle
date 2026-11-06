@@ -35,6 +35,9 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 	implementation 'org.springframework.boot:spring-boot-starter-websocket'
+	// 운영 모니터링 (S15P31A104-105). /actuator/prometheus 는 management 포트(8081)에만 열린다
+	implementation 'org.springframework.boot:spring-boot-starter-actuator'
+	runtimeOnly 'io.micrometer:micrometer-registry-prometheus'
 	compileOnly 'org.projectlombok:lombok'
 	runtimeOnly 'org.postgresql:postgresql'
 	// 로컬 실행/테스트 시 compose 파일의 PostgreSQL · Redis를 자동 기동 (bootJar에는 포함되지 않음)

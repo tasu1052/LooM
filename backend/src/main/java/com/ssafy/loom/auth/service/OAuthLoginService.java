@@ -50,6 +50,7 @@ public class OAuthLoginService {
                         .findByProviderAndProviderUserId(provider, info.providerUserId())
                         .orElse(null);
         if (member != null) {
+            // 방어용. USER-05 는 회원번호를 덮어써서 탈퇴 회원은 여기까지 오지 않는다 (#89)
             if (member.isDeleted()) throw new BusinessException(ErrorCode.UNAUTHORIZED);
             IssuedToken token = jwtProvider.issue(member.getId(), member.getRole());
             return new Authenticated<>(
@@ -62,7 +63,7 @@ public class OAuthLoginService {
             throw new BusinessException(ErrorCode.OAUTH_EMAIL_REQUIRED);
         }
         String email = Emails.normalize(info.email());
-        // 계정 연결 없음 (#84): 같은 이메일이 다른 방식으로 있으면 그 방식으로 로그인하라고 안내한다. 탈퇴 회원 이메일도 재가입 불가
+        // 계정 연결 없음 (#84): 같은 이메일이 다른 방식으로 있으면 그 방식으로 로그인하라고 안내한다
         userRepository
                 .findByEmail(email)
                 .ifPresent(
@@ -112,6 +113,7 @@ public class OAuthLoginService {
     }
 
     private static BusinessException alreadyRegistered(User existing) {
+        // 방어용. USER-05 는 이메일을 덮어써서 탈퇴 회원은 찾히지 않는다 (#89)
         if (existing.isDeleted()) return new BusinessException(ErrorCode.EMAIL_ALREADY_EXISTS);
         String name = existing.getProvider().displayName();
         return new BusinessException(

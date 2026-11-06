@@ -20,8 +20,9 @@ public class RefreshService {
 
     /**
      * @param newRefreshToken 새 쿠키 값. 이전 쿠키는 이제 못 쓴다 (10초 유예 뒤 재사용하면 탈취로 본다)
+     * @param remember 로그인 유지 선택. 새 쿠키도 같은 수명으로 준다 (#90)
      */
-    public record Refreshed(LoginResponse body, String newRefreshToken) {}
+    public record Refreshed(LoginResponse body, String newRefreshToken, boolean remember) {}
 
     /** AUTH-07. 이 기기의 family 만 끊는다. 없거나 무효한 토큰이면 아무것도 하지 않는다 (멱등). */
     public void logout(String refreshToken) {
@@ -47,6 +48,7 @@ public class RefreshService {
         IssuedToken access = jwtProvider.issue(user.getId(), user.getRole());
         return new Refreshed(
                 new LoginResponse(access.value(), access.expiresIn(), user.isOnboardingCompleted()),
-                rotated.token());
+                rotated.token(),
+                rotated.remember());
     }
 }

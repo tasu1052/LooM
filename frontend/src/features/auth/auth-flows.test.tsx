@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router'
 import { AppRouter } from '../../app/router'
@@ -105,7 +105,11 @@ describe('인증 화면 API 흐름', () => {
       termsAgreed: true,
       verificationToken: 'signup-verification',
     })
-    expect(requestBody(3)).toEqual({ email: 'minwoo@example.com', password: 'loom1234' })
+    expect(requestBody(3)).toEqual({
+      email: 'minwoo@example.com',
+      password: 'loom1234',
+      rememberMe: false,
+    })
     expect(fetchMock.mock.calls[3][1]?.credentials).toBe('include')
     for (const [, init] of fetchMock.mock.calls) {
       expect(new Headers(init?.headers).has('Authorization')).toBe(false)
@@ -129,8 +133,31 @@ describe('인증 화면 API 흐름', () => {
       accessToken: 'onboarding-token',
       onboardingCompleted: false,
     })
-    expect(requestBody(0)).toEqual({ email: 'minwoo@example.com', password: 'loom1234' })
+    expect(requestBody(0)).toEqual({
+      email: 'minwoo@example.com',
+      password: 'loom1234',
+      rememberMe: false,
+    })
     expect(new Headers(fetchMock.mock.calls[0][1]?.headers).has('Authorization')).toBe(false)
+  })
+
+  it('로그인 유지를 체크하면 rememberMe 를 true 로 보낸다', async () => {
+    fetchMock.mockResolvedValueOnce(
+      response({ accessToken: 'home-token', expiresIn: 1800, onboardingCompleted: true }),
+    )
+    open('/login')
+
+    fireEvent.change(await screen.findByLabelText('이메일'), {
+      target: { value: 'minwoo@example.com' },
+    })
+    fireEvent.change(screen.getByLabelText('비밀번호'), { target: { value: 'loom1234' } })
+    const keepLogin = screen.getByRole('checkbox', { name: '로그인 유지' })
+    expect((keepLogin as HTMLInputElement).checked).toBe(false)
+    fireEvent.click(keepLogin)
+    fireEvent.click(screen.getByRole('button', { name: '로그인' }))
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    expect(requestBody(0).rememberMe).toBe(true)
   })
 
   it('온보딩 완료 계정은 로그인 후 홈으로 이동한다', async () => {

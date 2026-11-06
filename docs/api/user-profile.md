@@ -35,7 +35,7 @@ Authorization: Bearer {accessToken}
 ### 처리 기준
 
 - 사용자는 토큰에서 결정. 읽기 전용
-- 온보딩 전에도 `403` 이 아니라 `200` — `information.gender` · `ageGroup` 은 가입 값, 나머지 information 필드는 `null`, `styles` · `situations` 는 빈 배열, `onboardingCompleted` 는 `false` (#73, [spec/07](../spec/07-mypage.md))
+- 온보딩 전에도 `403` 이 아니라 `200` — `information.gender` · `ageGroup` 은 가입 값, 나머지 information 필드는 `null`, `styles` 는 `null`, `situations` 는 빈 배열, `onboardingCompleted` 는 `false` (#73, [spec/07](../spec/07-mypage.md))
 
 ### Response
 
@@ -54,8 +54,8 @@ Authorization: Bearer {accessToken}
       "personalFit": "STANDARD",
       "personalColor": "SUMMER_COOL"
     },
-    "styles": ["CASUAL_DAILY"],
-    "situations": ["WORK", "DAILY"],
+    "styles": { "CASUAL_BASIC": 0.18, "MINIMAL_MODERN": 0.25, "CLASSIC_FORMAL": 0.0, "STREET_HIPHOP": 0.14, "AMEKAJI_WORKWEAR": 0.04, "GORPCORE_OUTDOOR": 0.29, "SPORTY_ATHLEISURE": 0.09, "PREPPY_COLLEGIATE": 0.01, "ROMANTIC_FEMININE": 0.0, "OTHER": 0.0 },
+    "situations": [],
     "onboardingCompleted": true,
     "createdAt": "2026-10-27T06:30:00Z"
   }
@@ -70,7 +70,7 @@ Authorization: Bearer {accessToken}
 | `information.heightCm` · `weightKg` | Number \| null | 키(cm) · 몸무게(kg) |
 | `information.personalFit` | `Fit` \| null | 선호 핏 |
 | `information.personalColor` | `PersonalColor` \| null | 퍼스널 컬러 |
-| `styles` · `situations` | `Style[]` · `Situation[]` | 선호 스타일 · 자주 입는 상황 |
+| `styles` · `situations` | `Object<StyleKey, Number>` \| null · `[]` | 취향 벡터(10키, 합 1, #92). 온보딩 전 · 구 형식 값은 `null`. `situations` 는 FE 호환용 항상 `[]` |
 | `onboardingCompleted` | Boolean | 온보딩 완료 여부 |
 | `createdAt` | String | 가입일 (UTC ISO 8601) |
 
@@ -115,7 +115,7 @@ Progress: `진행 중`
 인증: `필요`
 사용 화면: `마이페이지`
 
-마이페이지에서 닉네임 · 연령대 · 선호 스타일 · 퍼스널 컬러를 부분 수정한다. **상황은 저장하지 않는다** — 추천 요청(RECOM-01)마다 고른다. 키 · 몸무게 · 선호 핏은 허용 키 밖 — USER-02 재호출로 바꾼다 ([spec/07](../spec/07-mypage.md), 재확인 TBD).
+마이페이지에서 닉네임 · 연령대 · 취향(코디 사진 다시 고르기, #94) · 퍼스널 컬러를 부분 수정한다. **상황은 저장하지 않는다** — 추천 요청(RECOM-01)마다 고른다. 키 · 몸무게 · 선호 핏은 허용 키 밖 — USER-02 재호출로 바꾼다 ([spec/07](../spec/07-mypage.md), 재확인 TBD).
 
 ### Request
 
@@ -146,7 +146,7 @@ Authorization: Bearer {accessToken}
 |---|---|---|---|
 | `username` | String | N | 앞뒤 공백 제거 후 1~50자, 중복 허용 (#14) |
 | `ageGroup` | `AgeGroup` | N | 4구간 (#68) |
-| `styles` | `Style[]` | N | 보내면 전체 교체, 1개 이상 · 중복 없음 |
+| `lookIds` | Integer[] | N | 보내면 전체 교체, [USER-02](user-onboarding.md) 와 같은 규칙(3개 이상 · 중복 없음 · 내 성별의 활성 사진). 서버가 `style` 벡터를 새 사진 평균으로 다시 계산하고 `onboarding_look_ids` 를 덮는다. 기존 피드백 보정(#93) 유지 여부 **TBD** |
 | `personalColor` | `PersonalColor` | N | 재진단 결과 또는 직접 선택 (#57) |
 
 ### 처리 기준
@@ -168,7 +168,7 @@ Authorization: Bearer {accessToken}
 
 | HTTP | Code | 조건 |
 |---|---|---|
-| `400` | `VALIDATION_ERROR` | 빈 본문 · 허용 키 밖 · 명시적 null · 빈 배열 · 중복 · enum 밖 값 · 없는 퍼스널 컬러 |
+| `400` | `VALIDATION_ERROR` | 빈 본문 · 허용 키 밖 · 명시적 null · `lookIds` 3개 미만 · 중복 · 없는/비활성/다른 성별 사진 · enum 밖 값 · 없는 퍼스널 컬러 · 구 `styles` 키 |
 | `401` | `UNAUTHORIZED` | 토큰 없음 · 만료 |
 | `403` | `ONBOARDING_REQUIRED` | 온보딩 완료 전 |
 
@@ -182,7 +182,7 @@ Authorization: Bearer {accessToken}
 ### Backend 메모
 
 ```text
-Transaction 범위: user/user_information 갱신 (styles 는 style JSONB 전체 교체, #82)
+Transaction 범위: user/user_information 갱신 (lookIds 는 style 벡터 재계산 + onboarding_look_ids 전체 교체, #92)
 멱등성 / 재전송 제한: 같은 본문 재호출은 같은 결과
 외부 API: 없음
 Index: PK 조회
