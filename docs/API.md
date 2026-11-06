@@ -10,7 +10,7 @@
 | 문서 | 도메인 | 담당 |
 |---|---|---|
 | `api/auth.md` | AUTH 인증 (9) | 이영주 |
-| `api/user.md` | USER 내 정보·온보딩 (4) | 채원찬 |
+| `api/user.md` | USER 내 정보·온보딩 (6) | 채원찬 |
 | `api/rec.md` | RECOM 추천 (4) | TBD |
 | `api/closet.md` | CLOSET 옷장 (5) | 채원찬 |
 | `api/outfit.md` | OUTFIT 코디 (4) | 채원찬 |
@@ -89,7 +89,7 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 | Domain | 범위 |
 |---|---|
 | `AUTH` | 이메일 인증 · 회원가입(가입 프로필·이용약관 동의) · 로그인 · 소셜 로그인/첫 가입(카카오 · 구글 · 네이버) · 비밀번호 재설정 · 토큰 재발급 · 로그아웃 |
-| `USER` | 내 정보 조회 · 온보딩 저장 · 부분 수정 · 비밀번호 변경 |
+| `USER` | 내 정보 조회 · 온보딩 저장 · 온보딩 코디 사진 목록 · 부분 수정 · 비밀번호 변경 |
 | `RECOM` | 추천 생성 · 결과 조회 · 좋아요/싫어요 (구 REC, #54 #55) |
 | `CLOSET` | 옷장 조회 · 단품/세트 추가·삭제 |
 | `OUTFIT` | 코디(착장 프리셋) 생성 · 목록 · 상세 · 삭제 |
@@ -98,7 +98,7 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 
 ---
 
-# 3. 활성 API 목록 (30개)
+# 3. 활성 API 목록 (31개)
 
 상태: `시작 전` · `진행 중` · `완료` · `보류`.
 
@@ -114,10 +114,11 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 | AUTH-08 | 소셜 로그인 · 첫 가입 번호표 (#83~#85) | `POST` | `/auth/oauth/{provider}` | X | 진행 중 |
 | AUTH-09 | 소셜 첫 가입 (#74 #85) | `POST` | `/auth/oauth/signup` | X | 진행 중 |
 | USER-01 | 내 정보 조회 (온보딩 전에도 가입 성별·연령대 반환, #73) | `GET` | `/users` | O | 진행 중 |
-| USER-02 | 온보딩 저장 (전체 교체, 가입 성별·연령대는 받지 않음 #73) | `PUT` | `/users/onboarding` | O | 진행 중 |
-| USER-03 | 개인정보 부분 수정 | `PATCH` | `/users` | O | 진행 중 |
+| USER-02 | 온보딩 저장 (전체 교체, 취향은 `lookIds` #91, 가입 성별·연령대는 받지 않음 #73) | `PUT` | `/users/onboarding` | O | 진행 중 |
+| USER-03 | 개인정보 부분 수정 (취향은 `lookIds` #94) | `PATCH` | `/users` | O | 진행 중 |
 | USER-04 | 비밀번호 변경 | `PUT` | `/users/password` | O | 진행 중 |
 | USER-05 | 회원 탈퇴 (개인정보 덮어쓰기, 재가입 가능 #89) | `DELETE` | `/users` | O | 진행 중 |
+| USER-06 | 온보딩 코디 사진 목록 (내 성별 · 활성 사진, #91) | `GET` | `/users/onboarding/looks` | O | 진행 중 |
 | RECOM-01 | 추천 생성 (단벌·단계별 공용, 동기) | `POST` | `/recommendations` | O | 진행 중 |
 | RECOM-02 | 추천 결과 조회 | `GET` | `/recommendations/{recommendationId}` | O | 진행 중 |
 | RECOM-03 | 좋아요 등록 (1회, 변경 불가) | `POST` | `/clothes/{clothesId}/like` | O | 진행 중 |
@@ -153,7 +154,7 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 | Enum | 값 | 비고 |
 |---|---|---|
 | `Category` | `TOP` `BOTTOM` `OUTER` `SHOES` `HAT` | RECOM-01 요청의 category 는 `ALL` 추가 허용. DB `main_category` 는 TOP·BOTTOM 만 |
-| `Style` | `FORMAL_CLASSIC` `CASUAL_DAILY` `STREET_HIPHOP` `AMEKAJI_GORPCORE` | 다중 선택 (#49) |
+| `StyleKey` | `CASUAL_BASIC` `MINIMAL_MODERN` `CLASSIC_FORMAL` `STREET_HIPHOP` `AMEKAJI_WORKWEAR` `GORPCORE_OUTDOOR` `SPORTY_ATHLEISURE` `PREPPY_COLLEGIATE` `ROMANTIC_FEMININE` `OTHER` | 취향 벡터 · 의류 스타일 확률의 **키** (#92). 요청 타입이 아니라 응답 `styles` 객체의 키 10개이며 `OTHER` 를 뺄 수 없다. 구 `Style` enum 은 삭제 |
 | `Situation` | `DAILY` `WORK` `FORMAL` `DATE` `EXERCISE` `TRAVEL` | 다중 선택 · 추천 조건 |
 | `AgeGroup` | `UNDER_20` `EARLY_TWENTIES` `LATE_TWENTIES` `THIRTIES_PLUS` | 10대 · 20대 초반 · 20대 후반 · 30대 이상, 4구간 (#68) |
 | `Gender` | `MALE` `FEMALE` | |
