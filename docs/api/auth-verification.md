@@ -40,7 +40,7 @@ Content-Type: application/json
 
 ### 처리 기준
 
-- `SIGNUP` + 이미 가입된 이메일(탈퇴 포함) → `409 EMAIL_ALREADY_EXISTS`
+- `SIGNUP` + 이미 가입된 이메일 → `409 EMAIL_ALREADY_EXISTS`
 - `PASSWORD_RESET` + 가입되지 않은 이메일 → `404 RESOURCE_NOT_FOUND` (#70). 탈퇴(soft delete) 회원도 미가입으로 본다
 - `PASSWORD_RESET` + 소셜 회원 → `409 SOCIAL_ACCOUNT`, 메일 안 보냄. message 에 가입 방식 ("카카오로 가입된 계정이에요. 카카오로 로그인해 주세요", #86)
 - 같은 (email, purpose) 의 마지막 요청이 60초 안이면 `429 RATE_LIMITED`. 응답 전에 검사하고 행을 만들지 않는다

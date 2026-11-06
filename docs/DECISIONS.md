@@ -118,7 +118,7 @@
 | 60 | 10-27 | soft delete 는 `users` · `clothes` 만. 옷장·세트·코디·피드백은 **hard delete**. 코디·세트는 JSON ID 참조라 상호 삭제 연쇄 없음 | #11 #33 변경 (코디 유지 효과는 동일) | DB 전체 |
 | 61 | 10-27 | 가격 `DECIMAL(12,2)`, API 응답은 KRW **문자열** | #24 가격 타입 변경 | `clothes` |
 | 62 | 10-27 | 타인 소유 리소스는 **404** (존재 비노출) · 온보딩 미완료는 **403 ONBOARDING_REQUIRED** | 구 `COMMON_ACCESS_DENIED`(403) · `USER_ONBOARDING_REQUIRED`(409) 대체 | API 전체 |
-| 63 | 10-27 | USER-05 회원 탈퇴 · OUTFIT-04 코디 수정은 **보류** (명세 제외, 재논의) | #18 변경. 코디는 삭제 후 재생성 | USER · OUTFIT |
+| 63 | 10-27 | USER-05 회원 탈퇴 · OUTFIT-04 코디 수정은 **보류** (명세 제외, 재논의) | #18 변경. 코디는 삭제 후 재생성. **USER-05 는 변경됨 → #89** | USER · OUTFIT |
 | 64 | 10-26 | ~~SLIM · REGULAR · OVER 는 체형이 아니라 **선호 핏** `FitPreference`. 체형은 받지 않음 (키 · 몸무게로 충분)~~ | master 구 #48. 취지 유지, 값·이름 **변경됨 → #51** (`Fit` SLIM·STANDARD·OVER, 의류 fit 공용) | USER-02 · erd |
 | 65 | 10-26 | Jira 유형은 `작업` 만. 라벨은 플랫폼 + `loom` + `loom-<domain>` | master 구 #49 — 번호 충돌로 이동 | create-jira 스킬 |
 | 66 | 10-28 | ~~FE access token과 만료 시각은 **sessionStorage + 메모리**에 보관. 새로고침 시 USER-01로 온보딩 상태를 확인한 뒤 보호 화면 표시. 저장소 불가 시 메모리로 동작~~ | **변경됨 → #88**. #53 단일 토큰 유지. refresh 없음, 만료와 보호 API 401에서 폐기. 비밀번호와 verificationToken은 영속 저장하지 않음 | [frontend-foundation](design/frontend-foundation.md) · S15P31A104-36 |
@@ -161,6 +161,7 @@
 | 86 | 11-04 | 소셜 회원은 비밀번호 기능이 없다: AUTH-04 `401`, AUTH-01(PASSWORD_RESET) · AUTH-05 · USER-04 `409 SOCIAL_ACCOUNT`. FE 는 USER-01 의 `provider` 로 마이페이지 비밀번호 변경 메뉴를 숨긴다 | 비밀번호 찾기는 로그인 전이라 숨길 수 없어 BE 가 막는다. 숨김과 별개로 BE 도 거부 (직접 호출 대비) | AUTH-01/04/05 · USER-01/04 · S15P31A104-93 · 95 |
 | 87 | 11-04 | **refresh token 도입**: access JWT 30분(body) + refresh 불투명 32바이트 **14일**(쿠키 `loom_refresh; HttpOnly; Secure; SameSite=Strict; Path=/api/auth`). 재발급마다 회전(슬라이딩), 로그인 1회 = `family_id`. 회전 10초 후 재사용은 탈취로 보고 family 폐기. 저장소는 **Redis** (SHA-256 키, TTL 로 자동 만료 — 정리 배치 없음). AUTH-05 · USER-04 성공 시 그 사용자 refresh 전부 폐기. CSRF 는 SameSite + `X-Loom-Client: web` 헤더. 운영 FE `loom.ai.kr` ↔ API `api.loom.ai.kr` 교차 출처(같은 사이트)라 AUTH-06 · 07 만 CORS credentials | #53 변경. 사용 중 30분 로그아웃 · 탭 닫으면 로그아웃 해소. **Redis 신규 도입** (로컬 · 테스트 compose, 운영 배포는 인프라). Redis 데이터가 날아가면 전원 재로그인 → 영속(AOF) 권장. 도입안 [plans/auth-refresh.md](plans/auth-refresh.md). access 블랙리스트 없음 (최대 30분 유효) | AUTH-04~09 · USER-04 · SecurityConfig · ERD · [api/auth-session.md](api/auth-session.md) · S15P31A104-96 · 97 |
 | 88 | 11-04 | FE access token 은 **지금처럼 sessionStorage + 메모리**에 보관. sessionStorage 에 없거나 만료면(새 탭 · 브라우저 재시작) AUTH-06 으로 복원, 보호 API 401 이면 1회 재발급 후 재시도, 만료 60초 전 선제 재발급. 재발급은 single-flight(탭 안 Promise 공유, 탭 사이 `navigator.locks`). AUTH-07 은 인증 없이 쿠키 기준, 항상 204 | #66 변경. 보관 위치는 그대로, 만료 · 401 때 폐기 대신 재발급. 메모리 전용 · 쿠키 전용은 FE 수정이 커서 제외 | FE session · client · AuthProvider · [frontend-foundation](design/frontend-foundation.md) · S15P31A104-98 |
+| 89 | 11-06 | **USER-05 회원 탈퇴 도입** (`DELETE /api/users`). `users` 행은 soft delete 로 남기고 이메일 · 닉네임 · 소셜 회원번호 · 비밀번호를 덮어쓴다. 회원 소유 데이터(`user_information` · 진단 · 추천 · 피드백 · 옷장 · 코디)와 `email_verifications` 는 삭제한다. 같은 이메일 · 소셜 계정으로 재가입 가능 | #63 변경. 개인정보처리방침의 파기 · 탈퇴 안내와 맞추고 소셜 검수에 대비. 재가입은 새 회원 | USER · AUTH |
 
 ## 추후 (범위 밖, 나중에 다시 논의)
 

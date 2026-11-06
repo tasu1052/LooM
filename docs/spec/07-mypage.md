@@ -20,7 +20,7 @@ API: USER-01, USER-03 ~ USER-04 · 상세 명세 `api/user.md` · 에픽 S15P31A
 | 비밀번호 | USER-04 `PUT /users/password` | 현재 비밀번호 확인 → 새 비밀번호 (8~64자, #13). 기존 토큰 폐기 정책 **미확정** |
 
 - USER-03 은 `PATCH /users` — 허용 키: `username` `ageGroup` `styles` `situations` `personalColor`. 최소 한 필드 필수, 누락 필드 유지
-- 이메일 변경 없음 · 탈퇴(USER-05)는 보류 (#63)
+- 이메일 변경 없음. 탈퇴(USER-05)는 확인 팝업 후 처리하고, 같은 이메일 · 소셜 계정으로 재가입할 수 있다 (#89)
 - 로그아웃(AUTH-07)은 보류 (#53) — 그 전까지 FE 토큰 폐기만
 
 ## 추천 재설정

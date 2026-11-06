@@ -15,6 +15,6 @@ public interface UserRepository extends JpaRepository<User, Integer> {
 
     boolean existsByEmailAndDeletedAtIsNull(String email);
 
-    /** 소셜 회원 식별 (#84). 탈퇴 회원도 찾는다 — 호출하는 쪽이 401 로 막는다. */
+    /** 소셜 회원 식별 (#84). USER-05 로 탈퇴하면 회원번호가 덮어써져 찾히지 않는다 (#89). */
     Optional<User> findByProviderAndProviderUserId(AuthProvider provider, String providerUserId);
 }

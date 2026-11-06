@@ -98,7 +98,7 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 
 ---
 
-# 3. 활성 API 목록 (29개)
+# 3. 활성 API 목록 (30개)
 
 상태: `시작 전` · `진행 중` · `완료` · `보류`.
 
@@ -117,6 +117,7 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 | USER-02 | 온보딩 저장 (전체 교체, 가입 성별·연령대는 받지 않음 #73) | `PUT` | `/users/onboarding` | O | 진행 중 |
 | USER-03 | 개인정보 부분 수정 | `PATCH` | `/users` | O | 진행 중 |
 | USER-04 | 비밀번호 변경 | `PUT` | `/users/password` | O | 진행 중 |
+| USER-05 | 회원 탈퇴 (개인정보 덮어쓰기, 재가입 가능 #89) | `DELETE` | `/users` | O | 진행 중 |
 | RECOM-01 | 추천 생성 (단벌·단계별 공용, 동기) | `POST` | `/recommendations` | O | 진행 중 |
 | RECOM-02 | 추천 결과 조회 | `GET` | `/recommendations/{recommendationId}` | O | 진행 중 |
 | RECOM-03 | 좋아요 등록 (1회, 변경 불가) | `POST` | `/clothes/{clothesId}/like` | O | 진행 중 |
@@ -139,7 +140,6 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 | 구 ID | 사유 |
 |---|---|
 | REC-03/04 피드백 PUT·DELETE | RECOM-03/04 POST 1회 등록으로 대체, 변경·취소 불가 (#54) |
-| USER-05 회원 탈퇴 | 명세에서 빠짐 → 보류, 재논의 (#63) |
 | OUTFIT-04 코디 수정 | 명세에서 빠짐 → 보류, 코디는 삭제 후 재생성 (#63) |
 | COLOR-03 퍼컬 프로필 저장 | USER-02/03 의 `personalColor` 로 통합 (#57) |
 | TRYON-02~04 세션 상태·교체·종료 | 별도 HTTP 세션 API 없음. 시그널링 프록시 연결 종료로 처리 (#80) |
