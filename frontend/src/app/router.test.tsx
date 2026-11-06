@@ -118,7 +118,7 @@ describe('라우트 접근 제어', () => {
     login(true)
     open('/login')
     expect(await screen.findByRole('heading', { name: /오늘은 어떤 룩을/ })).toBeDefined()
-    expect(screen.queryByRole('button', { name: '로그아웃', exact: true })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^로그아웃$/ })).toBeNull()
   })
   it('상단 로그아웃은 서버에 요청하고 로그인 화면으로 이동한다', async () => {
     login(true)
