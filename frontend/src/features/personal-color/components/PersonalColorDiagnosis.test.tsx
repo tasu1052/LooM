@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { session } from '../../../shared/auth/session'
 import { DIAGNOSIS_POLL_INTERVAL_MS } from '../hooks/useColorDiagnosis'
 import { PersonalColorDiagnosis } from './PersonalColorDiagnosis'
@@ -20,6 +20,19 @@ function uploadPhoto() {
   const file = new File(['fake'], 'face.png', { type: 'image/png' })
   fireEvent.change(screen.getByLabelText('진단용 사진 업로드'), { target: { files: [file] } })
 }
+
+// jsdom 은 <dialog> 의 showModal · close 를 구현하지 않는다
+beforeAll(() => {
+  const proto = HTMLDialogElement.prototype
+  if (!proto.showModal) {
+    proto.showModal = function (this: HTMLDialogElement) {
+      this.setAttribute('open', '')
+    }
+    proto.close = function (this: HTMLDialogElement) {
+      this.removeAttribute('open')
+    }
+  }
+})
 
 beforeEach(() => {
   fetchMock.mockReset()
@@ -71,6 +84,11 @@ describe('퍼스널 컬러 진단 화면', () => {
     await act(async () => {})
     expect(screen.getByRole('heading', { name: '사진을 분석하고 있어요' })).toBeTruthy()
 
+    // 진단하는 동안 모달이 떠서 진행 상태를 알려준다
+    const dialog = screen.getByRole('dialog', { name: '진단 중입니다' })
+    expect(dialog.hasAttribute('open')).toBe(true)
+    expect(dialog.textContent).toContain('AI가 얼굴의 톤을 분석하고 있어요')
+
     fetchMock.mockResolvedValueOnce(
       statusResponse({ status: 'COMPLETED', personalColor: 'SUMMER_COOL', confidence: 0.8215 }),
     )
@@ -78,6 +96,7 @@ describe('퍼스널 컬러 진단 화면', () => {
       await vi.advanceTimersByTimeAsync(DIAGNOSIS_POLL_INTERVAL_MS)
     })
 
+    expect(screen.getByRole('dialog', { hidden: true }).hasAttribute('open')).toBe(false)
     expect(screen.getByRole('heading', { name: '여름 쿨' })).toBeTruthy()
     expect(screen.getByText('확신도 82%')).toBeTruthy()
     expect(screen.getByText('#8D0C08')).toBeTruthy()
