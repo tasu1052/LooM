@@ -162,6 +162,7 @@
 | 87 | 11-04 | **refresh token 도입**: access JWT 30분(body) + refresh 불투명 32바이트 **14일**(쿠키 `loom_refresh; HttpOnly; Secure; SameSite=Strict; Path=/api/auth`). 재발급마다 회전(슬라이딩), 로그인 1회 = `family_id`. 회전 10초 후 재사용은 탈취로 보고 family 폐기. 저장소는 **Redis** (SHA-256 키, TTL 로 자동 만료 — 정리 배치 없음). AUTH-05 · USER-04 성공 시 그 사용자 refresh 전부 폐기. CSRF 는 SameSite + `X-Loom-Client: web` 헤더. 운영 FE `loom.ai.kr` ↔ API `api.loom.ai.kr` 교차 출처(같은 사이트)라 AUTH-06 · 07 만 CORS credentials | #53 변경. 사용 중 30분 로그아웃 · 탭 닫으면 로그아웃 해소. **Redis 신규 도입** (로컬 · 테스트 compose, 운영 배포는 인프라). Redis 데이터가 날아가면 전원 재로그인 → 영속(AOF) 권장. 도입안 [plans/auth-refresh.md](plans/auth-refresh.md). access 블랙리스트 없음 (최대 30분 유효) | AUTH-04~09 · USER-04 · SecurityConfig · ERD · [api/auth-session.md](api/auth-session.md) · S15P31A104-96 · 97 |
 | 88 | 11-04 | FE access token 은 **지금처럼 sessionStorage + 메모리**에 보관. sessionStorage 에 없거나 만료면(새 탭 · 브라우저 재시작) AUTH-06 으로 복원, 보호 API 401 이면 1회 재발급 후 재시도, 만료 60초 전 선제 재발급. 재발급은 single-flight(탭 안 Promise 공유, 탭 사이 `navigator.locks`). AUTH-07 은 인증 없이 쿠키 기준, 항상 204 | #66 변경. 보관 위치는 그대로, 만료 · 401 때 폐기 대신 재발급. 메모리 전용 · 쿠키 전용은 FE 수정이 커서 제외 | FE session · client · AuthProvider · [frontend-foundation](design/frontend-foundation.md) · S15P31A104-98 |
 | 89 | 11-06 | **USER-05 회원 탈퇴 도입** (`DELETE /api/users`). `users` 행은 soft delete 로 남기고 이메일 · 닉네임 · 소셜 회원번호 · 비밀번호를 덮어쓴다. 회원 소유 데이터(`user_information` · 진단 · 추천 · 피드백 · 옷장 · 코디)와 `email_verifications` 는 삭제한다. 같은 이메일 · 소셜 계정으로 재가입 가능 | #63 변경. 개인정보처리방침의 파기 · 탈퇴 안내와 맞추고 소셜 검수에 대비. 재가입은 새 회원 | USER · AUTH |
+| 90 | 11-06 | **로그인 유지는 사용자가 고른다.** AUTH-04 · 08 · 09 의 `rememberMe` 가 true 면 refresh 쿠키 14일, 없거나 false 면 `Max-Age` 없는 세션 쿠키 (브라우저 종료 시 로그아웃). 기본은 체크 해제. 선택값은 Redis 에 두고 재발급 때 이어받는다 | 공용 PC 에서 다음 사람이 그대로 들어가는 것을 막는다. #87 의 무조건 14일을 변경 | AUTH |
 
 ## 추후 (범위 밖, 나중에 다시 논의)
 
@@ -185,5 +186,5 @@
 | 비동기 진단 인프라 — 임시 사진 저장 위치 · 큐 · 유실 복구 · 타임아웃 | COLOR-01/02 구현 |
 | 이용약관 본문·링크·버전, 소셜 가입 동의 필드 구조와 이력 저장 방식 | 이메일·소셜 가입 (#73·#74) |
 | ~~소셜 제공자 지원 범위, 인증·콜백·가입 완료 API, 계정 연결 정책과 첫 가입 후 토큰 발급 시점~~ → #83~#86 | 소셜 로그인·가입 (#74) |
-| 운영 Redis 방식 (EC2 컨테이너 vs ElastiCache · 영속 설정) · "로그인 상태 유지" 선택 여부 · USER-04 후 현재 기기 유지 여부 (기본안: 전부 폐기 후 재로그인) | AUTH-06 · USER-04 · 배포 (#87) |
+| 운영 Redis 방식 (EC2 컨테이너 vs ElastiCache · 영속 설정) · ~~"로그인 상태 유지" 선택 여부~~ → #90 · USER-04 후 현재 기기 유지 여부 (기본안: 전부 폐기 후 재로그인) | AUTH-06 · USER-04 · 배포 (#87) |
 | ID 생성 전략(BIGINT 여부) · FK ON DELETE · updated_at 자동 갱신 정책 | Migration |

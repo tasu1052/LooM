@@ -13,9 +13,15 @@ public record OAuthSignupRequest(
         @NotBlank @Size(max = 50) String username,
         @NotNull Gender gender,
         @NotNull AgeGroup ageGroup,
-        @NotNull @AssertTrue(message = "이용약관에 동의해주세요.") Boolean termsAgreed) {
+        @NotNull @AssertTrue(message = "이용약관에 동의해주세요.") Boolean termsAgreed,
+        Boolean rememberMe) {
 
     public OAuthSignupRequest {
         username = username == null ? null : username.strip();
+    }
+
+    /** 로그인 유지 체크 여부. 없으면 false (#90) */
+    public boolean remember() {
+        return Boolean.TRUE.equals(rememberMe);
     }
 }

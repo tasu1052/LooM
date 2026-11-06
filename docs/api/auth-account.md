@@ -137,13 +137,14 @@ Content-Type: application/json
 #### Body
 
 ```json
-{ "email": "user@example.com", "password": "{password}" }
+{ "email": "user@example.com", "password": "{password}", "rememberMe": true }
 ```
 
 | 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
 | `email` | String | Y | 정규화 후 조회 |
 | `password` | String | Y | 형식 검사 없이 BCrypt 비교만 (규칙이 바뀌어도 기존 회원 로그인 가능) |
+| `rememberMe` | Boolean | N | 로그인 유지. 기본 false ([auth-session.md](auth-session.md)) |
 
 ### 처리 기준
 

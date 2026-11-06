@@ -78,7 +78,7 @@ class RefreshApiTest {
     void 이메일_로그인하면_HttpOnly_refresh_쿠키_14일() throws Exception {
         int userId = insertEmailUser();
 
-        MvcResult result = login().andExpect(status().isOk()).andReturn();
+        MvcResult result = login(true).andExpect(status().isOk()).andReturn();
 
         String setCookie = result.getResponse().getHeader(HttpHeaders.SET_COOKIE);
         assertThat(setCookie)
@@ -298,6 +298,86 @@ class RefreshApiTest {
         assertThat(redis.hasKey("refresh-family:" + familyOf(token))).isTrue();
     }
 
+    // ── 로그인 유지 (#90) ─────────────────────────────────
+
+    @Test
+    void 로그인_유지를_안_하면_세션_쿠키라_Max_Age_가_없다() throws Exception {
+        insertEmailUser();
+
+        String setCookie = login().andReturn().getResponse().getHeader(HttpHeaders.SET_COOKIE);
+
+        assertThat(setCookie).contains("HttpOnly", "Path=/api/auth").doesNotContain("Max-Age");
+    }
+
+    @Test
+    void 재발급해도_로그인_유지_선택을_이어받는다() throws Exception {
+        insertEmailUser();
+        String session = cookieValue(login().andReturn());
+        String remembered = cookieValue(login(true).andReturn());
+
+        MvcResult sessionResult = refresh(session).andExpect(status().isOk()).andReturn();
+        MvcResult rememberedResult = refresh(remembered).andExpect(status().isOk()).andReturn();
+
+        assertThat(sessionResult.getResponse().getHeader(HttpHeaders.SET_COOKIE))
+                .doesNotContain("Max-Age");
+        assertThat(rememberedResult.getResponse().getHeader(HttpHeaders.SET_COOKIE))
+                .contains("Max-Age=1209600");
+        // 두 번째 회전까지 이어진다
+        MvcResult second =
+                refresh(cookieValue(sessionResult)).andExpect(status().isOk()).andReturn();
+        assertThat(second.getResponse().getHeader(HttpHeaders.SET_COOKIE))
+                .doesNotContain("Max-Age");
+    }
+
+    @Test
+    void 필드_도입_전에_발급한_토큰은_14일_쿠키로_재발급한다() throws Exception {
+        insertEmailUser();
+        String token = cookieValue(login(true).andReturn());
+        redis.opsForHash().delete("refresh:" + sha256(token), "remember");
+
+        refresh(token)
+                .andExpect(status().isOk())
+                .andExpect(
+                        header().string(HttpHeaders.SET_COOKIE, containsString("Max-Age=1209600")));
+    }
+
+    @Test
+    void 소셜_로그인과_소셜_가입도_rememberMe_를_따른다() throws Exception {
+        String signupToken =
+                signupTokens.issue(
+                        new SignupClaim(AuthProvider.KAKAO, "rf-kk-2", "rm@refresh.test", "루미"));
+        MvcResult signup =
+                post(
+                                "/api/auth/oauth/signup",
+                                Map.of(
+                                        "signupToken",
+                                        signupToken,
+                                        "username",
+                                        "루미",
+                                        "gender",
+                                        "FEMALE",
+                                        "ageGroup",
+                                        "EARLY_TWENTIES",
+                                        "termsAgreed",
+                                        true,
+                                        "rememberMe",
+                                        true))
+                        .andExpect(status().isCreated())
+                        .andReturn();
+        assertThat(signup.getResponse().getHeader(HttpHeaders.SET_COOKIE))
+                .contains("Max-Age=1209600");
+
+        when(kakao.fetchUser(any(), any()))
+                .thenReturn(new OAuthUserInfo("rf-kk-2", "rm@refresh.test", true, "루미"));
+        MvcResult noRemember = post("/api/auth/oauth/kakao", Map.of("code", "c")).andReturn();
+        MvcResult remember =
+                post("/api/auth/oauth/kakao", Map.of("code", "c", "rememberMe", true)).andReturn();
+        assertThat(noRemember.getResponse().getHeader(HttpHeaders.SET_COOKIE))
+                .doesNotContain("Max-Age");
+        assertThat(remember.getResponse().getHeader(HttpHeaders.SET_COOKIE))
+                .contains("Max-Age=1209600");
+    }
+
     // ── helpers ──────────────────────────────────────────
 
     private int insertEmailUser() {
@@ -309,7 +389,13 @@ class RefreshApiTest {
     }
 
     private ResultActions login() throws Exception {
-        return post("/api/auth/login", Map.of("email", EMAIL, "password", PASSWORD));
+        return login(false);
+    }
+
+    private ResultActions login(boolean rememberMe) throws Exception {
+        return post(
+                "/api/auth/login",
+                Map.of("email", EMAIL, "password", PASSWORD, "rememberMe", rememberMe));
     }
 
     private ResultActions refresh(String token) throws Exception {
