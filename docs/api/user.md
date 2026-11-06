@@ -8,7 +8,7 @@
 | USER-02 | 온보딩 저장 (전체 교체) | `PUT` | `/api/users/onboarding` | 필요 | [user-onboarding.md](user-onboarding.md) |
 | USER-03 | 개인정보 부분 수정 | `PATCH` | `/api/users` | 필요 | [user-profile.md](user-profile.md) |
 | USER-04 | 비밀번호 변경 | `PUT` | `/api/users/password` | 필요 | [user-password.md](user-password.md) |
-| USER-05 | 회원 탈퇴 | | | | **보류** (#63) |
+| USER-05 | 회원 탈퇴 | `DELETE` | `/api/users` | 필요 | [user-withdraw.md](user-withdraw.md) |
 
 이 문서의 계약은 FE 구현(`features/auth/api.ts` · `features/mypage/api.ts` · `features/onboarding/api.ts`, S15P31A104-36 · 49 · 51)과 함께 확정했다. BE(S15P31A104-42 · 47) 구현이 달라져야 하면 이 문서와 FE 를 같은 MR 에서 고친다.
 
@@ -36,7 +36,7 @@
 
 ## 체크리스트
 
-- [x] 담당 API 전부 위 템플릿으로 작성 (USER-01 ~ 04. 05 는 보류라 제외)
+- [x] 담당 API 전부 위 템플릿으로 작성 (USER-01 ~ 05)
 - [x] URI · Method 가 `docs/API.md` 3장과 일치
 - [x] Enum · ErrorCode 가 `docs/API.md` 4·5장 값만 사용
 - [x] 다른 도메인이 의존하는 필드명 충돌 없음 — `onboardingCompleted` 는 AUTH-04 응답, `personalColor` 는 COLOR-02 응답과 같은 이름

@@ -57,10 +57,10 @@ Content-Type: application/json
 ### 처리 기준
 
 - code 교환 → 사용자 정보. 제공자 4xx → `400 OAUTH_CODE_INVALID`, 5xx · 타임아웃(5초) → `503 OAUTH_PROVIDER_UNAVAILABLE`
-- `(provider, provider_user_id)` 회원이 있으면 로그인. 탈퇴(soft delete) → `401`
+- `(provider, provider_user_id)` 회원이 있으면 로그인. USER-05 로 탈퇴한 회원은 회원번호가 덮어써져 여기에 걸리지 않고 첫 가입으로 간다 (#89)
 - 없으면
   - 이메일 없음 · 미인증 → `400 OAUTH_EMAIL_REQUIRED`
-  - 같은 이메일 회원 존재(탈퇴 포함) → `409 EMAIL_ALREADY_EXISTS`. message 에 가입 방식 ("이미 카카오로 가입된 이메일이에요")
+  - 같은 이메일 회원 존재 → `409 EMAIL_ALREADY_EXISTS`. message 에 가입 방식 ("이미 카카오로 가입된 이메일이에요")
   - 그 외 → signupToken 발급. 같은 (provider, provider_user_id) 의 미사용 번호표는 Redis 에서 지운다 (새 번호표를 먼저 저장한 뒤 앞 번호표 삭제)
 - 제공자 access token 은 저장하지 않는다 (사용자 정보 1회 조회 후 버림)
 
@@ -95,7 +95,6 @@ Content-Type: application/json
 | `400` | `VALIDATION_ERROR` | code 누락, 네이버인데 state 누락 |
 | `400` | `OAUTH_CODE_INVALID` | code 만료 · 재사용 · 위조, redirect_uri 불일치 |
 | `400` | `OAUTH_EMAIL_REQUIRED` | 이메일 미동의 · 미인증 (첫 가입일 때만) |
-| `401` | `UNAUTHORIZED` | 탈퇴 회원 |
 | `404` | `RESOURCE_NOT_FOUND` | 지원하지 않는 provider |
 | `409` | `EMAIL_ALREADY_EXISTS` | 같은 이메일이 다른 방식으로 가입됨 |
 | `503` | `OAUTH_PROVIDER_UNAVAILABLE` | 제공자 장애 · 타임아웃 |
@@ -121,7 +120,7 @@ Index: users(provider, provider_user_id) UNIQUE
 ### 테스트 체크리스트
 
 - [ ] 정상 요청 (기존 회원 LOGIN + 쿠키, 처음 온 사용자 SIGNUP_REQUIRED + Redis 번호표 TTL 10분)
-- [ ] 인증 실패 (탈퇴 회원 401)
+- [ ] 인증 실패 — 해당 없음 (탈퇴 회원은 첫 가입으로 간다, #89)
 - [ ] 남의 리소스 접근 — 해당 없음
 - [ ] 잘못된 입력값 (code 누락, 네이버 state 누락, 없는 provider 404)
 - [ ] 데이터 없음 (이메일 없음 · 미인증 400)

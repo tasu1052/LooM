@@ -16,7 +16,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.DynamicUpdate;
 
-/** 회원. 탈퇴는 soft delete(deleted_at) 이고 users.email UNIQUE 라 탈퇴한 이메일로 재가입할 수 없다. */
+/** 회원. 탈퇴는 soft delete(deleted_at) 이고 식별 값을 덮어써서 같은 이메일 · 소셜 계정으로 다시 가입할 수 있다 (#89). */
 @Entity
 @Table(name = "users")
 // 바뀐 칸만 UPDATE 한다. 온보딩 저장 · 프로필 수정이 같은 회원의 비밀번호 변경을 옛 값으로 덮지 않게 한다
@@ -113,6 +113,19 @@ public class User {
         if (onboardingCompletedAt == null) {
             onboardingCompletedAt = now;
         }
+        updatedAt = now;
+    }
+
+    /** 탈퇴 (USER-05, #89). 행은 남기고 식별 값을 덮어쓴다. 스키마 CHECK 때문에 소셜은 회원번호, 이메일 회원은 비밀번호가 NULL 이면 안 된다. */
+    public void withdraw(LocalDateTime now) {
+        email = "deleted-" + id + "@deleted.invalid";
+        username = "탈퇴한 사용자";
+        if (isSocial()) {
+            providerUserId = "deleted-" + id;
+        } else {
+            passwordHash = "WITHDRAWN";
+        }
+        deletedAt = now;
         updatedAt = now;
     }
 

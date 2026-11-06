@@ -86,9 +86,9 @@ AUTH-01/02 를 **그대로 재사용** (#16), `purpose=PASSWORD_RESET` — 가�
 - Bearer 대신 **verificationToken** 으로 인증 증명. 대상 사용자는 검증된 이메일로 서버가 결정 (userId 안 받음)
 - 새 비밀번호 규칙은 가입과 동일
 
-## 회원 탈퇴 — **보류** (#63)
+## 회원 탈퇴 (USER-05, #89)
 
-활성 명세에서 제외. `users.deleted_at` 은 ERD 에 있으므로 도입 시 soft delete 로 재논의.
+`users` 행은 soft delete 로 남기고 개인정보를 덮어쓴다. 같은 이메일 · 소셜 계정으로 새로 가입할 수 있다. 상세는 [user-withdraw.md](../api/user-withdraw.md).
 
 ## 화면
 
