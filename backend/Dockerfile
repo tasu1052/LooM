@@ -36,5 +36,6 @@ USER spring
 # 컨테이너 메모리 한도 기준으로 힙 크기 결정
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75.0 -Duser.timezone=Asia/Seoul"
 
-EXPOSE 8080
+# 8080 API (Nginx 프록시) · 8081 actuator (같은 compose 네트워크의 Prometheus 만, 호스트에 열지 않음)
+EXPOSE 8080 8081
 ENTRYPOINT ["java", "-jar", "application.jar"]

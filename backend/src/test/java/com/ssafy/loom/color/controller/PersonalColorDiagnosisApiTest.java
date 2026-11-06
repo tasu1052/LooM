@@ -15,6 +15,9 @@ import com.ssafy.loom.color.client.PersonalColorDiagnoser.Result;
 import com.ssafy.loom.global.exception.BusinessException;
 import com.ssafy.loom.global.exception.ErrorCode;
 import com.ssafy.loom.global.security.JwtProvider;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Map;
@@ -41,6 +44,7 @@ class PersonalColorDiagnosisApiTest {
     @Autowired MockMvc mockMvc;
     @Autowired JdbcTemplate jdbc;
     @Autowired JwtProvider jwtProvider;
+    @Autowired MeterRegistry meterRegistry;
     @MockitoBean PersonalColorDiagnoser diagnoser;
 
     int userId;
@@ -60,6 +64,8 @@ class PersonalColorDiagnosisApiTest {
     void 접수하면_202_이고_진단이_끝나면_결과가_나온다() throws Exception {
         given(diagnoser.diagnose(any(), anyString()))
                 .willReturn(Result.completed("SUMMER_COOL", new BigDecimal("0.8215"), "v1"));
+        double completedBefore = diagnosisCount("COMPLETED", "NONE");
+        long aiCallsBefore = aiCallCount("COMPLETED");
 
         int id = request(userId, FACE);
 
@@ -74,12 +80,15 @@ class PersonalColorDiagnosisApiTest {
         Map<String, Object> row = row(id);
         assertThat(row.get("model_version")).isEqualTo("v1");
         assertThat(row.get("completed_at")).isNotNull();
+        assertThat(diagnosisCount("COMPLETED", "NONE")).isEqualTo(completedBefore + 1);
+        assertThat(aiCallCount("COMPLETED")).isEqualTo(aiCallsBefore + 1);
     }
 
     @Test
     void 얼굴을_못_찾으면_FAILED_와_사용자용_사유() throws Exception {
         given(diagnoser.diagnose(any(), anyString()))
                 .willReturn(Result.failed("FACE_NOT_FOUND", "v1"));
+        double before = diagnosisCount("FAILED", "FACE_NOT_FOUND");
 
         int id = request(userId, FACE);
 
@@ -91,6 +100,7 @@ class PersonalColorDiagnosisApiTest {
                         jsonPath("$.data.failureReason")
                                 .value("얼굴을 찾지 못했어요. 정면이 잘 보이게 다시 촬영해주세요."));
         assertThat(row(id).get("failure_code")).isEqualTo("FACE_NOT_FOUND");
+        assertThat(diagnosisCount("FAILED", "FACE_NOT_FOUND")).isEqualTo(before + 1);
     }
 
     @Test
@@ -112,6 +122,8 @@ class PersonalColorDiagnosisApiTest {
     void AI_서버_장애면_FAILED() throws Exception {
         given(diagnoser.diagnose(any(), anyString()))
                 .willThrow(new BusinessException(ErrorCode.AI_SERVICE_UNAVAILABLE));
+        double before = diagnosisCount("FAILED", "AI_UNAVAILABLE");
+        long aiCallsBefore = aiCallCount("UNAVAILABLE");
 
         int id = request(userId, FACE);
 
@@ -121,6 +133,27 @@ class PersonalColorDiagnosisApiTest {
                         jsonPath("$.data.failureReason")
                                 .value("진단 서버에 일시적인 문제가 있어요. 잠시 후 다시 시도해주세요."));
         assertThat(row(id).get("failure_code")).isEqualTo("AI_UNAVAILABLE");
+        assertThat(diagnosisCount("FAILED", "AI_UNAVAILABLE")).isEqualTo(before + 1);
+        assertThat(aiCallCount("UNAVAILABLE")).isEqualTo(aiCallsBefore + 1);
+    }
+
+    @Test
+    void AI_가_새_실패_코드를_주면_메트릭_라벨은_OTHER() throws Exception {
+        given(diagnoser.diagnose(any(), anyString()))
+                .willReturn(Result.failed("BRAND_NEW_CODE", "v1"));
+        double before = diagnosisCount("FAILED", "OTHER");
+
+        int id = request(userId, FACE);
+
+        poll(userId, id).andExpect(jsonPath("$.data.status").value("FAILED"));
+        assertThat(row(id).get("failure_code")).isEqualTo("BRAND_NEW_CODE");
+        assertThat(diagnosisCount("FAILED", "OTHER")).isEqualTo(before + 1);
+        assertThat(
+                        meterRegistry
+                                .find("loom.color.diagnosis")
+                                .tag("reason", "BRAND_NEW_CODE")
+                                .counter())
+                .isNull();
     }
 
     @Test
@@ -235,6 +268,22 @@ class PersonalColorDiagnosisApiTest {
         return new String[] {
             HttpHeaders.AUTHORIZATION, "Bearer " + jwtProvider.issue(userId, "USER").value()
         };
+    }
+
+    private double diagnosisCount(String result, String reason) {
+        Counter counter =
+                meterRegistry
+                        .find("loom.color.diagnosis")
+                        .tag("result", result)
+                        .tag("reason", reason)
+                        .counter();
+        return counter == null ? 0 : counter.count();
+    }
+
+    private long aiCallCount(String outcome) {
+        Timer timer =
+                meterRegistry.find("loom.color.diagnosis.duration").tag("outcome", outcome).timer();
+        return timer == null ? 0 : timer.count();
     }
 
     private Map<String, Object> row(int id) {
