@@ -1,12 +1,13 @@
 """Step-wise clothes recommendation: filter (Jira -20) then score (Jira -21).
 
 Pure functions, no I/O. Candidate rows come from app.db.load_candidates.
+Matches the V5 clothes schema (#81): Jev JSONB verdicts + signature_color.
 """
 
 from dataclasses import dataclass, field
 from decimal import Decimal
 
-MODEL_VERSION = "rec-v0.1"
+MODEL_VERSION = "rec-v0.2"
 TOP_N = 8  # DECISIONS #44
 
 # Initial weights (-21), not tuned. COMBO applies only when selectedItems given (#46).
@@ -15,16 +16,36 @@ COMBO_WEIGHT = 0.10
 LIKE_FACTOR = 1.1
 DISLIKE_FACTOR = 0.5  # DECISIONS #30: lower weight, do not exclude
 
+# signature_color within this RGB distance of any palette color counts as a match.
+# Initial value, not tuned (max possible distance ~441).
+COLOR_MATCH_DISTANCE = 80.0
+
+# BE still sends the legacy 4-value Style enum (#20); clothes.style uses Jev's 10 StyleKeys (#92).
+# Map legacy names to StyleKeys; unknown names (already StyleKeys) pass through unchanged.
+STYLE_ALIASES = {
+    "FORMAL_CLASSIC": {"CLASSIC_FORMAL"},
+    "CASUAL_DAILY": {"CASUAL_BASIC"},
+    "STREET_HIPHOP": {"STREET_HIPHOP"},
+    "AMEKAJI_GORPCORE": {"AMEKAJI_WORKWEAR", "GORPCORE_OUTDOOR"},
+}
+
+
+def normalize_styles(styles: list[str] | set[str]) -> set[str]:
+    out: set[str] = set()
+    for s in styles:
+        out |= STYLE_ALIASES.get(s, {s})
+    return out
+
 
 @dataclass
 class Candidate:
     clothes_id: int
     price: Decimal
-    fit: str | None
-    season: str | None
-    styles: set[str] = field(default_factory=set)
-    situations: set[str] = field(default_factory=set)
-    personal_colors: set[str] = field(default_factory=set)
+    fit: str | None  # Jev choice: SLIM|STANDARD|OVER
+    season: str | None  # Jev choice: SPRING_AUTUMN|SUMMER|WINTER
+    styles: set[str] = field(default_factory=set)  # Jev style choice (StyleKey)
+    situations: dict[str, float] = field(default_factory=dict)  # per-situation 0~1 scores
+    signature_color: str | None = None  # #RRGGBB
 
 
 @dataclass
@@ -32,9 +53,10 @@ class Profile:
     gender: str | None = None
     age_group: str | None = None
     personal_fit: str | None = None
-    styles: set[str] = field(default_factory=set)
+    styles: set[str] = field(default_factory=set)  # StyleKeys (normalize_styles applied)
     situations: set[str] = field(default_factory=set)
-    personal_color: str | None = None
+    personal_color: str | None = None  # 12-tone code, kept for snapshots/logs
+    palette: frozenset[str] = frozenset()  # that tone's palette hex colors (db.load_palette)
 
 
 @dataclass
@@ -72,6 +94,34 @@ def _match(a: set[str] | str | None, b: set[str] | str | None) -> float | None:
     return 1.0 if a & b else 0.0
 
 
+def _situation_score(scores: dict[str, float], targets: set[str]) -> float | None:
+    """Best Jev score among target situations (0~1 continuous), None = unknown."""
+    if not scores or not targets:
+        return None
+    known = [scores[t] for t in targets if t in scores]
+    return max(known) if known else None
+
+
+def _rgb(hex_code: str) -> tuple[int, int, int]:
+    h = hex_code.lstrip("#")
+    return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+
+
+def _color_match(signature: str | None, palette: frozenset[str]) -> float | None:
+    """1.0 if signature_color is near any palette color (#81), None = unknown."""
+    if not signature or not palette:
+        return None
+    try:
+        sr, sg, sb = _rgb(signature)
+    except ValueError:
+        return None
+    for p in palette:
+        pr, pg, pb = _rgb(p)
+        if ((sr - pr) ** 2 + (sg - pg) ** 2 + (sb - pb) ** 2) ** 0.5 <= COLOR_MATCH_DISTANCE:
+            return 1.0
+    return 0.0
+
+
 def score(c: Candidate, q: Query) -> tuple[float, dict[str, float | None], float]:
     """Returns (score 0..1, per-component breakdown, coverage = share of known weight)."""
     p = q.profile
@@ -79,8 +129,8 @@ def score(c: Candidate, q: Query) -> tuple[float, dict[str, float | None], float
     parts: dict[str, float | None] = {
         "style": _match(c.styles, p.styles),
         "fit": _match(c.fit, p.personal_fit),
-        "situation": _match(c.situations, target_situations),
-        "personalColor": _match(c.personal_colors, p.personal_color),
+        "situation": _situation_score(c.situations, target_situations),
+        "personalColor": _color_match(c.signature_color, p.palette),
     }
     weights = dict(WEIGHTS)
     if q.selected:

@@ -80,7 +80,7 @@ Content-Type: application/json
         "situations": ["DAILY", "WORK"],
         "personalColor": "SPRING_LIGHT"
       },
-      "modelVersion": "rec-v0.1"
+      "modelVersion": "rec-v0.2"
     },
     "items": [
       {
@@ -136,7 +136,7 @@ Index: recommendations(user_id) — RECOM-02 본인 조회용, Migration 때 추
 ### AI 메모
 
 ```text
-모델 · 버전: FastAPI /recommend, modelVersion 응답값을 저장 (rec-v0.1)
+모델 · 버전: FastAPI /recommend, modelVersion 응답값을 저장 (rec-v0.2)
 입력: profile · category · selectedItems · situation · season · budget · likes · dislikes
 출력: items[clothesId, score, coverage, breakdown]
 Timeout · Fallback: 3초 · 폴백 없음 → 503
