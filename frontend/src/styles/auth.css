@@ -72,13 +72,8 @@
   width: 440px;
   gap: 28px;
 }
-.signup-age-container {
-  container-type: inline-size;
-}
-@container (min-width: 400px) {
-  .signup-age-options {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
+.signup-password-fields {
+  display: contents;
 }
 .auth-verification-fields {
   display: flex;
@@ -215,7 +210,7 @@
     padding-block: 20px;
   }
   .auth-form--signup {
-    gap: 22px;
+    gap: var(--space-3);
   }
   .auth-form--signup input:not([type='radio']):not([type='checkbox']) {
     height: 36px;
@@ -283,23 +278,56 @@
   .auth-lead {
     display: none;
   }
-  .auth-shell--login .auth-brand-panel,
-  .auth-shell--signup .auth-brand-panel {
+  .auth-shell--login .auth-brand-panel {
     min-height: 0;
     padding: 20px 24px;
     gap: 16px;
   }
-  .auth-shell--login .auth-display,
-  .auth-shell--signup .auth-display {
+  .auth-shell--login .auth-display {
     font-size: 30px;
   }
-  .auth-shell--login .auth-content,
-  .auth-shell--signup .auth-content {
+  .auth-shell--login .auth-content {
     padding: 24px 24px 32px;
     align-items: flex-start;
   }
-  .auth-shell--login .auth-form,
-  .auth-shell--signup .auth-form {
+  .auth-shell--login .auth-form {
     gap: 16px;
+  }
+  .auth-shell--signup .auth-brand-panel {
+    min-height: 0;
+    padding: var(--space-1) var(--space-4);
+  }
+  .auth-shell--signup .auth-brand-copy {
+    display: none;
+  }
+  .auth-shell--signup .auth-content {
+    align-items: flex-start;
+    padding: var(--space-2) var(--space-4) var(--space-3);
+  }
+  .auth-shell--signup .auth-form {
+    gap: var(--space-2);
+  }
+  .auth-shell--signup .auth-form input:not([type='radio']):not([type='checkbox']) {
+    height: calc(var(--space-7) + var(--space-1));
+  }
+  .auth-shell--signup .auth-form legend {
+    margin-bottom: var(--space-1);
+  }
+  .signup-password-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+  .signup-agreements {
+    margin-top: 0;
+    gap: var(--space-1);
+  }
+}
+@media (max-width: 700px) and (max-height: 600px) {
+  .auth-shell--signup .auth-form {
+    gap: var(--space-1);
+  }
+  .auth-shell--signup .auth-prompt {
+    display: none;
   }
 }
