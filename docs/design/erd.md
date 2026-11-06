@@ -15,7 +15,21 @@ ERDCloud 가 복합 UNIQUE 를 지원하지 않아 UNIQUE 제약은 비고에 �
 
 | 테이블 | 컬럼 | 비고 |
 |---|---|---|
-| `clothes` | clothes_id PK · product_id VARCHAR(50) · seller VARCHAR(30) · brand_name VARCHAR(100) · clothes_name VARCHAR(200) · price DECIMAL(12,2) · main_category ENUM(TOP,BOTTOM,OUTER) · gender ENUM(MALE,FEMALE,UNISEX) · signature_color CHAR(7) · review_count INT · review_score DECIMAL(2,1) · image_url · purchase_url · fit JSONB · season JSONB · style JSONB · situation JSONB · pattern JSONB · silhouette JSONB · material_texture JSONB · material_composition JSONB NULL · thickness_sheerness_stretch JSONB NULL · created_at · updated_at · deleted_at | 크롤러 + Jev 판단 결과를 AI 서버가 직접 저장 (#24 #81). UNIQUE(seller, product_id) · seller 는 무신사 · 지그재그 · EQL · 자라 · 29cm (CHECK 없음) · signature_color `#RRGGBB` 로 퍼컬 매칭 · Jev 컬럼은 `{choice, confidence, probabilities}`, situation 만 상황별 0~1 점수. Migration V5 |
+| `clothes` | clothes_id PK · product_id VARCHAR(50) · seller VARCHAR(30) · brand_name VARCHAR(100) · clothes_name VARCHAR(200) · price DECIMAL(12,2) · main_category ENUM(TOP,BOTTOM,OUTER) · gender ENUM(MALE,FEMALE,UNISEX) · signature_color CHAR(7) · review_count INT · review_score DECIMAL(2,1) · image_url · purchase_url · fit JSONB · season JSONB · style JSONB · situation JSONB · pattern JSONB · silhouette JSONB · material_texture JSONB · material_composition JSONB NULL · thickness_sheerness_stretch JSONB NULL · visual_attrs JSONB NULL · created_at · updated_at · deleted_at | 크롤러 + Jev 판단 결과를 AI 서버가 직접 저장 (#24 #81). UNIQUE(seller, product_id) · seller 는 무신사 · 지그재그 · EQL · 자라 · 29cm (CHECK 없음) · signature_color `#RRGGBB` 로 퍼컬 매칭 · Jev 컬럼은 `{choice, confidence, probabilities}`, situation 만 상황별 0~1 점수. Migration V5 · `visual_attrs` 는 사진 판정 속성 5개 (아래), 적재 전 NULL, Migration V11 |
+
+### clothes.visual_attrs (V11)
+
+사진에서 본 실제 속성. 값은 AI/데이터 쪽이 외부 upsert (S15P31A104-127). `pattern` · `signature_color` 와 겹치는 `pattern` · `color` · `second` 는 넣지 않는다. 형태: `{"type":"top","length":"regular","sleeve":"long","logo":"large","neck":"crew"}`
+
+| 키 | 값 | 비고 |
+|---|---|---|
+| `type` | `top` `bottom` `outerwear` `dress` `accessory` | 사진에서 본 실제 종류. `main_category` 와 다를 수 있음 |
+| `length` | `regular` `full` `crop` `shorts` `skirt` `mid` | 반바지 필터 |
+| `sleeve` | `long` `short` `sleeveless` `null` | 하의는 `null`. 반팔 · 민소매 필터 |
+| `logo` | `none` `small` `large` | 속성 취향 |
+| `neck` | `crew` `collar` `turtle` `hood` `v_neck` … `null` | 하의는 `null` |
+
+`type` → 추천 후보 매핑 (사진 종류 불일치 필터): `top`→`TOP`, `bottom`→`BOTTOM`, `outerwear`→`OUTER`. `dress` · `accessory` 는 후보에서 제외. `type` 이 `main_category` 와 다르면 그 옷은 후보에서 제외.
 
 ## 퍼스널 컬러
 
