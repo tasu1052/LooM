@@ -169,31 +169,29 @@ export function SignupEntry() {
           {verification.notice}
         </p>
       )}
-      <div className="signup-password-fields">
-        <Input
-          label="비밀번호"
-          name="password"
-          type="password"
-          autoComplete="new-password"
-          minLength={8}
-          maxLength={64}
-          value={password}
-          onChange={(event) => setPassword(event.currentTarget.value)}
-          disabled={!verification.isVerified || verification.pending || busy}
-          required
-        />
-        <Input
-          label="비밀번호 확인"
-          name="passwordConfirmation"
-          type="password"
-          autoComplete="new-password"
-          maxLength={64}
-          value={passwordConfirmation}
-          onChange={(event) => setPasswordConfirmation(event.currentTarget.value)}
-          disabled={!verification.isVerified || verification.pending || busy}
-          required
-        />
-      </div>
+      <Input
+        label="비밀번호"
+        name="password"
+        type="password"
+        autoComplete="new-password"
+        minLength={8}
+        maxLength={64}
+        value={password}
+        onChange={(event) => setPassword(event.currentTarget.value)}
+        disabled={!verification.isVerified || verification.pending || busy}
+        required
+      />
+      <Input
+        label="비밀번호 확인"
+        name="passwordConfirmation"
+        type="password"
+        autoComplete="new-password"
+        maxLength={64}
+        value={passwordConfirmation}
+        onChange={(event) => setPasswordConfirmation(event.currentTarget.value)}
+        disabled={!verification.isVerified || verification.pending || busy}
+        required
+      />
       <SignupProfileFields
         values={profile}
         onChange={updateProfile}
