@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { buildAuthorizeUrl, consumeSocialState, isSocialProvider } from './socialLogin'
+import {
+  buildAuthorizeUrl,
+  consumeSocialRemember,
+  consumeSocialState,
+  isSocialProvider,
+} from './socialLogin'
 
 describe('socialLogin', () => {
   beforeEach(() => {
@@ -44,6 +49,13 @@ describe('socialLogin', () => {
 
     expect(consumeSocialState()).toBe('s1')
     expect(consumeSocialState()).toBeNull()
+  })
+
+  it('로그인 유지 선택은 한 번만 꺼낼 수 있고 없으면 false 다', () => {
+    sessionStorage.setItem('loom.oauth.remember', 'true')
+
+    expect(consumeSocialRemember()).toBe(true)
+    expect(consumeSocialRemember()).toBe(false)
   })
 
   it('지원하는 제공자만 통과시킨다', () => {

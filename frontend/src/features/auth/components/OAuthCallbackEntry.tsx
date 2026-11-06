@@ -5,7 +5,7 @@ import { getErrorMessage } from '../../../shared/api/errorMessages'
 import { session } from '../../../shared/auth/session'
 import { Spinner } from '../../../shared/ui/Spinner'
 import { loginWithOAuth } from '../api'
-import { consumeSocialState, isSocialProvider } from '../socialLogin'
+import { consumeSocialRemember, consumeSocialState, isSocialProvider } from '../socialLogin'
 
 const STATE_MISMATCH_NOTICE = '로그인 요청을 확인하지 못했어요. 다시 시도해주세요.'
 
@@ -30,6 +30,7 @@ export function OAuthCallbackEntry() {
       navigate('/login', { replace: true, state: notice ? { notice } : null })
 
     const savedState = consumeSocialState()
+    const rememberMe = consumeSocialRemember()
     if (!isSocialProvider(provider) || params.get('error')) {
       toLogin()
       return
@@ -41,7 +42,7 @@ export function OAuthCallbackEntry() {
       return
     }
 
-    loginWithOAuth(provider, code, state)
+    loginWithOAuth(provider, code, state, rememberMe)
       .then((result) => {
         if (result.status === 'LOGIN') {
           session.signIn(result)
@@ -55,6 +56,7 @@ export function OAuthCallbackEntry() {
             signupToken: result.signupToken,
             email: result.email,
             suggestedUsername: result.suggestedUsername,
+            rememberMe,
           },
         })
       })
