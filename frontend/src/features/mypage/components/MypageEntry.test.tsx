@@ -1,9 +1,29 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { session } from '../../../shared/auth/session'
-import { MypageEntry } from './MypageEntry'
+import { MypageEntry, type MypageServices } from './MypageEntry'
+import type { UserProfile } from '../types'
 
 const fetchMock = vi.fn<typeof fetch>()
+
+// jsdom 은 <dialog> 의 showModal · close 를 구현하지 않는다
+const dialogProto = HTMLDialogElement.prototype
+dialogProto.showModal ??= function (this: HTMLDialogElement) {
+  this.open = true
+}
+dialogProto.close ??= function (this: HTMLDialogElement) {
+  this.open = false
+}
+
+function withdrawServices(withdraw: () => Promise<void>): MypageServices {
+  return {
+    getProfile: async () => profile as UserProfile,
+    updateProfile: async () => {},
+    changePassword: async () => {},
+    signOut: () => {},
+    withdraw,
+  }
+}
 const profile = {
   email: 'user@example.com',
   username: '민우',
@@ -111,6 +131,44 @@ describe('마이페이지 조회', () => {
     await screen.findByRole('heading', { name: '민우님' })
     fireEvent.click(screen.getByRole('button', { name: '계정 기본 정보' }))
     expect(screen.queryByRole('button', { name: '비밀번호 변경' })).toBeNull()
+  })
+
+  it('회원 탈퇴는 확인 팝업에서 확인해야 진행한다', async () => {
+    const withdraw = vi.fn(async () => {})
+    render(<MypageEntry services={withdrawServices(withdraw)} />)
+    await screen.findByRole('heading', { name: '민우님' })
+
+    fireEvent.click(screen.getByRole('button', { name: '회원 탈퇴' }))
+    expect(withdraw).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: '탈퇴하기' }))
+
+    expect(withdraw).toHaveBeenCalledTimes(1)
+  })
+
+  it('회원 탈퇴를 취소하면 호출하지 않고 팝업을 닫는다', async () => {
+    const withdraw = vi.fn(async () => {})
+    render(<MypageEntry services={withdrawServices(withdraw)} />)
+    await screen.findByRole('heading', { name: '민우님' })
+
+    fireEvent.click(screen.getByRole('button', { name: '회원 탈퇴' }))
+    fireEvent.click(screen.getByRole('button', { name: '취소' }))
+
+    expect(withdraw).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: '탈퇴하기' })).toBeNull()
+  })
+
+  it('회원 탈퇴 실패는 팝업에 오류를 보여주고 다시 시도할 수 있다', async () => {
+    const withdraw = vi.fn(async () => {
+      throw new Error('실패')
+    })
+    render(<MypageEntry services={withdrawServices(withdraw)} />)
+    await screen.findByRole('heading', { name: '민우님' })
+
+    fireEvent.click(screen.getByRole('button', { name: '회원 탈퇴' }))
+    fireEvent.click(screen.getByRole('button', { name: '탈퇴하기' }))
+
+    expect((await screen.findByRole('alert')).textContent).toContain('탈퇴하지 못했어요')
+    expect(screen.getByRole('button', { name: '탈퇴하기' }).hasAttribute('disabled')).toBe(false)
   })
 
   it('비밀번호 변경 성공 후 입력을 비우고 완료를 안내한다', async () => {
