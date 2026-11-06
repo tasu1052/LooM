@@ -80,7 +80,7 @@ export function SignupProfileFields({
         </div>
       </fieldset>
 
-      <div className="signup-agreements mt-2 flex flex-col gap-2">
+      <div className="mt-2 flex flex-col gap-2">
         <Checkbox
           label="이용약관에 동의합니다 (필수)"
           name="termsAgreed"
