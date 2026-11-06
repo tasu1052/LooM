@@ -56,7 +56,7 @@ Method: `POST` · URI: `{AI_BASE_URL}/recommend` · Progress: `구현` · Timeou
 
 ```json
 {
-  "modelVersion": "rec-v0.1",
+  "modelVersion": "rec-v0.2",
   "category": "BOTTOM",
   "elapsedMs": 41,
   "items": [
@@ -75,13 +75,16 @@ Method: `POST` · URI: `{AI_BASE_URL}/recommend` · Progress: `구현` · Timeou
 | `items` | Object[] ≤ 8 | 점수 내림차순, 동점은 clothesId 오름차순 (#44, -21). 필터 후 8개 미만이면 그만큼만 — 조건 완화 없음 (-20) |
 | `items[].score` | 0~1 | 알려진 항목 가중 평균 |
 | `items[].coverage` | 0~1 | 정보 충족률 = 알려진 항목 가중치 합 / 전체 (-21) |
-| `items[].breakdown` | Object | 항목별 1(일치) · 0(불일치) · null(unknown). `combo` 는 `selectedItems` 있을 때만 |
+| `items[].breakdown` | Object | style · fit · personalColor · combo 는 1(일치) · 0(불일치), situation 은 Jev 점수 0~1 연속값, null 은 unknown. `combo` 는 `selectedItems` 있을 때만 |
 | `modelVersion` | String | 산식 버전. BE 는 `recommendations.model_version` 에 저장 (#55) |
 
-### 산식 (rec-v0.1)
+### 산식 (rec-v0.2)
 
 - 가중치 style 0.35 · fit 0.25 · situation 0.25 · personalColor 0.15 (-21 초기값) · combo 0.10 (selectedItems 있을 때만)
-- 항목 일치 = 태깅 집합 교집합 존재 (`clothes_styles` · `clothes_situations` · `clothes_personal_colors`, #49)
+- 의류 데이터는 V5 JSONB (#81): style · fit · season 은 Jev `choice`, situation 은 상황별 0~1 점수, 퍼컬은 `signature_color`
+- style 일치 = 구 `Style` enum 을 Jev StyleKey 로 매핑(CASUAL_DAILY→CASUAL_BASIC · FORMAL_CLASSIC→CLASSIC_FORMAL · AMEKAJI_GORPCORE→AMEKAJI_WORKWEAR+GORPCORE_OUTDOOR) 후 `style.choice` 와 교집합. #92 벡터 전환 시 교체
+- situation = 대상 상황(요청 situation 또는 user.situations) 중 Jev 점수 최댓값 (0~1 연속)
+- personalColor = `signature_color` 가 사용자 톤 팔레트(톤당 8색, V6 시드) 중 하나와 RGB 거리 ≤ 80 이면 1 (초기값, 미튜닝)
 - unknown(어느 쪽이든 값 없음) 은 분모에서 제외. 전부 unknown 이면 score 0 · coverage 0
 - combo = 선택 단품과 스타일 태그 공유 또는 같은 season. **TBD** — AI 측 조합 산식 확정 시 교체
 - 결정적 (같은 입력 = 같은 결과). 재요청 시 섞기(#29) 는 허용이지 의무 아님 — 미구현
