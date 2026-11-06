@@ -8,6 +8,7 @@ PersonalColorStudio 의 predict.py · face_masking.py 추론 경로를 이식했
 
 import io
 import json
+import time
 from pathlib import Path
 
 # 모델 클래스(이탈리아어 시즌명) → docs/API.md 4장 PersonalColor 12톤
@@ -216,6 +217,10 @@ def get_diagnoser() -> ColorDiagnoser:
     global _diagnoser
     if _diagnoser is None:
         from app.core.config import settings
+        from app.core.metrics import MODEL_INFO, MODEL_LOAD_SECONDS
 
+        started = time.perf_counter()
         _diagnoser = ColorDiagnoser(settings.color_checkpoint, settings.facer_weights_dir, settings.color_device)
+        MODEL_LOAD_SECONDS.set(time.perf_counter() - started)
+        MODEL_INFO.labels(model_version=_diagnoser.model_version).set(1)
     return _diagnoser
