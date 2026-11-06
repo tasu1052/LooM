@@ -26,11 +26,15 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @EnableConfigurationProperties({JwtProperties.class, CorsProperties.class})
 public class SecurityConfig {
 
-    /** 로그인 없이 쓰는 경로. AUTH-06 · 07 은 accessToken 대신 refresh 쿠키로 확인한다 (#87) */
+    /**
+     * 로그인 없이 쓰는 경로. AUTH-06 · 07 은 accessToken 대신 refresh 쿠키로 확인한다 (#87). actuator 는 management
+     * 포트에만 매핑되고 그 포트는 외부에 열지 않는다 (S15P31A104-105)
+     */
     private static final String[] PUBLIC_PATHS = {
         "/api/auth/**",
         "/api/try-on/signal",
         "/actuator/health",
+        "/actuator/prometheus",
         "/swagger-ui.html",
         "/swagger-ui/**",
         "/v3/api-docs/**"
