@@ -22,12 +22,15 @@ public class RefreshCookies {
     }
 
     /** 새 family 로 refresh 를 발급해 쿠키로 만든다 (로그인 성공 응답에 붙인다). */
-    public ResponseCookie issueFor(Integer userId) {
-        return of(store.issue(userId));
+    public ResponseCookie issueFor(Integer userId, boolean remember) {
+        return of(store.issue(userId, remember), remember);
     }
 
-    public ResponseCookie of(String token) {
-        return base(token).maxAge(properties.validity()).build();
+    /** 로그인 유지면 14일, 아니면 Max-Age 없는 세션 쿠키라 브라우저를 끌 때 사라진다 (#90). */
+    public ResponseCookie of(String token, boolean remember) {
+        ResponseCookie.ResponseCookieBuilder cookie = base(token);
+        if (remember) cookie.maxAge(properties.validity());
+        return cookie.build();
     }
 
     /** 같은 이름 · 경로로 Max-Age=0 을 보내 브라우저 쿠키를 지운다. */

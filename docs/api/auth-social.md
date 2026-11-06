@@ -46,13 +46,14 @@ Content-Type: application/json
 #### Body
 
 ```json
-{ "code": "{authorizationCode}", "state": "{state}" }
+{ "code": "{authorizationCode}", "state": "{state}", "rememberMe": true }
 ```
 
 | 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
 | `code` | String | Y | 제공자가 콜백에 준 일회용 code |
 | `state` | String | 네이버만 Y | 콜백의 state. 카카오 · 구글은 무시 |
+| `rememberMe` | Boolean | N | 로그인 유지. 기본 false ([auth-session.md](auth-session.md)) |
 
 ### 처리 기준
 

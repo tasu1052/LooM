@@ -105,7 +105,8 @@ class AuthServiceTest {
     void 로그인_성공이면_30분_토큰과_온보딩_여부() {
         givenMember(false);
 
-        Authenticated<LoginResponse> result = service.login(new LoginRequest(EMAIL, "password1"));
+        Authenticated<LoginResponse> result =
+                service.login(new LoginRequest(EMAIL, "password1", null));
         LoginResponse response = result.body();
 
         assertThat(result.userId()).isEqualTo(7);
@@ -119,7 +120,10 @@ class AuthServiceTest {
     void 온보딩을_마친_회원은_onboardingCompleted_true() {
         givenMember(true);
 
-        assertThat(service.login(new LoginRequest(EMAIL, "password1")).body().onboardingCompleted())
+        assertThat(
+                        service.login(new LoginRequest(EMAIL, "password1", null))
+                                .body()
+                                .onboardingCompleted())
                 .isTrue();
     }
 
@@ -128,7 +132,7 @@ class AuthServiceTest {
         givenMember(false);
 
         assertErrorCode(
-                () -> service.login(new LoginRequest(EMAIL, "wrong-pass1")),
+                () -> service.login(new LoginRequest(EMAIL, "wrong-pass1", null)),
                 ErrorCode.UNAUTHORIZED);
     }
 
@@ -137,7 +141,8 @@ class AuthServiceTest {
         when(userService.findLoginMember(EMAIL)).thenReturn(Optional.empty());
 
         assertErrorCode(
-                () -> service.login(new LoginRequest(EMAIL, "password1")), ErrorCode.UNAUTHORIZED);
+                () -> service.login(new LoginRequest(EMAIL, "password1", null)),
+                ErrorCode.UNAUTHORIZED);
     }
 
     // ── AUTH-05 ──────────────────────────────────────────

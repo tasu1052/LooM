@@ -83,7 +83,7 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<ApiResponse<LoginResponse>> login(
             @Valid @RequestBody LoginRequest request) {
-        return withSession(HttpStatus.OK, authService.login(request));
+        return withSession(HttpStatus.OK, authService.login(request), request.remember());
     }
 
     /**
@@ -93,14 +93,16 @@ public class AuthController {
     @PostMapping("/oauth/{provider}")
     public ResponseEntity<ApiResponse<OAuthLoginResponse>> oauthLogin(
             @PathVariable String provider, @Valid @RequestBody OAuthLoginRequest request) {
-        return withSession(HttpStatus.OK, oAuthLoginService.login(provider, request));
+        return withSession(
+                HttpStatus.OK, oAuthLoginService.login(provider, request), request.remember());
     }
 
     /** AUTH-09. 소셜 첫 가입 후 바로 로그인 (이메일 가입 #15 와 다름). "signup" 은 provider 가 아니다 — 고정 경로가 먼저 매칭된다 */
     @PostMapping("/oauth/signup")
     public ResponseEntity<ApiResponse<LoginResponse>> oauthSignup(
             @Valid @RequestBody OAuthSignupRequest request) {
-        return withSession(HttpStatus.CREATED, oAuthLoginService.signup(request));
+        return withSession(
+                HttpStatus.CREATED, oAuthLoginService.signup(request), request.remember());
     }
 
     /** AUTH-06. refresh 쿠키를 회전하고 새 access 를 준다. 쿠키 · 헤더가 없거나 무효면 401 (#87) */
@@ -113,7 +115,9 @@ public class AuthController {
         return ResponseEntity.ok()
                 .header(
                         HttpHeaders.SET_COOKIE,
-                        refreshCookies.of(refreshed.newRefreshToken()).toString())
+                        refreshCookies
+                                .of(refreshed.newRefreshToken(), refreshed.remember())
+                                .toString())
                 .body(ApiResponse.success(refreshed.body()));
     }
 
@@ -151,12 +155,12 @@ public class AuthController {
 
     /** 로그인이면(userId 있음) 새 family 의 refresh 쿠키를 붙인다. */
     private <T> ResponseEntity<ApiResponse<T>> withSession(
-            HttpStatus status, Authenticated<T> authenticated) {
+            HttpStatus status, Authenticated<T> authenticated, boolean remember) {
         ResponseEntity.BodyBuilder response = ResponseEntity.status(status);
         if (authenticated.userId() != null) {
             response.header(
                     HttpHeaders.SET_COOKIE,
-                    refreshCookies.issueFor(authenticated.userId()).toString());
+                    refreshCookies.issueFor(authenticated.userId(), remember).toString());
         }
         return response.body(ApiResponse.success(authenticated.body()));
     }
