@@ -26,6 +26,8 @@ export type TryOnState = {
   imageNotice: string
   localStream: MediaStream | null
   remoteTrack: MediaStreamTrack | null
+  /** 오늘 횟수를 다 써서 BE 가 4429 로 닫았다. 새로고침 전까지 시작을 막는다 */
+  dailyLimited: boolean
 }
 
 const SESSION_SECONDS = 30
@@ -38,6 +40,7 @@ const idle: TryOnState = {
   imageNotice: '',
   localStream: null,
   remoteTrack: null,
+  dailyLimited: false,
 }
 
 function cameraMessage(error: unknown) {
@@ -59,6 +62,8 @@ export function useTryOn() {
   const outfitRef = useRef<OutfitResponse | null>(null)
   /** 권한 프롬프트 대기 중 화면을 떠나거나 [끝내기] 를 누르면 세운다 */
   const cancelledRef = useRef(false)
+  /** start() 가 최신 값을 보도록 state.dailyLimited 를 따라간다 */
+  const dailyLimitedRef = useRef(false)
 
   const clearTimer = () => {
     if (timerRef.current) clearInterval(timerRef.current)
@@ -81,6 +86,7 @@ export function useTryOn() {
       return
     }
     if (event.type === 'status' && (event.status === 'ended' || event.status === 'error')) {
+      if (event.limit === 'daily-limit') dailyLimitedRef.current = true
       clearTimer()
       sessionRef.current = null
       setState((prev) => ({
@@ -90,6 +96,7 @@ export function useTryOn() {
         remaining: null,
         localStream: null,
         remoteTrack: null,
+        dailyLimited: prev.dailyLimited || event.limit === 'daily-limit',
       }))
       return
     }
@@ -130,7 +137,7 @@ export function useTryOn() {
 
   const start = useCallback(
     async (outfit: OutfitResponse | null) => {
-      if (sessionRef.current) return
+      if (sessionRef.current || dailyLimitedRef.current) return
       if (!window.isSecureContext) {
         setState({
           ...idle,

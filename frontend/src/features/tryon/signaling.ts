@@ -9,8 +9,23 @@ import { Room, RoomEvent, Track } from 'livekit-client'
  */
 export type TryOnStatus = 'connecting' | 'waiting' | 'live' | 'ended' | 'error'
 
+/** BE 사용량 상한 종료 코드 (docs/api/tryon.md, #95, S15P31A104-130) */
+export type TryOnLimit = 'already-active' | 'daily-limit' | 'busy'
+
+const LIMITS: Record<number, { limit: TryOnLimit; detail: string }> = {
+  4409: {
+    limit: 'already-active',
+    detail: '다른 창에서 착장이 진행 중이에요. 끝난 뒤 다시 시도해주세요.',
+  },
+  4429: {
+    limit: 'daily-limit',
+    detail: '오늘 착장 횟수를 모두 사용했어요. 내일 다시 이용해주세요.',
+  },
+  4503: { limit: 'busy', detail: '지금 이용자가 많아요. 잠시 후 다시 시도해주세요.' },
+}
+
 export type TryOnEvent =
-  | { type: 'status'; status: TryOnStatus; detail?: string }
+  | { type: 'status'; status: TryOnStatus; detail?: string; limit?: TryOnLimit }
   | { type: 'remote-track'; track: MediaStreamTrack }
   | { type: 'queue'; position: number; size: number }
   | { type: 'tick'; seconds: number }
@@ -64,7 +79,12 @@ export class TryOnSession {
     socket.onopen = () => this.send({ type: 'authenticate', token: this.options.accessToken })
     socket.onmessage = (message) => this.handle(String(message.data))
     socket.onerror = () => this.finish('error', '착장 서버에 연결하지 못했어요.')
-    socket.onclose = (event) =>
+    socket.onclose = (event) => {
+      const limited = LIMITS[event.code]
+      if (limited) {
+        this.finish('error', limited.detail, limited.limit)
+        return
+      }
       this.finish(
         event.code === 1000 || event.code === 1001 ? 'ended' : 'error',
         event.code === 1000 || event.code === 1001
@@ -73,6 +93,7 @@ export class TryOnSession {
             ? '착장을 시작할 수 없어요. 로그인 · 온보딩 상태를 확인해주세요.'
             : '연결이 끊겼어요.',
       )
+    }
   }
 
   /** 코디 참조 이미지(base64 JPEG, data: 접두사 없음). ready 전이면 보관했다가 보낸다. 세션 중 교체 가능 */
@@ -161,7 +182,7 @@ export class TryOnSession {
     this.socket.send(JSON.stringify(message))
   }
 
-  private finish(status: 'ended' | 'error', detail: string) {
+  private finish(status: 'ended' | 'error', detail: string, limit?: TryOnLimit) {
     if (this.closed) return
     this.closed = true
     const socket = this.socket
@@ -175,7 +196,7 @@ export class TryOnSession {
     void this.room?.disconnect()
     this.room = null
     this.options.stream.getTracks().forEach((track) => track.stop())
-    this.emit({ type: 'status', status, detail })
+    this.emit({ type: 'status', status, detail, ...(limit && { limit }) })
   }
 
   private emit(event: TryOnEvent) {

@@ -107,6 +107,11 @@ public class Clothes {
     @Column(name = "thickness_sheerness_stretch")
     private Map<String, Object> thicknessSheernessStretch;
 
+    /** 사진 판정 속성 {type, length, sleeve, logo, neck}. 적재 전 NULL (S15P31A104-126). */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "visual_attrs")
+    private Map<String, Object> visualAttrs;
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 

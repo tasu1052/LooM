@@ -142,6 +142,9 @@ describe('라우트 접근 제어', () => {
     view.unmount()
     open('/missing')
     expect(await screen.findByRole('heading', { name: '페이지를 찾을 수 없어요' })).toBeDefined()
+    // 비로그인 404 에는 로그인용 셸(네비 · 로그아웃)이 보이지 않는다 (S15P31A104-138)
+    expect(screen.queryByRole('button', { name: '상단 로그아웃' })).toBeNull()
+    expect(screen.queryByRole('link', { name: '옷장' })).toBeNull()
   })
   it('서버의 온보딩 미완료 판정을 반영해 보호 화면을 벗어난다', async () => {
     login(true)
