@@ -1,7 +1,7 @@
 import { apiRequest } from '../../shared/api/client'
 import type { CreateRecommendationRequest, Feedback, RecommendationResponse } from './types'
 
-/** RECOM-01. 한 단계 후보 ≤ 8개. 403 은 client 가 온보딩 상태로 바꾼다 */
+/** RECOM-01. 한 단계 후보 ≤ 40개, 점수 내림차순 (#96). 화면은 8개씩 보여준다. 403 은 client 가 온보딩 상태로 바꾼다 */
 export async function createRecommendation(
   body: CreateRecommendationRequest,
   signal?: AbortSignal,

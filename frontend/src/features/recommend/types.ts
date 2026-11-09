@@ -43,10 +43,10 @@ export const SEASON_OPTIONS: { label: string; value: Season }[] = [
 ]
 
 export const BUDGET_OPTIONS: { label: string; value: number }[] = [
-  { label: '3만 원 이하', value: 30000 },
-  { label: '5만 원 이하', value: 50000 },
-  { label: '10만 원 이하', value: 100000 },
-  { label: '20만 원 이하', value: 200000 },
+  { label: '3만 원 미만', value: 30000 },
+  { label: '5만 원 미만', value: 50000 },
+  { label: '10만 원 미만', value: 100000 },
+  { label: '20만 원 미만', value: 200000 },
 ]
 
 /** 상의와 하의는 필수, 아우터는 선택 */

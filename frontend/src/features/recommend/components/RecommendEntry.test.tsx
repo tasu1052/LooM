@@ -174,6 +174,37 @@ describe('단계별 추천', () => {
     expect(body(2)).toEqual({ clothesId: 1 })
   })
 
+  it('40개를 받아 8개씩 보여주고, 다른 추천 보기는 API 를 다시 부르지 않는다 (#96)', async () => {
+    const forty = Array.from({ length: 40 }, (_, i) => item(i + 1, `옷${i + 1}`))
+    fetchMock.mockResolvedValueOnce(recommendation(forty))
+    renderEntry()
+    fireEvent.click(screen.getByRole('button', { name: '이 순서로 추천 시작 →' }))
+
+    await screen.findByRole('button', { name: '옷1 선택' })
+    const shownNames = () =>
+      screen
+        .getAllByRole('button', { name: /^옷\d+ 선택$/ })
+        .map((button) => button.getAttribute('aria-label') ?? button.textContent)
+    expect(screen.getAllByRole('button', { name: /^옷\d+ 선택$/ })).toHaveLength(8)
+    expect(screen.getByRole('button', { name: '옷8 선택' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: '옷9 선택' })).toBeNull()
+    const firstScreen = shownNames()
+
+    fireEvent.click(screen.getByRole('button', { name: '다른 추천 보기' }))
+    expect(screen.getAllByRole('button', { name: /^옷\d+ 선택$/ })).toHaveLength(8)
+    expect(shownNames().some((name) => firstScreen.includes(name))).toBe(false)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('후보가 8개 이하면 다른 추천 보기를 숨긴다', async () => {
+    fetchMock.mockResolvedValueOnce(recommendation([item(1, '셔츠'), item(2, '니트')]))
+    renderEntry()
+    fireEvent.click(screen.getByRole('button', { name: '이 순서로 추천 시작 →' }))
+
+    await screen.findByRole('button', { name: '셔츠 선택' })
+    expect(screen.queryByRole('button', { name: '다른 추천 보기' })).toBeNull()
+  })
+
   it('503 이면 안내 후 다시 시도할 수 있다', async () => {
     fetchMock
       .mockResolvedValueOnce(
