@@ -39,12 +39,14 @@ export function ClosetCard({ item, onPick, onDelete }: Props) {
           )}
         >
           <ClothesImage clothes={clothes} />
-          <p className="mt-3 text-ui-item-name text-fg">{clothes.name ?? '판매 종료된 단벌'}</p>
+          <p className="mt-3 text-ui-item-name break-words text-fg">
+            {clothes.name ?? '판매 종료된 단벌'}
+          </p>
           <p className="mt-1 text-body-small text-fg-secondary">
             {clothes.available && clothes.price !== null ? formatPrice(clothes.price) : '판매 종료'}
           </p>
         </button>
-        <div className="flex items-center gap-2">
+        <div className="mt-auto flex items-center gap-2">
           {clothes.available && clothes.purchaseUrl && (
             <a
               href={clothes.purchaseUrl}
@@ -99,7 +101,7 @@ export function ClosetCard({ item, onPick, onDelete }: Props) {
                 className={cn('m-0 flex flex-col gap-1', !clothes.available && 'opacity-30')}
               >
                 <ClothesImage clothes={clothes} />
-                <figcaption className="text-body-caption text-fg-muted">
+                <figcaption className="text-body-caption break-words text-fg-muted">
                   {SLOT_LABELS[slot]} · {clothes.available ? clothes.name : '판매 종료'}
                 </figcaption>
               </figure>
