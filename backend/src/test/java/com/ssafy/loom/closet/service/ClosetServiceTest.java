@@ -112,13 +112,23 @@ class ClosetServiceTest {
     }
 
     @Test
-    void 세트는_top_bottom_필수_슬롯_키_외_값은_400() {
-        assertThatThrownBy(() -> service.addOutfit(1, Map.of("top", 10)))
+    void 세트는_슬롯_0개_슬롯_키_외_값은_400() {
+        assertThatThrownBy(() -> service.addOutfit(1, Map.of()))
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.VALIDATION_ERROR);
         assertThatThrownBy(() -> service.addOutfit(1, Map.of("top", 10, "bottom", 20, "socks", 1)))
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.VALIDATION_ERROR);
+    }
+
+    @Test
+    void 세트는_상의만으로도_만든다() throws Exception {
+        // #100: top · bottom 필수 폐기 — 슬롯 1개면 된다
+        when(clothesService.getByIds(anyCollection())).thenReturn(Map.of(10, clothes(10, null)));
+        when(closetOutfitRepository.findAllByUserId(1)).thenReturn(List.of());
+        when(closetClothesRepository.existsByUserIdAndClothesId(1, 10)).thenReturn(true);
+
+        assertThat(service.addOutfit(1, Map.of("top", 10))).isEqualTo(7);
     }
 
     @Test

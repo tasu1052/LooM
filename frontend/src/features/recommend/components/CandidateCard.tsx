@@ -8,15 +8,34 @@ type Props = {
   /** 이미 보낸 피드백. 있으면 버튼 둘 다 잠긴다 (#54) */
   feedback?: Feedback
   isSaved: boolean
-  onSelect: () => void
+  /** 단계별에서만 있다. 없으면(단벌 추천) 카드 본문은 선택 버튼이 아니다 */
+  onSelect?: () => void
   onFeedback: (feedback: Feedback) => void
   onSave: () => void
 }
 
 // ponytail: -80 ProductCard · Feedback Button 이 shared/ui 에 생기면 이 카드의 표시 부분을 그걸로 교체
-/** 후보 1개. 이미지 · 이름 · 가격 · 구매 링크 · 좋아요/싫어요 · 이 단품만 담기 · 선택 */
+/** 후보 1개. 이미지 · 이름 · 가격 · 구매 링크 · 좋아요/싫어요 · 이 단품만 담기 · (단계별이면) 선택 */
 export function CandidateCard({ item, feedback, isSaved, onSelect, onFeedback, onSave }: Props) {
   const disabled = !item.available
+  const body = (
+    <>
+      {item.imageUrl ? (
+        <img src={item.imageUrl} alt={item.name} className="aspect-4/5 w-full object-cover" />
+      ) : (
+        <div aria-hidden className="aspect-4/5 w-full bg-placeholder" />
+      )}
+      {feedback === 'LIKE' && (
+        <span className="absolute top-2 right-2 bg-page px-2 font-mono text-label-mono-small uppercase text-fg-accent">
+          Like
+        </span>
+      )}
+      <p className="mt-3 text-ui-item-name text-fg">{item.name}</p>
+      <p className="mt-1 text-body-small text-fg-secondary">
+        {disabled ? '판매 종료' : formatPrice(item.price)}
+      </p>
+    </>
+  )
   return (
     <li
       className={cn(
@@ -25,28 +44,19 @@ export function CandidateCard({ item, feedback, isSaved, onSelect, onFeedback, o
         feedback === 'DISLIKE' && 'opacity-60',
       )}
     >
-      <button
-        type="button"
-        disabled={disabled}
-        aria-label={`${item.name} 선택`}
-        onClick={onSelect}
-        className="relative block w-full border-0 bg-transparent p-0 text-left enabled:cursor-pointer"
-      >
-        {item.imageUrl ? (
-          <img src={item.imageUrl} alt={item.name} className="aspect-4/5 w-full object-cover" />
-        ) : (
-          <div aria-hidden className="aspect-4/5 w-full bg-placeholder" />
-        )}
-        {feedback === 'LIKE' && (
-          <span className="absolute top-2 right-2 bg-page px-2 font-mono text-label-mono-small uppercase text-fg-accent">
-            Like
-          </span>
-        )}
-        <p className="mt-3 text-ui-item-name text-fg">{item.name}</p>
-        <p className="mt-1 text-body-small text-fg-secondary">
-          {disabled ? '판매 종료' : formatPrice(item.price)}
-        </p>
-      </button>
+      {onSelect ? (
+        <button
+          type="button"
+          disabled={disabled}
+          aria-label={`${item.name} 선택`}
+          onClick={onSelect}
+          className="relative block w-full border-0 bg-transparent p-0 text-left enabled:cursor-pointer"
+        >
+          {body}
+        </button>
+      ) : (
+        <div className="relative w-full">{body}</div>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <Button
           variant="ghost"

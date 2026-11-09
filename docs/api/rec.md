@@ -48,9 +48,9 @@ Method: `POST` · URI: `{AI_BASE_URL}/recommend` · Progress: `구현` · Timeou
 | `user.personalColor` | `PersonalColor` | N | 12톤 코드 |
 | `category` | `Category` + `ALL` | Y | `ALL` 은 main_category 필터 없음. OUTER·SHOES·HAT 은 DB 에 행이 없어 빈 결과 |
 | `selectedItems` | Long[] | N | 앞 단계에서 고른 clothesId 누적 (#46). 결과에서 제외 + 조합 점수 |
-| `situation` | `Situation` | N | 있으면 `user.situations` 보다 우선 (#28) |
+| `situation` | `Situation` | N | 있으면 `user.situations` 보다 우선 (#28). 그 상황의 적합도가 0.5 미만인 옷은 제외 (#99) |
 | `season` | `Season` | N | 하드 필터 (season 이 NULL 인 의류는 통과) |
-| `budget` | Decimal ≥ 0 | N | `price > budget` 제외 (-20) |
+| `budget` | Decimal ≥ 0 | N | `price >= budget` 제외 ("N원 미만", -20) |
 | `likes` · `dislikes` | Long[] | N | 피드백 clothesId. LIKE ×1.1 · DISLIKE ×0.5, 제외 아님 (#30) |
 
 ### Response `200`
@@ -73,7 +73,7 @@ Method: `POST` · URI: `{AI_BASE_URL}/recommend` · Progress: `구현` · Timeou
 
 | 필드 | 타입 | 설명 |
 |---|---|---|
-| `items` | Object[] ≤ 8 | 점수 내림차순, 동점은 clothesId 오름차순 (#44, -21). 필터 후 8개 미만이면 그만큼만 — 조건 완화 없음 (-20) |
+| `items` | Object[] ≤ 40 | 점수 내림차순, 동점은 clothesId 오름차순 (#96, -21). 필터 후 40개 미만이면 그만큼만 — 조건 완화 없음 (-20). FE 는 8개씩 보여준다 |
 | `items[].score` | 0~1 | 알려진 항목 가중 평균 |
 | `items[].coverage` | 0~1 | 정보 충족률 = 알려진 항목 가중치 합 / 전체 (-21) |
 | `items[].breakdown` | Object | style 은 `Σ 취향[k] × 옷 style.probabilities[k]` (10키 전체, OTHER 포함, 0~1 연속값), situation 은 Jev 점수 0~1 연속값, fit · personalColor · combo 는 1(일치) · 0(불일치), null 은 unknown. `combo` 는 `selectedItems` 있을 때만 |
@@ -81,6 +81,8 @@ Method: `POST` · URI: `{AI_BASE_URL}/recommend` · Progress: `구현` · Timeou
 
 ### 산식 (rec-v0.3)
 
+- 하드 필터 (점수 전에 제외, 조건 완화 없음): ① 이미 고른 단품 ② 성별 — `clothes.gender` 가 `user.gender` 또는 `UNISEX` 가 아니면 제외 (`user.gender` 가 없으면 필터 없음) ③ 예산 `price >= budget` ④ 요청 `situation` 의 적합도 < 0.5 (점수가 없는 옷은 통과, #99) ⑤ 따뜻한 계절의 두꺼운 아우터 — `main_category = OUTER` 이고 `season.probabilities.WINTER` > 0.5 (#98) ⑥ 요청 `season` 과 의류 `season.choice` 가 다르면 제외 (-140 에서 점수 반영으로 바뀜)
+- 따뜻한 계절 = 요청 `season` 이 있으면 `SUMMER` 일 때만, 없으면 오늘(KST)이 5~9월 (#98)
 - 가중치 style 0.35 · fit 0.25 · situation 0.25 · personalColor 0.15 (-21 초기값) · combo 0.10 (selectedItems 있을 때만)
 - 의류 데이터는 V5 JSONB (#81): style · fit · season 은 Jev `choice`, situation 은 상황별 0~1 점수, 퍼컬은 `signature_color`
 - style = `Σ 취향[k] × 옷 style.probabilities[k]` (10키 전체, OTHER 포함, #92). 옷에 probabilities 가 없거나 `user.styles` 가 null 이면 unknown. 표준 예시: 취향 (미니멀 .5 · 캐주얼 .3 · 클래식 .2) × 옷 (.6 · .2 · .15) = 0.39

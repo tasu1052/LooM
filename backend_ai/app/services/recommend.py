@@ -5,10 +5,16 @@ Matches the V5 clothes schema (#81): Jev JSONB verdicts + signature_color.
 """
 
 from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
 MODEL_VERSION = "rec-v0.3"  # v0.3: style = taste vector x clothes probabilities (-122)
-TOP_N = 8  # DECISIONS #44
+TOP_N = 40  # DECISIONS #96 (revises #44): AI returns 40, FE shows 8 at a time
+
+KST = timezone(timedelta(hours=9))  # Korea has no DST
+WARM_MONTHS = range(5, 10)  # May~Sep counts as warm when the request has no season (#98)
+SITUATION_MIN = 0.5  # DECISIONS #99: requested situation scoring below this is excluded
+THICK_OUTER_WINTER = 0.5  # warm season: OUTER with winter probability above this is excluded (#98)
 
 # Initial weights (-21), not tuned. COMBO applies only when selectedItems given (#46).
 WEIGHTS = {"style": 0.35, "fit": 0.25, "situation": 0.25, "personalColor": 0.15}
@@ -45,6 +51,9 @@ class Candidate:
     situations: dict[str, float] = field(default_factory=dict)  # per-situation 0~1 scores
     signature_color: str | None = None  # #RRGGBB
     style_probs: dict[str, float] = field(default_factory=dict)  # Jev style probabilities (StyleKey -> 0~1)
+    gender: str | None = None  # MALE|FEMALE|UNISEX
+    main_category: str | None = None  # TOP|BOTTOM|OUTER
+    season_probs: dict[str, float] = field(default_factory=dict)  # Jev season probabilities
 
 
 @dataclass
@@ -67,16 +76,34 @@ class Query:
     budget: Decimal | None = None
     likes: set[int] = field(default_factory=set)
     dislikes: set[int] = field(default_factory=set)
+    today: date | None = None  # KST date; None = now. Only matters when season is not requested
+
+
+def is_warm_season(season: str | None, today: date | None = None) -> bool:
+    """Requested season wins (only SUMMER is warm); without one, May~Sep (KST) is warm (#98)."""
+    if season:
+        return season == "SUMMER"
+    return (today or datetime.now(KST).date()).month in WARM_MONTHS
 
 
 def apply_filters(cands: list[Candidate], q: Query) -> list[Candidate]:
-    """Hard constraints. Never relaxed silently (-20): fewer than 8 is a valid answer."""
+    """Hard constraints. Never relaxed silently (-20): fewer than TOP_N is a valid answer."""
     selected_ids = {c.clothes_id for c in q.selected}
+    gender = q.profile.gender
+    warm = is_warm_season(q.season, q.today)
     out = []
     for c in cands:
         if c.clothes_id in selected_ids:
             continue
-        if q.budget is not None and c.price > q.budget:
+        if gender and c.gender and c.gender not in (gender, "UNISEX"):
+            continue
+        if q.budget is not None and c.price >= q.budget:  # "N원 미만"
+            continue
+        if q.situation:
+            fit_score = c.situations.get(q.situation)
+            if fit_score is not None and fit_score < SITUATION_MIN:
+                continue
+        if warm and c.main_category == "OUTER" and c.season_probs.get("WINTER", 0.0) > THICK_OUTER_WINTER:
             continue
         if q.season and c.season and c.season != q.season:
             continue

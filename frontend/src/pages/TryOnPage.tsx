@@ -13,14 +13,18 @@ export default function TryOnPage() {
   const { state, start, stop, sendOutfit } = useTryOn()
   const wanted = Number(params.get('outfitId'))
 
+  // ‹ › 는 보는 코디만 바꾼다. 적용은 [코디 입기] (S15P31A104-153)
   const select = useCallback(
     (next: OutfitResponse) => {
       setOutfit(next)
       setParams({ outfitId: String(next.outfitId) }, { replace: true })
-      void sendOutfit(next)
     },
-    [sendOutfit, setParams],
+    [setParams],
   )
+  const inSession =
+    state.phase === 'connecting' || state.phase === 'waiting' || state.phase === 'live'
+  const canApply =
+    outfit !== null && inSession && !state.applying && state.appliedId !== outfit.outfitId
   const onLoaded = useCallback(
     (outfits: OutfitResponse[]) => {
       const initial = outfits.find((o) => o.outfitId === wanted) ?? outfits[0]
@@ -44,6 +48,8 @@ export default function TryOnPage() {
             selectedId={outfit?.outfitId ?? null}
             onSelect={select}
             onLoaded={onLoaded}
+            canApply={canApply}
+            onApply={() => outfit && void sendOutfit(outfit)}
           />
         </aside>
       </div>

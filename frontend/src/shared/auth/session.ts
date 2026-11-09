@@ -1,3 +1,4 @@
+import { clearDisplayName } from './displayName'
 import { ACCESS_SESSION_STORAGE_KEY, ONBOARDING_DRAFT_STORAGE_KEY } from './storageKeys'
 
 export type LoginSession = {
@@ -107,12 +108,14 @@ export const session = {
       error: null,
     }
     clearOnboardingDraft()
+    clearDisplayName()
     persist(next)
     publish(next)
   },
   signOut() {
     generation++
     clearOnboardingDraft()
+    clearDisplayName()
     persist(anonymous)
     publish(anonymous)
   },

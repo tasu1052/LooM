@@ -1,3 +1,4 @@
+from datetime import date
 from decimal import Decimal
 
 from fastapi.testclient import TestClient
@@ -9,8 +10,11 @@ from app.services.recommend import (
     Profile,
     Query,
     STYLE_KEYS,
+    TOP_N,
     _color_match,
     _style_score,
+    apply_filters,
+    is_warm_season,
     recommend,
     score,
 )
@@ -106,7 +110,7 @@ def test_api_two_steps():
     r1 = client.post("/recommend", json={"user": user, "category": "TOP"})
     assert r1.status_code == 200
     body = r1.json()
-    assert body["modelVersion"] == "rec-v0.3" and body["items"][0]["clothesId"] == 1 and len(body["items"]) <= 8
+    assert body["modelVersion"] == "rec-v0.3" and body["items"][0]["clothesId"] == 1 and len(body["items"]) <= 40
     r2 = client.post("/recommend", json={"user": user, "category": "BOTTOM", "selectedItems": [1]})
     assert r2.status_code == 200 and 1 not in [i["clothesId"] for i in r2.json()["items"]]
     assert client.post("/recommend", json={"user": user, "category": "SET"}).status_code == 422
@@ -128,3 +132,58 @@ def test_api_rejects_invalid_style_vector():
     assert post({**TASTE, "BOGUS": 0.0}).status_code == 422  # unknown key
     assert post(None).status_code == 200  # unknown taste -> style scored as unknown
     app.dependency_overrides.clear()
+
+
+def cand(cid, price=10000, **kw):
+    return Candidate(cid, D(price), None, None, **kw)
+
+
+def ids(cands):
+    return [c.clothes_id for c in cands]
+
+
+def test_filter_gender_keeps_own_and_unisex():
+    cs = [cand(1, gender="MALE"), cand(2, gender="FEMALE"), cand(3, gender="UNISEX"), cand(4)]
+    assert ids(apply_filters(cs, Query(Profile(gender="MALE")))) == [1, 3, 4]
+    assert ids(apply_filters(cs, Query(Profile(gender="FEMALE")))) == [2, 3, 4]
+    assert ids(apply_filters(cs, Query(Profile()))) == [1, 2, 3, 4]  # no user gender -> no filter
+
+
+def test_filter_budget_is_strictly_under():
+    cs = [cand(1, 49999), cand(2, 50000), cand(3, 50001)]
+    assert ids(apply_filters(cs, Query(Profile(), budget=D(50000)))) == [1]
+
+
+def test_filter_situation_below_half_excluded():
+    cs = [cand(1, situations={"WORK": 0.5}), cand(2, situations={"WORK": 0.49}), cand(3, situations={"DAILY": 1.0}), cand(4)]
+    # 0.5 passes (boundary), 0.49 is out, a row without the requested situation / without scores passes
+    assert ids(apply_filters(cs, Query(Profile(), situation="WORK"))) == [1, 3, 4]
+    # no requested situation -> no filter, even if the profile has situations
+    assert ids(apply_filters(cs, Query(Profile(situations={"WORK"})))) == [1, 2, 3, 4]
+
+
+def test_warm_season_requested_wins_else_may_to_september():
+    assert is_warm_season("SUMMER", date(2026, 12, 1)) is True
+    assert is_warm_season("WINTER", date(2026, 7, 1)) is False
+    assert is_warm_season("SPRING_AUTUMN", date(2026, 7, 1)) is False
+    assert [is_warm_season(None, date(2026, m, 1)) for m in (4, 5, 9, 10)] == [False, True, True, False]
+
+
+def test_filter_thick_outer_only_in_warm_season():
+    thick = cand(1, main_category="OUTER", season_probs={"WINTER": 0.51})
+    edge = cand(2, main_category="OUTER", season_probs={"WINTER": 0.5})
+    thin = cand(3, main_category="OUTER", season_probs={"WINTER": 0.1})
+    top = cand(4, main_category="TOP", season_probs={"WINTER": 0.9})  # not an outer
+    cs = [thick, edge, thin, top]
+    assert ids(apply_filters(cs, Query(Profile(), season="SUMMER"))) == [2, 3, 4]
+    assert ids(apply_filters(cs, Query(Profile(), today=date(2026, 7, 1)))) == [2, 3, 4]
+    assert ids(apply_filters(cs, Query(Profile(), season="WINTER"))) == [1, 2, 3, 4]
+    assert ids(apply_filters(cs, Query(Profile(), today=date(2026, 11, 9)))) == [1, 2, 3, 4]
+
+
+def test_recommend_returns_up_to_forty():
+    assert TOP_N == 40
+    cs = [cand(i, style_probs=vec(CASUAL_BASIC=1.0)) for i in range(1, 51)]
+    out = recommend(cs, Query(Profile(styles=TASTE)))
+    assert len(out) == 40
+    assert len(recommend(cs[:5], Query(Profile(styles=TASTE)))) == 5

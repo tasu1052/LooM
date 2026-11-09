@@ -102,7 +102,7 @@ Content-Type: application/json
 |---|---|---|
 | `recommendationId` | Long | RECOM-02 조회 키 |
 | `context` | Object | 요청 조건 + 적용된 프로필 + AI 산식 버전. 스냅샷이라 이후 프로필이 바뀌어도 불변 |
-| `items` | Object[] ≤ 8 | 점수 내림차순 (#44). 필터 후 8개 미만이면 그만큼만 |
+| `items` | Object[] ≤ 40 | 점수 내림차순 (#96). 필터 후 40개 미만이면 그만큼만 |
 | `items[].price` | String | KRW 문자열 (#61) |
 | `items[].available` | Boolean | 응답 시점 기준 구매 가능 (DB 존재 · 미삭제) |
 | `createdAt` | String | UTC ISO 8601 |
@@ -120,7 +120,7 @@ Content-Type: application/json
 
 ```text
 단계 진입 → category + 누적 selectedItems 로 호출 → 8 카드 → 1개 선택 → 다음 단계
-items 가 8개 미만이면 그대로 표시. 0개면 "조건에 맞는 옷이 없어요" + 조건 완화 유도
+items 는 최대 40개다. 화면은 점수 상위 8개를 먼저 보여주고, "다른 추천 보기" 는 API 를 다시 부르지 않고 이미 본 카드를 뺀 나머지에서 8개를 무작위로 보여준다 (#96). 8개 이하면 그대로 표시. 0개면 "조건에 맞는 옷이 없어요" + 조건 완화 유도
 403 → 온보딩으로 이동 · 503 → "잠시 후 다시 시도" + 재시도 버튼
 ```
 

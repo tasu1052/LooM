@@ -5,6 +5,153 @@
 .app-main {
   padding: 56px;
 }
+/* 홈은 화면 한 장 (Figma 04b): 네비 아래를 꽉 채우고 카드는 바닥에 붙는다.
+   남는 높이는 문장 영역 위아래 여백이 흡수해서, 화면이 낮아도 스크롤 없이 들어간다 */
+@media (min-width: 768px) {
+  .app-main:has(> .home-page) {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100svh - var(--nav-height));
+    padding: 0;
+  }
+  .home-page {
+    /* 아래 카드는 화면 끝까지 꽉 찬다 (Figma). 세로 flex 안이라 폭을 직접 채운다 */
+    width: 100%;
+    max-width: none;
+    flex: 1 0 auto;
+    gap: 0;
+  }
+  .home-intro {
+    /* 문장 · 조건은 가운데 1120px, 좁은 화면에서는 좌우 56px 여백 */
+    max-width: calc(1120px + 2 * var(--space-9));
+    padding-inline: var(--space-9);
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    justify-content: center;
+    padding-block: clamp(var(--space-6), 7vh, var(--space-10));
+  }
+}
+/* 아래 카드: 올린(포커스한) 카드가 넓어지고 옆 카드는 그만큼 줄어든다. 가운데 인디고 실도 따라 움직인다 */
+@media (min-width: 768px) {
+  .home-cards {
+    display: flex;
+  }
+  .home-card {
+    flex: 1 1 0;
+    min-width: 0;
+    transition: flex-grow 520ms cubic-bezier(0.22, 0.8, 0.24, 1);
+  }
+  .home-cards > [aria-hidden] {
+    flex: none;
+    width: 2px;
+  }
+  .home-card:hover,
+  .home-card:focus-visible {
+    flex-grow: 1.7;
+  }
+  .home-card-arrow {
+    transition: transform 520ms cubic-bezier(0.22, 0.8, 0.24, 1);
+  }
+  .home-card:hover .home-card-arrow,
+  .home-card:focus-visible .home-card-arrow {
+    transform: translateX(8px);
+  }
+}
+/* 노트북 높이(768 · 720)에서도 한 화면에 들어가도록 글자 · 여백을 줄인다 */
+@media (min-width: 768px) and (max-height: 880px) {
+  .home-intro h1 {
+    margin-bottom: var(--space-6);
+    font-size: 44px;
+  }
+  .home-intro fieldset {
+    padding-block: var(--space-3);
+  }
+  .home-cards > * {
+    padding-block: var(--space-6) var(--space-5);
+  }
+}
+@media (min-width: 768px) and (max-height: 780px) {
+  .home-intro {
+    padding-block: clamp(var(--space-4), 3vh, var(--space-6));
+  }
+  .home-intro h1 {
+    margin-bottom: var(--space-5);
+    font-size: 40px;
+  }
+  .home-intro fieldset {
+    padding-block: var(--space-2);
+  }
+}
+/* 홈 문장 속 고른 값 (pages/home/MorphWord). 값이 바뀌면 폭 · 밑줄이 함께 움직이고 글자가 교차한다 */
+.home-morph {
+  position: relative;
+  display: inline-block;
+  vertical-align: bottom;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.home-morph[data-ready] {
+  transition:
+    width 460ms cubic-bezier(0.22, 0.8, 0.24, 1),
+    margin-right 460ms cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+/* 예산 줄: 값이 없으면 뒤 공백까지 접는다 */
+.home-morph-gap {
+  display: inline-block;
+  vertical-align: bottom;
+  transition: margin-right 460ms cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+.home-morph-text {
+  display: inline-block;
+  white-space: pre;
+}
+.home-morph-enter {
+  display: inline-block;
+  animation: home-morph-in 420ms cubic-bezier(0.22, 0.8, 0.24, 1) both;
+}
+.home-morph-leave {
+  position: absolute;
+  inset: 0 auto auto 0;
+  white-space: pre;
+  pointer-events: none;
+  animation: home-morph-out 420ms cubic-bezier(0.22, 0.8, 0.24, 1) both;
+}
+/* 밑줄은 박스 폭을 따라가므로 폭이 늘고 줄 때 같이 움직인다 */
+.home-morph-line {
+  position: absolute;
+  right: 0;
+  bottom: 0.06em;
+  left: 0;
+  height: 3px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 460ms cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+.home-morph[data-underline] .home-morph-line {
+  transform: scaleX(1);
+}
+@keyframes home-morph-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.45em);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes home-morph-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-0.45em);
+  }
+}
 .page-frame {
   max-width: 1120px;
   margin: auto;

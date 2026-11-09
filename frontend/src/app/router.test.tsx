@@ -35,7 +35,8 @@ afterEach(() => {
 describe('라우트 접근 제어', () => {
   it('개발 홈 미리보기는 로그인과 프로필 API 없이 표시된다', async () => {
     open('/dev/home')
-    expect(await screen.findByRole('heading', { name: /지수님/ })).toBeDefined()
+    // 지연 로딩 화면이라 전체 테스트 부하에서 기본 1초를 넘길 수 있다
+    expect(await screen.findByRole('heading', { name: /지수님/ }, { timeout: 4000 })).toBeDefined()
     expect(fetch).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: '데이트' }))
     expect(screen.getByRole('heading', { name: /데이트 룩을/ })).toBeDefined()
@@ -84,7 +85,10 @@ describe('라우트 접근 제어', () => {
     fireEvent.click(screen.getByRole('link', { name: '마이페이지' }))
     expect(await screen.findByRole('heading', { name: '민우님' })).toBeDefined()
     fireEvent.click(screen.getByRole('link', { name: '추천' }))
-    expect(await screen.findByRole('heading', { name: '나에게 어울리는 옷' })).toBeDefined()
+    // 최초 진입 시 추천 화면과 Motion 모듈을 지연 로드한다. 기본 1초로는 콜드 로드가 실패할 수 있다.
+    expect(
+      await screen.findByRole('heading', { name: '어떤 순서로 엮어볼까요?' }, { timeout: 5000 }),
+    ).toBeDefined()
   })
   it('미로그인은 / 에서 랜딩을 보고 시작하기 · 로그인으로 이동한다', async () => {
     const view = open('/')
@@ -156,7 +160,7 @@ describe('라우트 접근 제어', () => {
   it('보호 API의 403 ONBOARDING_REQUIRED 응답이면 온보딩으로 이동한다', async () => {
     login(true)
     open('/recommend')
-    await screen.findByRole('heading', { name: '나에게 어울리는 옷' })
+    await screen.findByRole('heading', { name: '어떤 순서로 엮어볼까요?' })
     vi.stubGlobal(
       'fetch',
       vi

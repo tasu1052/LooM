@@ -1,5 +1,6 @@
 import { apiRequest } from '../../shared/api/client'
 import { ApiError } from '../../shared/api/apiError'
+import { cacheDisplayName } from '../../shared/auth/displayName'
 import { session } from '../../shared/auth/session'
 import type { ProfileUpdate, UserProfile } from './types'
 
@@ -18,11 +19,14 @@ export async function getProfile(signal?: AbortSignal) {
   ) {
     throw new Error('내 정보 응답 형식을 확인해주세요.')
   }
+  cacheDisplayName(result.username)
   return result
 }
 
 export async function updateProfile(input: ProfileUpdate) {
   await apiRequest('/users', { method: 'PATCH', json: input })
+  // 홈 문장이 바꾸기 전 이름을 잠깐 보여주지 않도록 기억한 이름도 같이 바꾼다
+  if (input.username !== undefined) cacheDisplayName(input.username.trim())
 }
 
 // USER-05. refresh 쿠키 삭제 응답을 교차 출처(운영)에서 받으려면 credentials 가 필요하다.

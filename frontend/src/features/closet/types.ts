@@ -15,7 +15,7 @@ export const SLOT_ORDER: Slot[] = ['top', 'bottom', 'outer', 'shoes', 'hat']
 export type ClosetType = 'ALL' | 'SINGLE' | 'SET'
 
 /** CLOSET-01 단품 2차 필터 (closet-list.md). null 이면 필터 없음 */
-export type ClosetCategory = 'TOP' | 'BOTTOM'
+export type ClosetCategory = 'TOP' | 'BOTTOM' | 'OUTER'
 
 /** CLOSET · OUTFIT 공통 의류 요약 (closet.md 공통). 삭제된 의류는 clothesId 만 + available=false */
 export type ClothesSummary = {
@@ -82,4 +82,5 @@ export const CATEGORY_CHIPS: { label: string; value: ClosetCategory | null }[] =
   { label: '전체', value: null },
   { label: '상의', value: 'TOP' },
   { label: '하의', value: 'BOTTOM' },
+  { label: '아우터', value: 'OUTER' },
 ]

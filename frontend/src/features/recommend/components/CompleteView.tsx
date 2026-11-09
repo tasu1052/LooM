@@ -4,19 +4,20 @@ import { formatPrice } from '../../../shared/utils/formatPrice'
 
 type Props = {
   selected: Partial<Record<StepCategory, RecommendItem>>
+  steps: typeof STEPS
   isSaving: boolean
   onSaveOutfit: () => void
   onRestart: () => void
 }
 
 /** 완성 화면. 고른 단품 세로 배치 → [옷장에 담기] CLOSET-03 · [처음부터] */
-export function CompleteView({ selected, isSaving, onSaveOutfit, onRestart }: Props) {
-  const picked = STEPS.filter((step) => selected[step.category])
+export function CompleteView({ selected, steps, isSaving, onSaveOutfit, onRestart }: Props) {
+  const picked = steps.filter((step) => selected[step.category])
   return (
-    <section className="flex flex-col gap-8">
+    <section className="mx-auto flex w-full max-w-[1120px] flex-col gap-8">
       <div>
         <p className="font-mono text-label-mono uppercase text-fg-accent">Complete</p>
-        <h2 className="mt-2 text-heading-section text-fg">오늘의 세트</h2>
+        <h1 className="mt-2 text-heading-section text-fg">오늘의 세트</h1>
       </div>
       <ol className="m-0 flex max-w-100 list-none flex-col gap-4 p-0">
         {picked.map((step) => {

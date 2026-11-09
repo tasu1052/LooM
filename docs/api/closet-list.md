@@ -26,7 +26,7 @@ Authorization: Bearer {accessToken}
 | 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
 | `type` | `ClosetType` | N | 기본 `ALL`. `SINGLE` 단품만 · `SET` 세트만 |
-| `category` | `Category` | N | 단품 2차 필터 (`TOP` · `BOTTOM`). `ALL` 또는 생략이면 필터 없음. `type=SET` 이면 무시 |
+| `category` | `Category` | N | 단품 2차 필터 (`TOP` · `BOTTOM` · `OUTER`). `ALL` 또는 생략이면 필터 없음. `type=SET` 이면 무시 |
 | `page` | Integer ≥ 0 | N | 기본 0 (API.md 1.5) |
 | `size` | Integer 1~100 | N | 기본 20 |
 
