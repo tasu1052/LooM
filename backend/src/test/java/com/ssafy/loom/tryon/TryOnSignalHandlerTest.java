@@ -21,6 +21,13 @@ import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 
 class TryOnSignalHandlerTest {
+    /** 기본은 상한에 걸리지 않는 limiter. 사용량 상한 테스트는 아래에서 결과를 바꾼다 */
+    private final TryOnUsageLimiter limiter = mock(TryOnUsageLimiter.class);
+
+    {
+        when(limiter.admit(any(), any())).thenReturn(TryOnUsageLimiter.Admission.OK);
+    }
+
     @Test
     void rejectsInsecureRemoteWebSocketEndpoint() {
         var timer = Executors.newScheduledThreadPool(1);
@@ -33,6 +40,7 @@ class TryOnSignalHandlerTest {
                                     mock(JwtProvider.class),
                                     mock(UserRepository.class),
                                     mock(DecartTokenClient.class),
+                                    limiter,
                                     false,
                                     mock(HttpClient.class),
                                     timer,
@@ -71,6 +79,7 @@ class TryOnSignalHandlerTest {
                         jwt,
                         users,
                         tokenClient,
+                        limiter,
                         true,
                         http,
                         Executors.newScheduledThreadPool(1),
@@ -103,6 +112,7 @@ class TryOnSignalHandlerTest {
                         jwt,
                         users,
                         tokenClient,
+                        limiter,
                         true,
                         http,
                         Executors.newScheduledThreadPool(1),
@@ -145,6 +155,7 @@ class TryOnSignalHandlerTest {
                         jwt,
                         users,
                         tokenClient,
+                        limiter,
                         true,
                         http,
                         Executors.newScheduledThreadPool(1),
@@ -196,6 +207,7 @@ class TryOnSignalHandlerTest {
                         jwt,
                         users,
                         tokenClient,
+                        limiter,
                         true,
                         http,
                         Executors.newScheduledThreadPool(1),
@@ -232,6 +244,7 @@ class TryOnSignalHandlerTest {
                         jwt,
                         users,
                         tokenClient,
+                        limiter,
                         false,
                         http,
                         Executors.newScheduledThreadPool(1),
@@ -244,6 +257,142 @@ class TryOnSignalHandlerTest {
                     socket, new TextMessage("{\"type\":\"authenticate\",\"token\":\"valid\"}"));
             verify(socket).close(CloseStatus.POLICY_VIOLATION);
             verifyNoInteractions(tokenClient, http);
+        } finally {
+            handler.shutdown();
+        }
+    }
+
+    // --- 사용량 상한 (S15P31A104-130) ---
+
+    private final JwtProvider validJwt = mock(JwtProvider.class);
+    private final UserRepository onboardedUsers = mock(UserRepository.class);
+    private final DecartTokenClient issuingClient = mock(DecartTokenClient.class);
+    private final HttpClient pendingHttp = mock(HttpClient.class);
+
+    {
+        var user = mock(User.class);
+        var builder = mock(WebSocket.Builder.class);
+        when(validJwt.parse("valid")).thenReturn(Optional.of(new AuthUser(1, "USER")));
+        when(onboardedUsers.findByIdAndDeletedAtIsNull(1)).thenReturn(Optional.of(user));
+        when(user.isOnboardingCompleted()).thenReturn(true);
+        when(issuingClient.issue())
+                .thenReturn(new DecartTokenClient.TokenResponse("short-lived", 29));
+        when(pendingHttp.newWebSocketBuilder()).thenReturn(builder);
+        when(builder.connectTimeout(any())).thenReturn(builder);
+        when(builder.buildAsync(any(), any())).thenReturn(new CompletableFuture<>());
+    }
+
+    private TryOnSignalHandler limitedHandler() {
+        return new TryOnSignalHandler(
+                validJwt,
+                onboardedUsers,
+                issuingClient,
+                limiter,
+                true,
+                pendingHttp,
+                Executors.newScheduledThreadPool(1),
+                Executors.newSingleThreadExecutor(),
+                "ws://127.0.0.1:1234/v1/stream",
+                Duration.ofSeconds(30));
+    }
+
+    private WebSocketSession openSocket(TryOnSignalHandler handler, String id) throws Exception {
+        var socket = mock(WebSocketSession.class);
+        when(socket.getId()).thenReturn(id);
+        when(socket.isOpen()).thenReturn(true);
+        handler.afterConnectionEstablished(socket);
+        handler.handleTextMessage(
+                socket, new TextMessage("{\"type\":\"authenticate\",\"token\":\"valid\"}"));
+        return socket;
+    }
+
+    private void assertRejectedWith(TryOnUsageLimiter.Admission admission, CloseStatus expected)
+            throws Exception {
+        when(limiter.admit(1, "limited")).thenReturn(admission);
+        var handler = limitedHandler();
+        try {
+            var socket = openSocket(handler, "limited");
+            verify(socket).close(expected);
+            verifyNoInteractions(issuingClient, pendingHttp);
+            verify(limiter, never()).release(any(), any());
+        } finally {
+            handler.shutdown();
+        }
+    }
+
+    @Test
+    void 진행_중인_세션이_있으면_4409() throws Exception {
+        assertRejectedWith(
+                TryOnUsageLimiter.Admission.ALREADY_ACTIVE, TryOnSignalHandler.ALREADY_ACTIVE);
+    }
+
+    @Test
+    void 하루_횟수를_다_쓰면_4429() throws Exception {
+        assertRejectedWith(TryOnUsageLimiter.Admission.DAILY_LIMIT, TryOnSignalHandler.DAILY_LIMIT);
+    }
+
+    @Test
+    void 전체_동시_상한이면_4503() throws Exception {
+        assertRejectedWith(TryOnUsageLimiter.Admission.BUSY, TryOnSignalHandler.BUSY);
+    }
+
+    @Test
+    void Redis_장애면_1011_로_막고_토큰을_받지_않는다() throws Exception {
+        when(limiter.admit(any(), any()))
+                .thenThrow(
+                        new org.springframework.data.redis.RedisConnectionFailureException("down"));
+        var handler = limitedHandler();
+        try {
+            var socket = openSocket(handler, "redis-down");
+            verify(socket).close(CloseStatus.SERVER_ERROR);
+            verifyNoInteractions(issuingClient, pendingHttp);
+        } finally {
+            handler.shutdown();
+        }
+    }
+
+    @Test
+    void 토큰_발급에_성공하면_횟수를_세고_닫힐_때_자리를_돌려준다() throws Exception {
+        var handler = limitedHandler();
+        try {
+            var socket = openSocket(handler, "counted");
+            verify(pendingHttp, timeout(1000)).newWebSocketBuilder();
+            verify(limiter).countIssued(1);
+
+            handler.afterConnectionClosed(socket, CloseStatus.NORMAL);
+            handler.afterConnectionClosed(socket, CloseStatus.NORMAL);
+
+            verify(limiter, times(1)).release(1, "counted");
+        } finally {
+            handler.shutdown();
+        }
+    }
+
+    @Test
+    void 토큰_발급이_실패하면_횟수를_세지_않고_자리를_돌려준다() throws Exception {
+        when(issuingClient.issue()).thenThrow(new IllegalStateException("decart down"));
+        var handler = limitedHandler();
+        try {
+            var socket = openSocket(handler, "failed");
+            verify(socket, timeout(1000)).close(CloseStatus.SERVER_ERROR);
+            verify(limiter, never()).countIssued(any());
+            verify(limiter).release(1, "failed");
+        } finally {
+            handler.shutdown();
+        }
+    }
+
+    @Test
+    void 횟수_기록이_실패하면_Decart_에_연결하지_않는다() throws Exception {
+        doThrow(new org.springframework.data.redis.RedisConnectionFailureException("down"))
+                .when(limiter)
+                .countIssued(1);
+        var handler = limitedHandler();
+        try {
+            var socket = openSocket(handler, "count-failed");
+            verify(socket, timeout(1000)).close(CloseStatus.SERVER_ERROR);
+            verify(pendingHttp, never()).newWebSocketBuilder();
+            verify(limiter).release(1, "count-failed");
         } finally {
             handler.shutdown();
         }

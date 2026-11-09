@@ -1,6 +1,7 @@
 package com.ssafy.loom.tryon;
 
 import com.ssafy.loom.global.security.JwtProvider;
+import com.ssafy.loom.tryon.TryOnUsageLimiter.Admission;
 import com.ssafy.loom.user.repository.UserRepository;
 import jakarta.annotation.PreDestroy;
 import java.net.URI;
@@ -32,9 +33,17 @@ import tools.jackson.databind.ObjectMapper;
 @Component
 public class TryOnSignalHandler extends TextWebSocketHandler {
     private static final int MAX_TEXT_BYTES = 14 * 1024 * 1024;
+
+    /** 사용량 상한 종료 코드 (S15P31A104-130). FE 가 코드로 안내 문구를 고른다 */
+    static final CloseStatus ALREADY_ACTIVE = new CloseStatus(4409, "TRYON_ALREADY_ACTIVE");
+
+    static final CloseStatus DAILY_LIMIT = new CloseStatus(4429, "TRYON_DAILY_LIMIT");
+    static final CloseStatus BUSY = new CloseStatus(4503, "TRYON_BUSY");
+
     private final JwtProvider jwt;
     private final UserRepository users;
     private final DecartTokenClient tokenClient;
+    private final TryOnUsageLimiter limiter;
     private final boolean providerLimitVerified;
     private final ObjectMapper mapper = new ObjectMapper();
     private final HttpClient http;
@@ -49,12 +58,14 @@ public class TryOnSignalHandler extends TextWebSocketHandler {
             JwtProvider jwt,
             UserRepository users,
             DecartTokenClient tokenClient,
+            TryOnUsageLimiter limiter,
             @Value("${loom.decart.session-limit-verified:false}") boolean providerLimitVerified,
             @Value("${loom.decart.ws-url:wss://api.decart.ai/v1/stream}") String wsUrl) {
         this(
                 jwt,
                 users,
                 tokenClient,
+                limiter,
                 providerLimitVerified,
                 HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build(),
                 Executors.newScheduledThreadPool(2),
@@ -67,6 +78,7 @@ public class TryOnSignalHandler extends TextWebSocketHandler {
             JwtProvider jwt,
             UserRepository users,
             DecartTokenClient tokenClient,
+            TryOnUsageLimiter limiter,
             boolean providerLimitVerified,
             HttpClient http,
             ScheduledExecutorService timer,
@@ -76,6 +88,7 @@ public class TryOnSignalHandler extends TextWebSocketHandler {
         this.jwt = jwt;
         this.users = users;
         this.tokenClient = tokenClient;
+        this.limiter = limiter;
         this.providerLimitVerified = providerLimitVerified;
         this.http = http;
         this.timer = timer;
@@ -135,6 +148,7 @@ public class TryOnSignalHandler extends TextWebSocketHandler {
                 state.close(CloseStatus.POLICY_VIOLATION);
                 return;
             }
+            if (!admit(state, principal.userId())) return;
             state.authenticated = true;
             state.deadline.cancel(false);
             state.deadline =
@@ -158,12 +172,39 @@ public class TryOnSignalHandler extends TextWebSocketHandler {
                                         state.close(CloseStatus.SERVER_ERROR);
                                         return;
                                     }
+                                    try {
+                                        limiter.countIssued(state.userId);
+                                    } catch (RuntimeException e) {
+                                        state.close(CloseStatus.SERVER_ERROR);
+                                        return;
+                                    }
                                     connectUpstream(state, token.token());
                                 }
                             });
         } catch (RuntimeException e) {
             state.close(CloseStatus.POLICY_VIOLATION);
         }
+    }
+
+    /** 사용량 상한 검사. Redis 가 안 되면 과금 보호를 위해 막는다 (1011) */
+    private boolean admit(Session state, Integer userId) {
+        Admission admission;
+        try {
+            admission = limiter.admit(userId, state.downstream.getId());
+        } catch (RuntimeException e) {
+            state.close(CloseStatus.SERVER_ERROR);
+            return false;
+        }
+        switch (admission) {
+            case OK -> {
+                state.userId = userId;
+                return true;
+            }
+            case ALREADY_ACTIVE -> state.close(ALREADY_ACTIVE);
+            case DAILY_LIMIT -> state.close(DAILY_LIMIT);
+            case BUSY -> state.close(BUSY);
+        }
+        return false;
     }
 
     private void connectUpstream(Session state, String token) {
@@ -232,6 +273,10 @@ public class TryOnSignalHandler extends TextWebSocketHandler {
         private final WebSocketSession downstream;
         private boolean authenticated;
         private boolean closed;
+
+        /** 사용량 자리를 잡은 사용자. 닫힐 때 돌려준다 */
+        private Integer userId;
+
         private WebSocket upstream;
         private ScheduledFuture<?> deadline;
 
@@ -254,6 +299,7 @@ public class TryOnSignalHandler extends TextWebSocketHandler {
             sessions.remove(downstream.getId(), this);
             if (deadline != null) deadline.cancel(false);
             if (upstream != null) upstream.abort();
+            if (userId != null) limiter.release(userId, downstream.getId());
             try {
                 if (downstream.isOpen()) downstream.close(status);
             } catch (Exception ignored) {
