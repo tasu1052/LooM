@@ -26,8 +26,8 @@ export default function HomePage({ preview = false }: { preview?: boolean }) {
   const situation = SITUATION_OPTIONS.find((option) => option.value === conditions.situation)?.label
   const budget = BUDGET_OPTIONS.find((option) => option.value === conditions.budget)?.label
   return (
-    <section className="mx-auto flex max-w-6xl flex-col gap-12">
-      <div className="mx-auto w-full max-w-5xl py-20 max-md:pt-5 max-md:pb-8">
+    <section className="home-page mx-auto flex max-w-6xl flex-col gap-12">
+      <div className="home-intro mx-auto w-full max-w-5xl py-20 max-md:pt-5 max-md:pb-8">
         <h1 className="mb-10 text-heading-page text-fg max-md:text-heading-panel">
           {name && `${name}님, `}오늘은 {situation ? `${situation} 룩을` : '어떤 룩을'}
           <br />
