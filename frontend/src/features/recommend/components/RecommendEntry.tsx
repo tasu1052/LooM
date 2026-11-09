@@ -11,6 +11,7 @@ import { INITIAL_ORDER } from '../order'
 import {
   STEPS,
   type Feedback,
+  type RecommendCategory,
   type RecommendConditions,
   type RecommendItem,
   type StepCategory,
@@ -21,24 +22,39 @@ import { OrderSelection } from './OrderSelection'
 
 const EMPTY_CONDITIONS: RecommendConditions = { situation: null, season: null, budget: null }
 
-type Phase = { name: 'condition' } | { name: 'step'; index: number } | { name: 'complete' }
+type Phase =
+  | { name: 'condition' }
+  | { name: 'single' }
+  | { name: 'step'; index: number }
+  | { name: 'complete' }
+
+export type RecommendMode = 'single' | 'steps'
 
 /**
- * 단계별 추천 흐름. 순서 선택 → 상의와 하의, 선택한 경우 아우터 → 완성.
- * 뒷 단계 요청에 앞 단계 선택을 selectedItems 로 누적한다 (#46).
+ * 추천 흐름. 단계별은 순서 선택 → 상의와 하의, 선택한 경우 아우터 → 완성.
+ * 단벌은 category=ALL 한 번, 선택 없이 담기 · 피드백만 — 홈 카드가 mode 를 state 로 넘긴다 (spec/03).
+ * 단계별은 뒷 단계 요청에 앞 단계 선택을 selectedItems 로 누적한다 (#46).
  * 한 단계 후보는 최대 40개를 받아 8개씩 보여준다. "다른 추천 보기" 는 API 를 다시 부르지 않는다 (#96).
  */
 export function RecommendEntry() {
   const navigate = useNavigate()
   const location = useLocation()
   const showToast = useToast()
-  const conditions = useMemo<RecommendConditions>(
+  const routeState = useMemo(
     () =>
-      (location.state as { conditions?: RecommendConditions } | null)?.conditions ??
-      EMPTY_CONDITIONS,
+      location.state as {
+        conditions?: RecommendConditions
+        mode?: RecommendMode
+      } | null,
     [location.state],
   )
-  const [phase, setPhase] = useState<Phase>({ name: 'condition' })
+  const mode: RecommendMode = routeState?.mode === 'single' ? 'single' : 'steps'
+  const conditions: RecommendConditions = routeState?.conditions ?? EMPTY_CONDITIONS
+  // 단벌은 순서 선택이 없다 — 바로 결과 화면으로.
+  // mode 는 mount 때 한 번만 읽는다 — 모드 전환은 항상 홈 카드를 거쳐 새로 마운트된다.
+  const [phase, setPhase] = useState<Phase>(
+    mode === 'single' ? { name: 'single' } : { name: 'condition' },
+  )
   const [order, setOrder] = useState(INITIAL_ORDER)
   const [selected, setSelected] = useState<Partial<Record<StepCategory, RecommendItem>>>({})
   const [items, setItems] = useState<RecommendItem[] | null>(null)
@@ -60,17 +76,20 @@ export function RecommendEntry() {
     .slice(0, Math.max(stepIndex, 0))
     .map((s) => selected[s.category]?.clothesId)
     .filter((id): id is number => id !== undefined)
+  const fetchCategory: RecommendCategory | null =
+    phase.name === 'single' ? 'ALL' : (step?.category ?? null)
 
   useEffect(() => {
-    if (!step) return
+    if (!fetchCategory) return
     const controller = new AbortController()
     createRecommendation(
       {
-        category: step.category,
+        category: fetchCategory,
         situation: conditions.situation ?? undefined,
         season: conditions.season ?? undefined,
         budget: conditions.budget ?? undefined,
-        selectedItems: selectedItems.length ? selectedItems : undefined,
+        // 단벌(ALL)은 누적 선택이 없다 (spec/03)
+        selectedItems: fetchCategory !== 'ALL' && selectedItems.length ? selectedItems : undefined,
       },
       controller.signal,
     )
@@ -90,7 +109,7 @@ export function RecommendEntry() {
     return () => controller.abort()
     // selectedItems 는 stepIndex · selected 에서 파생되고, 둘 다 phase 와 함께 바뀐다
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, attempt, conditions])
+  }, [fetchCategory, attempt, conditions])
 
   if (phase.name === 'condition')
     return (
@@ -198,6 +217,69 @@ export function RecommendEntry() {
         onSaveOutfit={handleSaveOutfit}
         onRestart={restart}
       />
+    )
+
+  if (phase.name === 'single')
+    return (
+      <section className="mx-auto flex w-full max-w-[1120px] flex-col gap-8">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 className="text-heading-section text-fg">오늘의 단벌</h2>
+            <p className="m-0 mt-1 text-body-small text-fg-muted">
+              마음에 들면 담고, 피드백을 남겨주세요
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <Button variant="ghost" size="md" onClick={() => navigate('/home')}>
+              홈에서 조건 바꾸기
+            </Button>
+            {items !== null && items.length > PAGE_SIZE && (
+              <Button variant="secondary" size="md" onClick={showOthers}>
+                다른 추천 보기
+              </Button>
+            )}
+          </div>
+        </div>
+        {error && (
+          <div className="flex flex-col items-start gap-4">
+            <p role="alert" className="text-body-small text-danger">
+              {error}
+            </p>
+            <Button variant="secondary" size="md" onClick={retry}>
+              다시 시도
+            </Button>
+          </div>
+        )}
+        {!error && items === null && (
+          <p role="status" className="text-body-small text-fg-muted">
+            어울리는 옷을 찾고 있어요.
+          </p>
+        )}
+        {items !== null && items.length === 0 && (
+          <div className="flex flex-col items-start gap-4">
+            <p role="status" className="text-body-small text-fg-muted">
+              조건에 맞는 옷이 없어요. 조건을 바꿔 다시 시도해보세요.
+            </p>
+            <Button variant="ghost" size="md" onClick={() => navigate('/home')}>
+              홈에서 조건 바꾸기
+            </Button>
+          </div>
+        )}
+        {shown !== null && shown.page.length > 0 && (
+          <ul className="m-0 grid list-none grid-cols-2 gap-6 p-0 md:grid-cols-4">
+            {shown.page.map((item) => (
+              <CandidateCard
+                key={item.clothesId}
+                item={item}
+                feedback={feedbacks[item.clothesId]}
+                isSaved={savedIds.includes(item.clothesId)}
+                onFeedback={(feedback) => handleFeedback(item.clothesId, feedback)}
+                onSave={() => handleSaveClothes(item.clothesId)}
+              />
+            ))}
+          </ul>
+        )}
+      </section>
     )
 
   const current = step!
