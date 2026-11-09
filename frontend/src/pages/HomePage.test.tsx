@@ -43,9 +43,13 @@ describe('홈 추천 조건', () => {
     const budget = within(screen.getByRole('group', { name: '예산' }))
     const season = within(screen.getByRole('group', { name: '시즌' }))
 
+    fireEvent.click(season.getByRole('button', { name: '여름' }))
+    expect(screen.getByRole('heading', { name: /여름 룩을/ })).toBeTruthy()
     fireEvent.click(situation.getByRole('button', { name: '일상' }))
     fireEvent.click(budget.getByRole('button', { name: '5만 원 이하' }))
-    fireEvent.click(season.getByRole('button', { name: '여름' }))
+    expect(screen.getByRole('heading', { name: /여름 일상 룩을/ }).textContent).toContain(
+      '5만 원 이하에서 엮어볼까요?',
+    )
     expect(situation.getByRole('button', { name: '일상' }).getAttribute('aria-pressed')).toBe(
       'true',
     )
@@ -75,6 +79,9 @@ describe('홈 추천 조건', () => {
       'false',
     )
     expect(season.getByRole('button', { name: '겨울' }).getAttribute('aria-pressed')).toBe('false')
+    expect(screen.getByRole('heading', { name: /어떤 룩을/ }).textContent).toContain(
+      '나만의 취향으로 엮어볼까요?',
+    )
   })
 
   it('홈에서 선택한 조건을 추천 화면과 실제 추천 요청에 전달한다', async () => {
@@ -82,6 +89,9 @@ describe('홈 추천 조건', () => {
     fireEvent.click(screen.getByRole('button', { name: '출근' }))
     fireEvent.click(screen.getByRole('button', { name: '5만 원 이하' }))
     fireEvent.click(screen.getByRole('button', { name: '여름' }))
+    expect(
+      screen.getByRole('heading', { name: /지수님 오늘은 여름 출근 룩을/ }).textContent,
+    ).toContain('5만 원 이하에서 엮어볼까요?')
     fireEvent.click(screen.getByRole('link', { name: /단계별 세트 추천/ }))
 
     expect(screen.getByRole('button', { name: '여름' }).getAttribute('aria-pressed')).toBe('true')
