@@ -20,6 +20,7 @@ const OutfitsPage = lazy(() => import('../pages/OutfitsPage'))
 const OutfitNewPage = lazy(() => import('../pages/OutfitNewPage'))
 const OutfitDetailPage = lazy(() => import('../pages/OutfitDetailPage'))
 const MypagePage = lazy(() => import('../pages/MypagePage'))
+const PersonalColorRediagnosisPage = lazy(() => import('../pages/PersonalColorRediagnosisPage'))
 const TryOnPage = lazy(() => import('../pages/TryOnPage'))
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage'))
 const OAuthCallbackPage = lazy(() => import('../pages/OAuthCallbackPage'))
@@ -82,6 +83,8 @@ export function AppRouter() {
         </Route>
         <Route element={<RequireAuth />}>
           <Route path="/onboarding" element={<OnboardingPage />} />
+          {/* 온보딩 ③ 과 같은 전체 화면 진단 — 마이페이지에서 진입한다 (spec/07 재진단) */}
+          <Route path="/mypage/personal-color" element={<PersonalColorRediagnosisPage />} />
           <Route element={<AppLayout />}>
             <Route element={<RequireOnboarding />}>
               <Route path="/home" element={<HomePage />} />

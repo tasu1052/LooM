@@ -1,8 +1,10 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { session } from '../../../shared/auth/session'
 import { MypageEntry, type MypageServices } from './MypageEntry'
 import type { UserProfile } from '../types'
+import type { ComponentProps } from 'react'
 
 const fetchMock = vi.fn<typeof fetch>()
 
@@ -13,6 +15,18 @@ dialogProto.showModal ??= function (this: HTMLDialogElement) {
 }
 dialogProto.close ??= function (this: HTMLDialogElement) {
   this.open = false
+}
+
+// 재진단 버튼이 useNavigate 를 쓰므로 라우터 안에서 렌더링한다
+function renderEntry(props?: ComponentProps<typeof MypageEntry>) {
+  return render(
+    <MemoryRouter initialEntries={['/mypage']}>
+      <Routes>
+        <Route path="/mypage" element={<MypageEntry {...props} />} />
+        <Route path="/mypage/personal-color" element={<p>재진단 화면</p>} />
+      </Routes>
+    </MemoryRouter>,
+  )
 }
 
 function withdrawServices(withdraw: () => Promise<void>): MypageServices {
@@ -56,11 +70,10 @@ afterEach(() => {
 describe('마이페이지 조회', () => {
   it('USER-01에서 받은 프로필을 표시한다', async () => {
     fetchMock.mockResolvedValueOnce(Response.json({ data: profile }))
-    render(<MypageEntry />)
+    renderEntry()
     expect(await screen.findByRole('heading', { name: '민우님' })).toBeTruthy()
     expect(screen.getByText('user@example.com')).toBeTruthy()
-    expect(screen.getByText('캐주얼 베이직, 미니멀 모던')).toBeTruthy()
-    expect(screen.getByText('출근')).toBeTruthy()
+    expect(screen.getAllByText('캐주얼 베이직, 미니멀 모던').length).toBeGreaterThan(0)
     expect(new Headers(fetchMock.mock.calls[0][1]?.headers).get('Authorization')).toBe(
       'Bearer test-token',
     )
@@ -70,36 +83,40 @@ describe('마이페이지 조회', () => {
     fetchMock
       .mockRejectedValueOnce(new Error('network'))
       .mockResolvedValueOnce(Response.json({ data: profile }))
-    render(<MypageEntry />)
+    renderEntry()
     expect(await screen.findByRole('alert')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '다시 시도' }))
     expect(await screen.findByRole('heading', { name: '민우님' })).toBeTruthy()
   })
 
-  it('계정 화살표로 기본 정보를 열고 닫는다', async () => {
+  it('계정 정보는 접힘 없이 모두 보인다', async () => {
     fetchMock.mockResolvedValueOnce(Response.json({ data: profile }))
-    render(<MypageEntry />)
+    renderEntry()
     await screen.findByRole('heading', { name: '민우님' })
-    const account = screen.getByRole('button', { name: '계정 기본 정보' })
-    expect(screen.queryByText('키 / 몸무게')).toBeNull()
-    fireEvent.click(account)
     expect(screen.getByText('키 / 몸무게')).toBeTruthy()
-    expect(account.getAttribute('aria-expanded')).toBe('true')
-    fireEvent.click(account)
-    expect(screen.queryByText('키 / 몸무게')).toBeNull()
+    expect(screen.getByText('선호 핏')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: '계정 기본 정보' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '프로필 수정' })).toBeNull()
   })
 
-  it('프로필 수정 시 변경된 항목만 전송하고 저장된 정보를 다시 조회한다', async () => {
+  it('자주 입는 상황은 마이페이지에 보여주지 않는다', async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ data: profile }))
+    renderEntry()
+    await screen.findByRole('heading', { name: '민우님' })
+    expect(screen.queryByText('자주 입는 상황')).toBeNull()
+    expect(screen.queryByText('출근')).toBeNull()
+  })
+
+  it('프로필 저장 시 변경된 항목만 전송하고 저장된 정보를 다시 조회한다', async () => {
     const updated = { ...profile, username: '새 이름' }
     fetchMock
       .mockResolvedValueOnce(Response.json({ data: profile }))
       .mockResolvedValueOnce(Response.json({ data: updated }))
       .mockResolvedValueOnce(Response.json({ data: updated }))
-    render(<MypageEntry />)
+    renderEntry()
     await screen.findByRole('heading', { name: '민우님' })
-    fireEvent.click(screen.getByRole('button', { name: '프로필 수정' }))
     fireEvent.change(screen.getByLabelText('닉네임'), { target: { value: '새 이름' } })
-    fireEvent.click(screen.getByRole('button', { name: '저장' }))
+    fireEvent.click(screen.getByRole('button', { name: '프로필 저장' }))
     expect(await screen.findByRole('heading', { name: '새 이름님' })).toBeTruthy()
     expect(fetchMock.mock.calls[1][0]).toBe('/api/users')
     expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toEqual({
@@ -108,74 +125,79 @@ describe('마이페이지 조회', () => {
     expect(fetchMock.mock.calls[2][0]).toBe('/api/users')
   })
 
-  it('사진을 다시 고르면 lookIds 를 보내고, 3장 미만이면 보내지 않는다', async () => {
+  it('사진을 다시 고르면 스타일 저장 버튼이 lookIds 를 보내고, 3장 미만이면 보내지 않는다', async () => {
     fetchMock
       .mockResolvedValueOnce(Response.json({ data: profile }))
       .mockResolvedValueOnce(new Response(null, { status: 204 }))
       .mockResolvedValueOnce(Response.json({ data: profile }))
-    render(
-      <MypageEntry
-        renderLookPicker={({ onChange }) => (
-          <>
-            <button type="button" onClick={() => onChange([1, 2])}>
-              두 장
-            </button>
-            <button type="button" onClick={() => onChange([1, 2, 3])}>
-              세 장
-            </button>
-          </>
-        )}
-      />,
-    )
+    renderEntry({
+      renderLookPicker: ({ onChange }) => (
+        <>
+          <button type="button" onClick={() => onChange([1, 2])}>
+            두 장
+          </button>
+          <button type="button" onClick={() => onChange([1, 2, 3])}>
+            세 장
+          </button>
+        </>
+      ),
+    })
     await screen.findByRole('heading', { name: '민우님' })
-    fireEvent.click(screen.getByRole('button', { name: '프로필 수정' }))
     fireEvent.click(screen.getByRole('button', { name: '사진 다시 고르기' }))
 
     fireEvent.click(screen.getByRole('button', { name: '두 장' }))
-    fireEvent.click(screen.getByRole('button', { name: '저장' }))
+    fireEvent.click(screen.getByRole('button', { name: '스타일 저장' }))
     expect((await screen.findByRole('alert')).textContent).toContain('3장 이상')
     expect(fetchMock).toHaveBeenCalledTimes(1)
 
     fireEvent.click(screen.getByRole('button', { name: '세 장' }))
-    fireEvent.click(screen.getByRole('button', { name: '저장' }))
+    fireEvent.click(screen.getByRole('button', { name: '스타일 저장' }))
     expect(await screen.findByText('프로필을 저장했어요.')).toBeTruthy()
     expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toEqual({ lookIds: [1, 2, 3] })
   })
 
   it('취향이 없으면 미설정으로 보여주고 오류를 내지 않는다', async () => {
     fetchMock.mockResolvedValueOnce(Response.json({ data: { ...profile, styles: null } }))
-    render(<MypageEntry />)
+    renderEntry()
 
     expect(await screen.findByRole('heading', { name: '민우님' })).toBeTruthy()
-    expect(screen.getByText('스타일 0개', { exact: false })).toBeTruthy()
+    expect(screen.getAllByText('미설정').length).toBeGreaterThan(0)
   })
 
   it('프로필 저장에 실패하면 입력을 유지하고 성공으로 표시하지 않는다', async () => {
     fetchMock
       .mockResolvedValueOnce(Response.json({ data: profile }))
       .mockRejectedValueOnce(new Error('network'))
-    render(<MypageEntry />)
+    renderEntry()
     await screen.findByRole('heading', { name: '민우님' })
-    fireEvent.click(screen.getByRole('button', { name: '프로필 수정' }))
     fireEvent.change(screen.getByLabelText('닉네임'), { target: { value: '새 이름' } })
-    fireEvent.click(screen.getByRole('button', { name: '저장' }))
+    fireEvent.click(screen.getByRole('button', { name: '프로필 저장' }))
     expect(await screen.findByRole('alert')).toBeTruthy()
     expect((screen.getByLabelText('닉네임') as HTMLInputElement).value).toBe('새 이름')
     expect(screen.queryByText('프로필을 저장했어요.')).toBeNull()
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
+  it('퍼스널 컬러 재진단 버튼이 진단 화면으로 이동한다', async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ data: profile }))
+    renderEntry()
+    await screen.findByRole('heading', { name: '민우님' })
+    const button = screen.getByRole('button', { name: '퍼스널 컬러 재진단' })
+    expect(button.hasAttribute('disabled')).toBe(false)
+    fireEvent.click(button)
+    expect(await screen.findByText('재진단 화면')).toBeTruthy()
+  })
+
   it('소셜 회원에게는 비밀번호 변경 메뉴를 보여주지 않는다', async () => {
     fetchMock.mockResolvedValueOnce(Response.json({ data: { ...profile, provider: 'KAKAO' } }))
-    render(<MypageEntry />)
+    renderEntry()
     await screen.findByRole('heading', { name: '민우님' })
-    fireEvent.click(screen.getByRole('button', { name: '계정 기본 정보' }))
     expect(screen.queryByRole('button', { name: '비밀번호 변경' })).toBeNull()
   })
 
   it('회원 탈퇴는 확인 팝업에서 확인해야 진행한다', async () => {
     const withdraw = vi.fn(async () => {})
-    render(<MypageEntry services={withdrawServices(withdraw)} />)
+    renderEntry({ services: withdrawServices(withdraw) })
     await screen.findByRole('heading', { name: '민우님' })
 
     fireEvent.click(screen.getByRole('button', { name: '회원 탈퇴' }))
@@ -187,7 +209,7 @@ describe('마이페이지 조회', () => {
 
   it('회원 탈퇴를 취소하면 호출하지 않고 팝업을 닫는다', async () => {
     const withdraw = vi.fn(async () => {})
-    render(<MypageEntry services={withdrawServices(withdraw)} />)
+    renderEntry({ services: withdrawServices(withdraw) })
     await screen.findByRole('heading', { name: '민우님' })
 
     fireEvent.click(screen.getByRole('button', { name: '회원 탈퇴' }))
@@ -201,7 +223,7 @@ describe('마이페이지 조회', () => {
     const withdraw = vi.fn(async () => {
       throw new Error('실패')
     })
-    render(<MypageEntry services={withdrawServices(withdraw)} />)
+    renderEntry({ services: withdrawServices(withdraw) })
     await screen.findByRole('heading', { name: '민우님' })
 
     fireEvent.click(screen.getByRole('button', { name: '회원 탈퇴' }))
@@ -215,9 +237,8 @@ describe('마이페이지 조회', () => {
     fetchMock
       .mockResolvedValueOnce(Response.json({ data: profile }))
       .mockResolvedValueOnce(new Response(null, { status: 204 }))
-    render(<MypageEntry />)
+    renderEntry()
     await screen.findByRole('heading', { name: '민우님' })
-    fireEvent.click(screen.getByRole('button', { name: '계정 기본 정보' }))
     fireEvent.click(screen.getByRole('button', { name: '비밀번호 변경' }))
     fireEvent.change(screen.getByLabelText('현재 비밀번호'), { target: { value: 'oldpass123' } })
     fireEvent.change(screen.getByLabelText('새 비밀번호'), { target: { value: 'newpass123!' } })
