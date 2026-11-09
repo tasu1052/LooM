@@ -87,26 +87,32 @@ afterEach(() => {
 })
 
 describe('나의 옷장', () => {
-  it('전체 목록을 불러오고 탭 · 카테고리 칩 전환마다 다시 조회한다', async () => {
+  it('단벌 목록을 기본으로 불러오고 탭 · 카테고리 칩 전환마다 다시 조회한다', async () => {
     stubApi((url) => {
       if (url.startsWith('/api/outfits')) return page([])
-      if (url === '/api/closet?type=ALL&size=12')
-        return page([single(12, '셔츠'), set(7, { top: clothes(101, '셔츠') })])
       if (url === '/api/closet?type=SINGLE&size=12') return page([single(12, '셔츠')])
+      if (url === '/api/closet?type=SET&size=12')
+        return page([set(7, { top: clothes(101, '셔츠') })])
       if (url === '/api/closet?type=SINGLE&category=TOP&size=12') return page([])
       return undefined
     })
     renderEntry()
 
     await screen.findByText('셔츠')
-    expect(closetCalls()).toEqual(['/api/closet?type=ALL&size=12'])
+    // 전체 탭은 제거됐다 (S15P31A104-136)
+    expect(screen.queryByRole('tab', { name: '전체' })).toBeNull()
+    expect(closetCalls()).toEqual(['/api/closet?type=SINGLE&size=12'])
+
+    fireEvent.click(screen.getByRole('tab', { name: '세트' }))
+    await screen.findByRole('button', { name: '세트 7 삭제' })
 
     fireEvent.click(screen.getByRole('tab', { name: '단벌' }))
     await screen.findByRole('group', { name: '카테고리 필터' })
     fireEvent.click(screen.getByRole('button', { name: '상의' }))
     await screen.findByText(/옷장이 비어 있어요/)
     expect(closetCalls()).toEqual([
-      '/api/closet?type=ALL&size=12',
+      '/api/closet?type=SINGLE&size=12',
+      '/api/closet?type=SET&size=12',
       '/api/closet?type=SINGLE&size=12',
       '/api/closet?type=SINGLE&category=TOP&size=12',
     ])
@@ -116,7 +122,8 @@ describe('나의 옷장', () => {
     let deleted = false
     stubApi((url, init) => {
       if (url.startsWith('/api/outfits')) return page([])
-      if (url === '/api/closet?type=ALL&size=12') return page(deleted ? [] : [single(12, '셔츠')])
+      if (url === '/api/closet?type=SINGLE&size=12')
+        return page(deleted ? [] : [single(12, '셔츠')])
       if (url === '/api/closet/clothes/12' && init?.method === 'DELETE') {
         deleted = true
         return new Response(null, { status: 204 })
@@ -139,7 +146,8 @@ describe('나의 옷장', () => {
     let deleted = false
     stubApi((url, init) => {
       if (url.startsWith('/api/outfits')) return page([])
-      if (url === '/api/closet?type=ALL&size=12')
+      if (url === '/api/closet?type=SINGLE&size=12') return page([])
+      if (url === '/api/closet?type=SET&size=12')
         return page(
           deleted
             ? []
@@ -157,6 +165,7 @@ describe('나의 옷장', () => {
       return undefined
     })
     renderEntry()
+    fireEvent.click(await screen.findByRole('tab', { name: '세트' }))
 
     await screen.findByText(/판매 종료/)
     fireEvent.click(screen.getByRole('button', { name: '세트 7 삭제' }))
@@ -164,15 +173,15 @@ describe('나의 옷장', () => {
     fireEvent.click(screen.getByRole('button', { name: '삭제' }))
 
     await screen.findByText('옷장에서 삭제했어요')
-    await screen.findByText(/옷장이 비어 있어요/)
+    await screen.findByText(/담은 세트가 없어요/)
     expect(screen.queryByText('상의 · 셔츠')).toBeNull()
   })
 
   it('페이지네이션 — 다음 페이지로 가면 현재 페이지 것만 보여준다', async () => {
     stubApi((url) => {
       if (url.startsWith('/api/outfits')) return page([])
-      if (url === '/api/closet?type=ALL&size=12') return page([single(1, '셔츠')], 0, 2)
-      if (url === '/api/closet?type=ALL&page=1&size=12')
+      if (url === '/api/closet?type=SINGLE&size=12') return page([single(1, '셔츠')], 0, 2)
+      if (url === '/api/closet?type=SINGLE&page=1&size=12')
         return page([single(2, '슬랙스', 'BOTTOM')], 1, 2)
       return undefined
     })
@@ -213,7 +222,7 @@ describe('나의 옷장', () => {
               ]
             : [],
         )
-      if (url === '/api/closet?type=ALL&size=12')
+      if (url === '/api/closet?type=SINGLE&size=12')
         return page([single(12, '셔츠'), single(13, '슬랙스', 'BOTTOM')])
       return undefined
     })
@@ -259,7 +268,7 @@ describe('나의 옷장', () => {
                 },
               ],
         )
-      if (url === '/api/closet?type=ALL&size=12') return page([])
+      if (url === '/api/closet?type=SINGLE&size=12') return page([])
       return undefined
     })
     renderEntry()
@@ -279,13 +288,15 @@ describe('나의 옷장', () => {
       if (url === '/api/outfits' && init?.method === 'POST')
         return Response.json({ data: { outfitId: 6 } }, { status: 201 })
       if (url.startsWith('/api/outfits')) return page([])
-      if (url === '/api/closet?type=ALL&size=12')
+      if (url === '/api/closet?type=SINGLE&size=12') return page([])
+      if (url === '/api/closet?type=SET&size=12')
         return page([
           set(7, { top: clothes(101, '셔츠'), bottom: clothes(102, '슬랙스', 'BOTTOM') }),
         ])
       return undefined
     })
     renderEntry()
+    fireEvent.click(await screen.findByRole('tab', { name: '세트' }))
 
     fireEvent.click(await screen.findByRole('button', { name: '세트 7 코디에 담기' }))
     fireEvent.click(screen.getByRole('button', { name: '코디 생성하기' }))

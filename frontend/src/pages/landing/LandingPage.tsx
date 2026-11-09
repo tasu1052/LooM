@@ -143,10 +143,12 @@ function LandingHeader() {
 }
 
 function Hero() {
+  // 그리드 트랙 최소값은 0 — 캔버스의 aspect-[800/640]이 fr 배분을 밀어내
+  // 1024~1280px에서 텍스트 컬럼이 눌리고 CTA가 아래 스트립과 겹친다 (S15P31A104-137)
   return (
     <section
       aria-labelledby="landing-hero-title"
-      className="grid border-b border-line-strong lg:grid-cols-[640fr_800fr]"
+      className="grid border-b border-line-strong lg:grid-cols-[minmax(0,640fr)_minmax(0,800fr)]"
     >
       <div className="flex flex-col justify-center gap-7 px-5 py-14 lg:py-18 lg:pr-0 lg:pl-14">
         <p className="m-0 flex items-center gap-3.5">

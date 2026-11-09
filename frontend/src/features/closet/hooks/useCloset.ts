@@ -10,7 +10,7 @@ export type ClosetFilter = { type: ClosetType; category: ClosetCategory | null }
  * 페이지 단위라 items 는 현재 페이지 것만 담는다
  */
 export function useCloset() {
-  const [filter, setFilter] = useState<ClosetFilter>({ type: 'ALL', category: null })
+  const [filter, setFilter] = useState<ClosetFilter>({ type: 'SINGLE', category: null })
   const [page, setPage] = useState(0)
   const [attempt, setAttempt] = useState(0)
   // null = 이 페이지를 아직 못 받음 (로딩 또는 오류)
