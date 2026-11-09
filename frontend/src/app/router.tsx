@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import { AppLayout } from './layouts/AppLayout'
 import { AuthLayout } from './layouts/AuthLayout'
+import { NotFoundLayout } from './layouts/NotFoundLayout'
 import { LandingGate } from './guards/LandingGate'
 import { PublicOnly } from './guards/PublicOnly'
 import { RequireAuth } from './guards/RequireAuth'
@@ -94,7 +95,8 @@ export function AppRouter() {
             </Route>
           </Route>
         </Route>
-        <Route element={<AppLayout />}>
+        {/* 404 는 세션 상태에 맞는 셸 — 비로그인에 로그인 네비가 보이지 않게 (S15P31A104-138) */}
+        <Route element={<NotFoundLayout />}>
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
