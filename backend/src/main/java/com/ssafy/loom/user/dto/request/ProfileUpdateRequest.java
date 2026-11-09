@@ -4,9 +4,7 @@ import com.ssafy.loom.global.exception.BusinessException;
 import com.ssafy.loom.global.exception.ErrorCode;
 import com.ssafy.loom.global.response.ApiResponse.FieldReason;
 import com.ssafy.loom.global.type.Enums.AgeGroup;
-import com.ssafy.loom.global.type.Enums.Style;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,10 +18,10 @@ import tools.jackson.databind.JsonNode;
  * 검사한다. 상황(situations)은 추천 요청(RECOM-01)마다 고르므로 저장하지 않는다 — 보내도 무시한다.
  */
 public record ProfileUpdateRequest(
-        String username, AgeGroup ageGroup, List<Style> styles, String personalColor) {
+        String username, AgeGroup ageGroup, List<Integer> lookIds, String personalColor) {
 
     private static final Set<String> ALLOWED =
-            Set.of("username", "ageGroup", "styles", "personalColor");
+            Set.of("username", "ageGroup", "lookIds", "personalColor");
 
     /** 아직 FE 마이페이지가 보낼 수 있는 키. 받기만 하고 저장하지 않는다. */
     private static final Set<String> IGNORED = Set.of("situations");
@@ -59,7 +57,7 @@ public record ProfileUpdateRequest(
             }
         }
         AgeGroup ageGroup = enumValue(fields.get("ageGroup"), "ageGroup", AgeGroup.class, errors);
-        List<Style> styles = styles(fields.get("styles"), errors);
+        List<Integer> lookIds = lookIds(fields.get("lookIds"), errors);
         String personalColor = text(fields.get("personalColor"), "personalColor", errors);
         if (personalColor != null && personalColor.isBlank()) {
             errors.add(new FieldReason("personalColor", "퍼스널 컬러를 선택해주세요"));
@@ -67,7 +65,7 @@ public record ProfileUpdateRequest(
         if (!errors.isEmpty()) {
             throw invalid(errors);
         }
-        return new ProfileUpdateRequest(username, ageGroup, styles, personalColor);
+        return new ProfileUpdateRequest(username, ageGroup, lookIds, personalColor);
     }
 
     private static String text(JsonNode node, String field, List<FieldReason> errors) {
@@ -95,27 +93,24 @@ public record ProfileUpdateRequest(
         }
     }
 
-    private static List<Style> styles(JsonNode node, List<FieldReason> errors) {
+    /** 중복 · 없는 사진은 UserService 가 USER-02 와 같은 규칙으로 검사한다. */
+    private static List<Integer> lookIds(JsonNode node, List<FieldReason> errors) {
         if (node == null) {
             return null;
         }
-        if (!node.isArray() || node.isEmpty()) {
-            errors.add(new FieldReason("styles", "1개 이상 선택해주세요"));
+        if (!node.isArray() || node.size() < 3) {
+            errors.add(new FieldReason("lookIds", "사진을 3장 이상 골라주세요"));
             return null;
         }
-        List<Style> styles = new ArrayList<>();
+        List<Integer> lookIds = new ArrayList<>();
         for (JsonNode item : node) {
-            Style style = enumValue(item, "styles", Style.class, errors);
-            if (style == null) {
+            if (!item.isInt()) {
+                errors.add(new FieldReason("lookIds", "허용되지 않는 값입니다"));
                 return null;
             }
-            styles.add(style);
+            lookIds.add(item.asInt());
         }
-        if (new HashSet<>(styles).size() != styles.size()) {
-            errors.add(new FieldReason("styles", "중복된 스타일이 있습니다"));
-            return null;
-        }
-        return styles;
+        return lookIds;
     }
 
     private static BusinessException invalid(List<FieldReason> errors) {

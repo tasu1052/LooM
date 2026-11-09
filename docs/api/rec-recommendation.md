@@ -76,7 +76,7 @@ Content-Type: application/json
         "gender": "MALE",
         "ageGroup": "TWENTIES",
         "personalFit": "SLIM",
-        "styles": ["CASUAL_DAILY"],
+        "styles": { "CASUAL_BASIC": 0.18, "MINIMAL_MODERN": 0.25, "OTHER": 0.0 },
         "situations": ["DAILY", "WORK"],
         "personalColor": "SPRING_LIGHT"
       },
