@@ -83,7 +83,7 @@ export function TryOnStage({ state, canStart, onStart, onStop }: Props) {
       )}
       <div className="flex flex-wrap gap-3">
         {!running && (
-          <Button size="lg" onClick={onStart} disabled={!canStart}>
+          <Button size="lg" onClick={onStart} disabled={!canStart || state.dailyLimited}>
             {finished ? '다시 시작' : '착장 시작'}
           </Button>
         )}

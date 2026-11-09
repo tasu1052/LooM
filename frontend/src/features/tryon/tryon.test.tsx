@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { session } from '../../shared/auth/session'
 import TryOnPage from '../../pages/TryOnPage'
 import { TryOnSession, type TryOnEvent } from './signaling'
-import { useTryOn } from './useTryOn'
+import { TryOnStage } from './components/TryOnStage'
+import { useTryOn, type TryOnState } from './useTryOn'
 
 /** BE 프록시 흉내: 보낸 메시지를 모으고 서버 메시지를 밀어 넣는다 */
 class FakeSocket {
@@ -146,6 +147,21 @@ describe('TryOnSession (TRYON-01 시그널링)', () => {
     expect((events.at(-1) as { detail: string }).detail).toContain('로그인')
   })
 
+  // BE 사용량 상한 (S15P31A104-130 · 131)
+  it.each([
+    [4409, 'already-active', '다른 창에서 착장이 진행 중이에요'],
+    [4429, 'daily-limit', '오늘 착장 횟수를 모두 사용했어요'],
+    [4503, 'busy', '지금 이용자가 많아요'],
+  ])('사용량 상한 %i 로 닫히면 %s 안내, 웹캠을 멈추고 재연결하지 않는다', (code, limit, text) => {
+    const { events, media, socket } = startSession()
+    socket.open()
+    socket.serverClose(code)
+    expect(events.at(-1)).toMatchObject({ type: 'status', status: 'error', limit })
+    expect((events.at(-1) as { detail: string }).detail).toContain(text)
+    expect(media.track.stop).toHaveBeenCalled()
+    expect(FakeSocket.instances).toHaveLength(1)
+  })
+
   it('사용자가 끝내면 소켓을 1000 으로 닫고 웹캠을 멈춘다', () => {
     const { tryOn, media, socket, events } = startSession()
     socket.open()
@@ -181,6 +197,57 @@ describe('useTryOn', () => {
     grant(media)
     await vi.waitFor(() => expect(media.track.stop).toHaveBeenCalled())
     expect(FakeSocket.instances).toHaveLength(0)
+  })
+
+  it('오늘 횟수를 다 써서 4429 로 닫히면 다시 시작해도 연결하지 않는다', async () => {
+    vi.stubGlobal('isSecureContext', true)
+    vi.stubGlobal('WebSocket', FakeSocket)
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: async () => stream() } })
+    session.signIn({ accessToken: 'jwt', expiresIn: 1800, onboardingCompleted: true })
+    FakeSocket.instances = []
+
+    const { result } = renderHook(() => useTryOn())
+    await act(() => result.current.start(null))
+    act(() => FakeSocket.instances[0].serverClose(4429))
+
+    expect(result.current.state.dailyLimited).toBe(true)
+    expect(result.current.state.message).toContain('오늘 착장 횟수')
+    await act(() => result.current.start(null))
+    expect(FakeSocket.instances).toHaveLength(1)
+    expect(result.current.state.phase).toBe('error')
+  })
+})
+
+describe('TryOnStage', () => {
+  afterEach(cleanup)
+
+  const finished = (dailyLimited: boolean): TryOnState => ({
+    phase: 'error',
+    message: dailyLimited
+      ? '오늘 착장 횟수를 모두 사용했어요. 내일 다시 이용해주세요.'
+      : '연결이 끊겼어요.',
+    queue: null,
+    seconds: 0,
+    remaining: null,
+    imageNotice: '',
+    localStream: null,
+    remoteTrack: null,
+    dailyLimited,
+  })
+
+  it('4429 로 끝나면 안내를 보이고 다시 시작 버튼을 끈다', () => {
+    render(<TryOnStage state={finished(true)} canStart onStart={vi.fn()} onStop={vi.fn()} />)
+    expect(screen.getByRole('alert').textContent).toContain('오늘 착장 횟수')
+    expect((screen.getByRole('button', { name: '다시 시작' }) as HTMLButtonElement).disabled).toBe(
+      true,
+    )
+  })
+
+  it('다른 이유로 끝나면 다시 시작할 수 있다', () => {
+    render(<TryOnStage state={finished(false)} canStart onStart={vi.fn()} onStop={vi.fn()} />)
+    expect((screen.getByRole('button', { name: '다시 시작' }) as HTMLButtonElement).disabled).toBe(
+      false,
+    )
   })
 })
 
