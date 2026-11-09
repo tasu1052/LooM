@@ -6,11 +6,11 @@ from app.core.config import settings
 from app.services.recommend import Candidate
 
 # V5 (#81): tagging tables dropped, Jev verdicts live on clothes as JSONB.
-# fit/season/style -> {choice, confidence, probabilities}; situation -> per-situation 0~1 scores.
+# fit/season/style -> {choice, confidence, probabilities}; style.probabilities feeds the taste-vector score (-122); situation -> per-situation 0~1 scores.
 # Personal color matching uses clothes.signature_color (#RRGGBB) against the user's tone palette.
 _SQL = """
 SELECT c.clothes_id, c.price,
-       c.fit->>'choice', c.season->>'choice', c.style->>'choice',
+       c.fit->>'choice', c.season->>'choice', c.style->>'choice', c.style->'probabilities',
        c.situation, c.signature_color
 FROM clothes c
 WHERE c.deleted_at IS NULL
@@ -31,7 +31,16 @@ _palette_cache: dict[str, frozenset[str]] = {}
 
 def _rows_to_candidates(rows) -> list[Candidate]:
     return [
-        Candidate(r[0], Decimal(r[1]), r[2], r[3], {r[4]} if r[4] else set(), r[5] or {}, r[6])
+        Candidate(
+            r[0],
+            Decimal(r[1]),
+            r[2],
+            r[3],
+            {r[4]} if r[4] else set(),
+            r[6] or {},
+            r[7],
+            {k: float(v) for k, v in (r[5] or {}).items()},
+        )
         for r in rows
     ]
 
