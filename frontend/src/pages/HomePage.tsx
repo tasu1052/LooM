@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { getProfile } from '../features/mypage/api'
-import { BUDGET_OPTIONS, type RecommendConditions } from '../features/recommend/types'
+import {
+  BUDGET_OPTIONS,
+  SEASON_OPTIONS,
+  type RecommendConditions,
+} from '../features/recommend/types'
 import { SITUATION_OPTIONS } from '../shared/types/preferences'
 
 export default function HomePage({ preview = false }: { preview?: boolean }) {
@@ -51,7 +55,7 @@ export default function HomePage({ preview = false }: { preview?: boolean }) {
                   situation: conditions.situation === option.value ? null : option.value,
                 })
               }
-              className="border-0 bg-transparent p-0 text-body-small text-fg-secondary aria-pressed:text-fg"
+              className="border-0 bg-transparent p-0 text-body-small text-fg-secondary aria-pressed:font-bold aria-pressed:text-fg"
             >
               {option.label}
             </button>
@@ -80,7 +84,7 @@ export default function HomePage({ preview = false }: { preview?: boolean }) {
                   budget: conditions.budget === option.value ? null : option.value,
                 })
               }
-              className="border-0 bg-transparent p-0 text-body-small text-fg-secondary aria-pressed:text-fg"
+              className="border-0 bg-transparent p-0 text-body-small text-fg-secondary aria-pressed:font-bold aria-pressed:text-fg"
             >
               {option.label}
             </button>
@@ -91,6 +95,35 @@ export default function HomePage({ preview = false }: { preview?: boolean }) {
             className="ml-auto border-0 bg-transparent p-0 text-body-caption text-fg-muted"
           >
             예산 지우기
+          </button>
+        </fieldset>
+        <fieldset className="m-0 flex flex-wrap items-center gap-x-6 gap-y-3 border-0 border-b border-solid border-line-subtle py-5">
+          <legend className="sr-only">시즌</legend>
+          <span aria-hidden className="w-20 font-mono text-label-mono uppercase text-fg-muted">
+            Season
+          </span>
+          {SEASON_OPTIONS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={conditions.season === option.value}
+              onClick={() =>
+                setConditions({
+                  ...conditions,
+                  season: conditions.season === option.value ? null : option.value,
+                })
+              }
+              className="border-0 bg-transparent p-0 text-body-small text-fg-secondary aria-pressed:font-bold aria-pressed:text-fg"
+            >
+              {option.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => setConditions({ ...conditions, season: null })}
+            className="ml-auto border-0 bg-transparent p-0 text-body-caption text-fg-muted"
+          >
+            시즌 지우기
           </button>
         </fieldset>
       </div>
