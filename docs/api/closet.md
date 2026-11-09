@@ -15,7 +15,7 @@
 ## 공통
 
 - 단품(`closet_clothes`) 과 세트(`closet_outfits`) 는 서로 독립. 삭제 연쇄 없음, 전부 hard delete (#60)
-- 세트의 `clothesList` 는 카테고리 키 객체 `{"top":101,"bottom":102,"outer":103}` — `cody.clothes_list` 와 같은 형식. 슬롯 키는 `top` `bottom` `outer` `shoes` `hat`, `top` · `bottom` 필수
+- 세트의 `clothesList` 는 카테고리 키 객체 `{"top":101,"bottom":102,"outer":103}` — `cody.clothes_list` 와 같은 형식. 슬롯 키는 `top` `bottom` `outer` `shoes` `hat`, 필수 슬롯 없음 — 1개 이상 (#100)
 - 응답의 의류 요약 `ClothesSummary`: `clothesId` `name` `price`(KRW 문자열, #61) `imageUrl` `purchaseUrl` `category`(`TOP`·`BOTTOM`) `available`. 담은 뒤 soft delete 된 의류는 `available: false` 에 `clothesId` 만 남는다 (API.md 1.6)
 - 타인 소유 · 없음은 모두 `404 RESOURCE_NOT_FOUND` (#62)
 

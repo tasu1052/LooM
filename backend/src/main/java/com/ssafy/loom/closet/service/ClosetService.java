@@ -129,11 +129,10 @@ public class ClosetService {
         closetOutfitRepository.delete(entry);
     }
 
-    /** 슬롯 키는 SLOTS 안, top · bottom 필수, 값 null 금지 (#32). 세트 · 코디 공용. */
+    /** 슬롯 키는 SLOTS 안, 1개 이상, 값 null 금지 (#100 — top · bottom 필수 폐기). 세트 · 코디 공용. */
     public static void requireSlots(Map<String, Integer> clothesIds) {
-        if (!SLOTS.containsAll(clothesIds.keySet())
-                || !clothesIds.containsKey("top")
-                || !clothesIds.containsKey("bottom")
+        if (clothesIds.isEmpty()
+                || !SLOTS.containsAll(clothesIds.keySet())
                 || clothesIds.values().stream().anyMatch(Objects::isNull)) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR);
         }
