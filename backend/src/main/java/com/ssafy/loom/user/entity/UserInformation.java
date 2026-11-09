@@ -97,6 +97,12 @@ public class UserInformation {
         this.updatedAt = now;
     }
 
+    /** 피드백 보정한 취향으로 바꾼다 (#93). 고른 사진 id 는 그대로 둔다. */
+    public void updateStyle(Map<String, Double> style, LocalDateTime now) {
+        this.style = style;
+        this.updatedAt = now;
+    }
+
     /** 온보딩 값으로 전체 교체 (USER-02). 성별 · 연령대는 가입 값을 유지한다 (#73). */
     public void applyOnboarding(
             BigDecimal heightCm,
