@@ -15,11 +15,6 @@ export default function HomePage({ preview = false }: { preview?: boolean }) {
     season: null,
     budget: null,
   })
-  const date = new Intl.DateTimeFormat('en-US', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-  }).format(new Date())
   useEffect(() => {
     if (preview) return
     const controller = new AbortController()
@@ -33,8 +28,7 @@ export default function HomePage({ preview = false }: { preview?: boolean }) {
   return (
     <section className="mx-auto flex max-w-6xl flex-col gap-12">
       <div className="mx-auto w-full max-w-5xl py-20 max-md:pt-5 max-md:pb-8">
-        <p className="font-mono text-label-mono uppercase text-fg-muted">{date}</p>
-        <h1 className="mt-8 mb-10 text-heading-page text-fg max-md:mt-5 max-md:text-heading-panel">
+        <h1 className="mb-10 text-heading-page text-fg max-md:text-heading-panel">
           {name && `${name}님, `}오늘은 {situation ? `${situation} 룩을` : '어떤 룩을'}
           <br />
           {budget ? `${budget}에서` : '나만의 취향으로'} 엮어볼까요?
