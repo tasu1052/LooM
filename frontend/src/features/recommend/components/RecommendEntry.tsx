@@ -6,6 +6,7 @@ import { Button } from '../../../shared/ui/Button'
 import { Stepper } from '../../../shared/ui/Stepper'
 import { useToast } from '../../../shared/ui/toastContext'
 import { addClosetClothes, addClosetOutfit, createRecommendation, sendFeedback } from '../api'
+import { firstPage, nextPage, PAGE_SIZE, type CandidatePage } from '../candidatePages'
 import { INITIAL_ORDER } from '../order'
 import {
   STEPS,
@@ -25,6 +26,7 @@ type Phase = { name: 'condition' } | { name: 'step'; index: number } | { name: '
 /**
  * 단계별 추천 흐름. 순서 선택 → 상의와 하의, 선택한 경우 아우터 → 완성.
  * 뒷 단계 요청에 앞 단계 선택을 selectedItems 로 누적한다 (#46).
+ * 한 단계 후보는 최대 40개를 받아 8개씩 보여준다. "다른 추천 보기" 는 API 를 다시 부르지 않는다 (#96).
  */
 export function RecommendEntry() {
   const navigate = useNavigate()
@@ -40,6 +42,7 @@ export function RecommendEntry() {
   const [order, setOrder] = useState(INITIAL_ORDER)
   const [selected, setSelected] = useState<Partial<Record<StepCategory, RecommendItem>>>({})
   const [items, setItems] = useState<RecommendItem[] | null>(null)
+  const [shown, setShown] = useState<CandidatePage | null>(null)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [feedbacks, setFeedbacks] = useState<Record<number, Feedback>>({})
@@ -72,7 +75,9 @@ export function RecommendEntry() {
       controller.signal,
     )
       .then((result) => {
-        if (!controller.signal.aborted) setItems(result.items)
+        if (controller.signal.aborted) return
+        setItems(result.items)
+        setShown(firstPage(result.items))
       })
       .catch((err: unknown) => {
         if (controller.signal.aborted) return
@@ -98,12 +103,18 @@ export function RecommendEntry() {
 
   function resetResults() {
     setItems(null)
+    setShown(null)
     setError('')
   }
 
   function retry() {
     resetResults()
     setAttempt((n) => n + 1)
+  }
+
+  /** 받아 둔 후보에서 아직 안 본 8개 (#96). API 호출 없음 → recommendations 행이 늘지 않는다 */
+  function showOthers() {
+    if (items && shown) setShown(nextPage(items, shown))
   }
 
   function goNext(index: number, next: Partial<Record<StepCategory, RecommendItem>>) {
@@ -227,9 +238,11 @@ export function RecommendEntry() {
           >
             이전
           </Button>
-          <Button variant="secondary" size="md" disabled={items === null && !error} onClick={retry}>
-            다른 추천 보기
-          </Button>
+          {items !== null && items.length > PAGE_SIZE && (
+            <Button variant="secondary" size="md" onClick={showOthers}>
+              다른 추천 보기
+            </Button>
+          )}
           {!current.required && (
             <Button variant="secondary" size="md" onClick={() => goNext(index, selected)}>
               건너뛰기
@@ -265,9 +278,9 @@ export function RecommendEntry() {
           </Button>
         </div>
       )}
-      {items !== null && items.length > 0 && (
+      {shown !== null && shown.page.length > 0 && (
         <ul className="m-0 grid list-none grid-cols-2 gap-6 p-0 md:grid-cols-4">
-          {items.map((item) => (
+          {shown.page.map((item) => (
             <CandidateCard
               key={item.clothesId}
               item={item}
