@@ -5,13 +5,13 @@ import com.ssafy.loom.global.type.Enums.AuthProvider;
 import com.ssafy.loom.global.type.Enums.Fit;
 import com.ssafy.loom.global.type.Enums.Gender;
 import com.ssafy.loom.global.type.Enums.Situation;
-import com.ssafy.loom.global.type.Enums.Style;
 import com.ssafy.loom.user.entity.User;
 import com.ssafy.loom.user.entity.UserInformation;
 import java.math.BigDecimal;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
 
 /**
  * USER-01 (docs/api/user.md). 필드명은 FE mypage/types.ts UserProfile 과 같다. provider 는 가입 방식 — EMAIL 이
@@ -23,7 +23,7 @@ public record MyInfoResponse(
         AuthProvider provider,
         String createdAt,
         Information information,
-        List<Style> styles,
+        Map<String, Double> styles,
         List<Situation> situations,
         boolean onboardingCompleted) {
 
@@ -54,7 +54,10 @@ public record MyInfoResponse(
     }
 
     public static MyInfoResponse of(
-            User user, UserInformation info, List<Style> styles, List<Situation> situations) {
+            User user,
+            UserInformation info,
+            Map<String, Double> styles,
+            List<Situation> situations) {
         return new MyInfoResponse(
                 user.getEmail(),
                 user.getUsername(),

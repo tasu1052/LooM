@@ -14,13 +14,6 @@ public final class Enums {
         HAT
     }
 
-    public enum Style {
-        FORMAL_CLASSIC,
-        CASUAL_DAILY,
-        STREET_HIPHOP,
-        AMEKAJI_GORPCORE
-    }
-
     public enum Situation {
         DAILY,
         WORK,
