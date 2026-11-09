@@ -1,4 +1,4 @@
-import { act, cleanup, render, renderHook, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { session } from '../../shared/auth/session'
@@ -186,8 +186,8 @@ describe('useTryOn', () => {
 
 describe('TryOnPage', () => {
   const fetchMock = vi.fn<typeof fetch>()
-  const outfit = {
-    outfitId: 5,
+  const outfitOf = (outfitId: number) => ({
+    outfitId,
     closetOutfitId: null,
     createdAt: '2026-11-05T00:00:00Z',
     clothesList: {
@@ -201,13 +201,15 @@ describe('TryOnPage', () => {
         available: true,
       },
     },
-  }
+  })
+  // 최신순 목록: #7 · #5 · #3
+  const outfits = [outfitOf(7), outfitOf(5), outfitOf(3)]
 
   beforeEach(() => {
     vi.stubGlobal('fetch', fetchMock)
     fetchMock.mockResolvedValue(
       Response.json({
-        data: { items: [outfit], page: 0, size: 100, totalElements: 1, totalPages: 1 },
+        data: { items: outfits, page: 0, size: 100, totalElements: 3, totalPages: 1 },
       }),
     )
     session.signIn({ accessToken: 'jwt', expiresIn: 1800, onboardingCompleted: true })
@@ -217,17 +219,36 @@ describe('TryOnPage', () => {
     session.signOut()
   })
 
-  it('코디 목록을 불러와 ?outfitId 코디를 고른 상태로 시작 버튼을 켠다', async () => {
+  it('코디 목록을 불러와 ?outfitId 코디를 첫 장으로 보여주고 시작 버튼을 켠다', async () => {
     render(
       <MemoryRouter initialEntries={['/try-on?outfitId=5']}>
         <TryOnPage />
       </MemoryRouter>,
     )
-    const card = await screen.findByRole('button', { name: /코디 #5/ })
-    expect(card.getAttribute('aria-pressed')).toBe('true')
+    expect((await screen.findByText(/코디 #5/)).textContent).toContain('2 / 3')
     expect((screen.getByRole('button', { name: '착장 시작' }) as HTMLButtonElement).disabled).toBe(
       false,
     )
     expect(String(fetchMock.mock.calls[0][0])).toContain('/outfits?page=0&size=100')
+  })
+
+  it('‹ › 버튼과 ← → 키로 한 장씩 넘기고, 끝에서는 버튼이 꺼진다', async () => {
+    render(
+      <MemoryRouter initialEntries={['/try-on?outfitId=5']}>
+        <TryOnPage />
+      </MemoryRouter>,
+    )
+    await screen.findByText(/코디 #5/)
+    const next = screen.getByRole('button', { name: '다음 코디' }) as HTMLButtonElement
+    const prev = screen.getByRole('button', { name: '이전 코디' }) as HTMLButtonElement
+
+    fireEvent.click(next)
+    expect(screen.getByText(/코디 #3/).textContent).toContain('3 / 3')
+    expect(next.disabled).toBe(true)
+
+    fireEvent.keyDown(document, { key: 'ArrowLeft' })
+    fireEvent.keyDown(document, { key: 'ArrowLeft' })
+    expect(screen.getByText(/코디 #7/).textContent).toContain('1 / 3')
+    expect(prev.disabled).toBe(true)
   })
 })
