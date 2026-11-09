@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { getProfile } from '../features/mypage/api'
-import { BUDGET_OPTIONS, type RecommendConditions } from '../features/recommend/types'
+import {
+  BUDGET_OPTIONS,
+  SEASON_OPTIONS,
+  type RecommendConditions,
+} from '../features/recommend/types'
 import { SITUATION_OPTIONS } from '../shared/types/preferences'
 
 export default function HomePage({ preview = false }: { preview?: boolean }) {
@@ -11,11 +15,6 @@ export default function HomePage({ preview = false }: { preview?: boolean }) {
     season: null,
     budget: null,
   })
-  const date = new Intl.DateTimeFormat('en-US', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-  }).format(new Date())
   useEffect(() => {
     if (preview) return
     const controller = new AbortController()
@@ -25,13 +24,14 @@ export default function HomePage({ preview = false }: { preview?: boolean }) {
     return () => controller.abort()
   }, [preview])
   const situation = SITUATION_OPTIONS.find((option) => option.value === conditions.situation)?.label
+  const season = SEASON_OPTIONS.find((option) => option.value === conditions.season)?.label
   const budget = BUDGET_OPTIONS.find((option) => option.value === conditions.budget)?.label
+  const look = [season, situation].filter(Boolean).join(' ')
   return (
-    <section className="mx-auto flex max-w-6xl flex-col gap-12">
-      <div className="mx-auto w-full max-w-5xl py-20 max-md:pt-5 max-md:pb-8">
-        <p className="font-mono text-label-mono uppercase text-fg-muted">{date}</p>
-        <h1 className="mt-8 mb-10 text-heading-page text-fg max-md:mt-5 max-md:text-heading-panel">
-          {name && `${name}님, `}오늘은 {situation ? `${situation} 룩을` : '어떤 룩을'}
+    <section className="home-page mx-auto flex max-w-6xl flex-col gap-12">
+      <div className="home-intro mx-auto w-full max-w-5xl py-20 max-md:pt-5 max-md:pb-8">
+        <h1 className="mb-10 text-heading-page text-fg max-md:text-heading-panel">
+          {name && `${name}님, `}오늘은 {look ? `${look} 룩을` : '어떤 룩을'}
           <br />
           {budget ? `${budget}에서` : '나만의 취향으로'} 엮어볼까요?
         </h1>
@@ -51,7 +51,7 @@ export default function HomePage({ preview = false }: { preview?: boolean }) {
                   situation: conditions.situation === option.value ? null : option.value,
                 })
               }
-              className="border-0 bg-transparent p-0 text-body-small text-fg-secondary aria-pressed:text-fg"
+              className="border-0 bg-transparent p-0 text-body-small text-fg-secondary aria-pressed:font-bold aria-pressed:text-fg"
             >
               {option.label}
             </button>
@@ -80,7 +80,7 @@ export default function HomePage({ preview = false }: { preview?: boolean }) {
                   budget: conditions.budget === option.value ? null : option.value,
                 })
               }
-              className="border-0 bg-transparent p-0 text-body-small text-fg-secondary aria-pressed:text-fg"
+              className="border-0 bg-transparent p-0 text-body-small text-fg-secondary aria-pressed:font-bold aria-pressed:text-fg"
             >
               {option.label}
             </button>
@@ -91,6 +91,35 @@ export default function HomePage({ preview = false }: { preview?: boolean }) {
             className="ml-auto border-0 bg-transparent p-0 text-body-caption text-fg-muted"
           >
             예산 지우기
+          </button>
+        </fieldset>
+        <fieldset className="m-0 flex flex-wrap items-center gap-x-6 gap-y-3 border-0 border-b border-solid border-line-subtle py-5">
+          <legend className="sr-only">시즌</legend>
+          <span aria-hidden className="w-20 font-mono text-label-mono uppercase text-fg-muted">
+            Season
+          </span>
+          {SEASON_OPTIONS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={conditions.season === option.value}
+              onClick={() =>
+                setConditions({
+                  ...conditions,
+                  season: conditions.season === option.value ? null : option.value,
+                })
+              }
+              className="border-0 bg-transparent p-0 text-body-small text-fg-secondary aria-pressed:font-bold aria-pressed:text-fg"
+            >
+              {option.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => setConditions({ ...conditions, season: null })}
+            className="ml-auto border-0 bg-transparent p-0 text-body-caption text-fg-muted"
+          >
+            시즌 지우기
           </button>
         </fieldset>
       </div>

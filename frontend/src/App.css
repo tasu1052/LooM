@@ -5,6 +5,20 @@
 .app-main {
   padding: 56px;
 }
+@media (min-width: 768px) and (max-height: 900px) {
+  .app-main:has(> .home-page) {
+    padding-block: var(--space-8) var(--space-2);
+  }
+  .home-page {
+    gap: var(--space-4);
+  }
+  .home-intro {
+    padding-block: var(--space-9) calc(var(--space-9) + var(--space-1));
+  }
+  .home-intro fieldset {
+    padding-block: var(--space-3);
+  }
+}
 .page-frame {
   max-width: 1120px;
   margin: auto;
