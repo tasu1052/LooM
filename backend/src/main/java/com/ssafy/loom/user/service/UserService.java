@@ -16,7 +16,6 @@ import com.ssafy.loom.user.dto.response.MyInfoResponse;
 import com.ssafy.loom.user.dto.response.OnboardingLookResponse;
 import com.ssafy.loom.user.dto.response.RecommendProfile;
 import com.ssafy.loom.user.entity.OnboardingLook;
-import com.ssafy.loom.user.entity.StyleVectors;
 import com.ssafy.loom.user.entity.User;
 import com.ssafy.loom.user.entity.UserInformation;
 import com.ssafy.loom.user.repository.OnboardingLookRepository;
@@ -48,6 +47,7 @@ public class UserService {
     private final Clock clock;
     private final ApplicationEventPublisher eventPublisher;
     private final UserDataPurger userDataPurger;
+    private final TasteService tasteService;
 
     /** 가입 이력이 있는 이메일인가. USER-05 로 탈퇴한 회원은 이메일을 덮어써서 걸리지 않는다 (#89). */
     public boolean isEmailTaken(String email) {
@@ -201,7 +201,8 @@ public class UserService {
                         .orElseGet(() -> UserInformation.ofSignup(userId, null, null, now));
         info.applyOnboarding(
                 request.heightCm(), request.weightKg(), request.personalFit(), color, now);
-        info.applyLooks(request.lookIds(), styleOf(info.getGender(), request.lookIds()), now);
+        info.applyLooks(
+                request.lookIds(), styleOf(userId, info.getGender(), request.lookIds()), now);
         userInformationRepository.save(info);
         return getMyInfo(userId);
     }
@@ -221,8 +222,8 @@ public class UserService {
                 .toList();
     }
 
-    /** 고른 사진들의 스타일 확률 평균 (#91 #92). 중복 · 없는 · 비활성 · 다른 성별 사진이면 400. */
-    private Map<String, Double> styleOf(Gender gender, List<Integer> lookIds) {
+    /** 고른 사진 + 기존 피드백으로 취향 벡터 (#91 #92 #93). 중복 · 없는 · 비활성 · 다른 성별 사진이면 400. */
+    private Map<String, Double> styleOf(Integer userId, Gender gender, List<Integer> lookIds) {
         List<OnboardingLook> looks =
                 onboardingLookRepository.findAllById(lookIds).stream()
                         .filter(look -> look.isSelectableBy(gender))
@@ -232,7 +233,7 @@ public class UserService {
                     ErrorCode.VALIDATION_ERROR,
                     List.of(new FieldReason("lookIds", "고를 수 없는 사진이 있습니다")));
         }
-        return StyleVectors.average(looks.stream().map(OnboardingLook::getProbabilities).toList());
+        return tasteService.taste(userId, looks);
     }
 
     private PersonalColor findColor(String code) {
@@ -267,7 +268,9 @@ public class UserService {
             info.updateProfile(request.ageGroup(), color, now);
             if (request.lookIds() != null) {
                 info.applyLooks(
-                        request.lookIds(), styleOf(info.getGender(), request.lookIds()), now);
+                        request.lookIds(),
+                        styleOf(userId, info.getGender(), request.lookIds()),
+                        now);
             }
             userInformationRepository.save(info);
         }

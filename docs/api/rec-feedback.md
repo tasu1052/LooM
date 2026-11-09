@@ -1,8 +1,11 @@
 # RECOM-03 · 04 좋아요 · 싫어요
 
-> 색인 [rec.md](rec.md) · 공통 계약 [../API.md](../API.md) · Jira S15P31A104-54 · 결정 #30 #54 #62
+> 색인 [rec.md](rec.md) · 공통 계약 [../API.md](../API.md) · Jira S15P31A104-54 · S15P31A104-128 · 결정 #30 #54 #62 #93
 
-두 API 는 `feedback` 값만 다르다 (`LIKE` · `DISLIKE`). 의류 1개당 사용자 1명이 **1회만** 등록, 변경 · 취소 불가 (#54). 등록된 피드백은 RECOM-01 호출 시 AI 에 전달되어 가중치로 쓰인다 (LIKE ×1.1 · DISLIKE ×0.5, [rec.md BE↔AI](rec.md)).
+두 API 는 `feedback` 값만 다르다 (`LIKE` · `DISLIKE`). 의류 1개당 사용자 1명이 **1회만** 등록, 변경 · 취소 불가 (#54). 등록된 피드백은 두 곳에 쓰인다.
+
+- **취향 벡터 보정 (#93, 좋아요만):** 좋아요 등록과 같은 트랜잭션에서 `user_information.style` 을 고른 사진 + 지금까지의 좋아요로 다시 계산한다 (좋아요 무게 `loom.recommend.like-weight` 기본 0.5). 다음 추천부터 반영. **싫어요는 취향을 바꾸지 않는다** — "이 옷이 별로" 이지 "이 스타일이 싫다" 가 아니므로
+- **AI 가중치:** RECOM-01 호출 시 AI 에 전달되어 해당 옷 점수에 곱한다 (LIKE ×1.1 · DISLIKE ×0.5, [rec.md BE↔AI](rec.md))
 
 ## RECOM-03 좋아요 등록
 
@@ -40,7 +43,7 @@ Authorization: Bearer {accessToken}
 - 통과하면 `recommendation_feedback` 에 `feedback = LIKE` 1행 INSERT
 - 동시 요청이 `UNIQUE(user_id, clothes_id)` 에 걸리면 같은 `409`
 - 추천 결과(`recommendations`) 와 무관. 추천 없이도 등록 가능 (의류 단위)
-- Transaction: 존재 확인 + INSERT 한 트랜잭션
+- Transaction: 존재 확인 + INSERT + 취향 벡터 재계산 한 트랜잭션. 고른 사진이 없는 사용자는 벡터를 바꾸지 않는다 (#93)
 
 ### Response
 
@@ -68,7 +71,7 @@ Authorization: Bearer {accessToken}
 ### Backend 메모
 
 ```text
-Transaction 범위: FeedbackService.register (readOnly=false)
+Transaction 범위: FeedbackService.register (readOnly=false) → TasteService.refresh 로 user_information.style 갱신
 멱등성 / 재전송 제한: 멱등 아님 — 2회째는 409
 외부 API: 없음
 Index: UNIQUE(user_id, clothes_id) 가 조회 인덱스 겸함
@@ -76,7 +79,7 @@ Index: UNIQUE(user_id, clothes_id) 가 조회 인덱스 겸함
 
 ### AI 메모
 
-> 해당 없음 — 저장만. 소비는 RECOM-01 의 `likes` · `dislikes` 입력.
+> 해당 없음 — AI 는 RECOM-01 의 `likes` · `dislikes` 와 BE 가 보정한 `user.styles` 를 받기만 한다.
 
 ### 테스트 체크리스트
 
@@ -121,6 +124,7 @@ Authorization: Bearer {accessToken}
 ### 처리 기준
 
 RECOM-03 과 동일, `feedback = DISLIKE` 로 INSERT. 이미 LIKE 가 있어도 `409` (뒤집기 불가, #54).
+취향 벡터는 다시 계산하지 않는다 (#93) — 그 옷만 RECOM-01 에서 AI 가 ×0.5.
 
 ### Response
 
@@ -141,7 +145,7 @@ RECOM-03 과 동일. DISLIKE 한 의류는 다음 추천에서 제외되지 않�
 ### Backend 메모
 
 ```text
-RECOM-03 과 동일 (같은 FeedbackService.register, 값만 DISLIKE)
+RECOM-03 과 동일 (같은 FeedbackService.register, 값만 DISLIKE). TasteService.refresh 는 호출하지 않음
 ```
 
 ### AI 메모
