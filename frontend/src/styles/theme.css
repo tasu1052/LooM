@@ -102,6 +102,21 @@
     }
   }
 
+  /* 대기 점 애니메이션. animate-dot-1·2·3 — 진행 중 모달의 점 세 개가 시차를 두고 깜빡인다 */
+  --animate-dot-1: loom-dot-blink 1200ms var(--ease-out) infinite both;
+  --animate-dot-2: loom-dot-blink 1200ms var(--ease-out) 200ms infinite both;
+  --animate-dot-3: loom-dot-blink 1200ms var(--ease-out) 400ms infinite both;
+  @keyframes loom-dot-blink {
+    0%,
+    60%,
+    100% {
+      opacity: 0.2;
+    }
+    30% {
+      opacity: 1;
+    }
+  }
+
   /*
    * 텍스트 스타일 — Figma Foundations(54:714) 이름 그대로, kebab-case.
    * `text-heading-page` 하나가 크기 · 행간 · 자간 · 굵기를 준다.

@@ -1,7 +1,6 @@
 package com.ssafy.loom.user.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
@@ -12,8 +11,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.ssafy.loom.color.entity.PersonalColor;
 import com.ssafy.loom.color.repository.PersonalColorRepository;
 import com.ssafy.loom.global.security.JwtProvider;
+import com.ssafy.loom.user.OnboardingLookFixture;
 import jakarta.persistence.EntityManager;
 import java.time.LocalDateTime;
+import org.hamcrest.CustomTypeSafeMatcher;
+import org.hamcrest.Matcher;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,10 +35,10 @@ class UserOnboardingApiTest {
 
     private static final LocalDateTime JOINED = LocalDateTime.of(2026, 10, 29, 3, 0);
 
-    private static final String BODY =
+    private static final String TEMPLATE =
             """
             {"heightCm": 172.5, "weightKg": null, "personalFit": "STANDARD",
-             "styles": ["CASUAL_DAILY", "STREET_HIPHOP"],
+             "lookIds": LOOKS,
              "personalColor": "SUMMER_COOL"}
             """;
 
@@ -47,9 +49,22 @@ class UserOnboardingApiTest {
     @MockitoSpyBean PersonalColorRepository personalColorRepository;
 
     int userId;
+    int look1;
+    int look2;
+    int look3;
+    String lookIds;
+    String body;
 
     @BeforeEach
     void setUp() {
+        OnboardingLookFixture.clear(jdbc);
+        look1 = OnboardingLookFixture.insert(jdbc, "a", "FEMALE", "{\"MINIMAL_MODERN\": 1.0}", 1);
+        look2 =
+                OnboardingLookFixture.insert(
+                        jdbc, "b", "FEMALE", "{\"CASUAL_BASIC\": 0.5, \"OTHER\": 0.5}", 2);
+        look3 = OnboardingLookFixture.insert(jdbc, "c", "FEMALE", "{\"CASUAL_BASIC\": 1.0}", 3);
+        lookIds = "[" + look1 + ", " + look2 + ", " + look3 + "]";
+        body = TEMPLATE.replace("LOOKS", lookIds);
         String mine = " IN (SELECT user_id FROM users WHERE email LIKE '%@onboarding.test')";
         jdbc.update("DELETE FROM user_information WHERE user_id" + mine);
         jdbc.update("DELETE FROM users WHERE email LIKE '%@onboarding.test'");
@@ -72,7 +87,7 @@ class UserOnboardingApiTest {
 
     @Test
     void 저장하면_프로필을_돌려주고_가입_성별_연령대는_유지된다() throws Exception {
-        saveOnboarding(userId, BODY)
+        saveOnboarding(userId, body)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.information.gender").value("FEMALE"))
                 .andExpect(jsonPath("$.data.information.ageGroup").value("EARLY_TWENTIES"))
@@ -80,31 +95,45 @@ class UserOnboardingApiTest {
                 .andExpect(jsonPath("$.data.information.weightKg").isEmpty())
                 .andExpect(jsonPath("$.data.information.personalFit").value("STANDARD"))
                 .andExpect(jsonPath("$.data.information.personalColor").value("SUMMER_COOL"))
-                .andExpect(jsonPath("$.data.styles", contains("CASUAL_DAILY", "STREET_HIPHOP")))
+                // 세 사진의 평균. 키는 항상 10개
+                .andExpect(jsonPath("$.data.styles.length()").value(10))
+                .andExpect(jsonPath("$.data.styles.MINIMAL_MODERN", near(1.0 / 3)))
+                .andExpect(jsonPath("$.data.styles.CASUAL_BASIC", near(0.5)))
+                .andExpect(jsonPath("$.data.styles.OTHER", near(1.0 / 6)))
+                .andExpect(jsonPath("$.data.styles.STREET_HIPHOP", near(0)))
                 .andExpect(jsonPath("$.data.situations", empty()))
                 .andExpect(jsonPath("$.data.onboardingCompleted").value(true));
 
         assertThat(completedAt(userId)).isNotNull();
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT onboarding_look_ids::text FROM user_information"
+                                        + " WHERE user_id = ?",
+                                String.class,
+                                userId))
+                .isEqualTo(lookIds);
     }
 
     @Test
     void 다시_저장하면_전체_교체되고_완료_시각은_유지된다() throws Exception {
-        saveOnboarding(userId, BODY).andExpect(status().isOk());
+        saveOnboarding(userId, body).andExpect(status().isOk());
         LocalDateTime first = completedAt(userId);
 
+        int only = OnboardingLookFixture.insert(jdbc, "d", "FEMALE", "{\"OTHER\": 1.0}", 4);
         saveOnboarding(
                         userId,
                         """
                         {"heightCm": null, "weightKg": 50, "personalFit": "OVER",
-                         "styles": ["FORMAL_CLASSIC"],
+                         "lookIds": [%d, %d, %d],
                          "personalColor": "WINTER_DEEP"}
-                        """)
+                        """
+                                .formatted(look2, look3, only))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.information.heightCm").isEmpty())
                 .andExpect(jsonPath("$.data.information.weightKg").value(50))
                 .andExpect(jsonPath("$.data.information.personalFit").value("OVER"))
                 .andExpect(jsonPath("$.data.information.personalColor").value("WINTER_DEEP"))
-                .andExpect(jsonPath("$.data.styles", contains("FORMAL_CLASSIC")));
+                .andExpect(jsonPath("$.data.styles.MINIMAL_MODERN", near(0)));
 
         assertThat(completedAt(userId)).isEqualTo(first);
     }
@@ -112,17 +141,17 @@ class UserOnboardingApiTest {
     @Test
     void 상황은_온보딩에서_저장하지_않는다() throws Exception {
         // 상황은 추천 요청(RECOM-01)마다 고른다. 보내도 저장하지 않는다
-        saveOnboarding(userId, BODY.replace("{", "{\"situations\": [\"WORK\"], "))
+        saveOnboarding(userId, body.replace("{", "{\"situations\": [\"WORK\"], "))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.situations", empty()));
 
-        // 스타일만 JSONB 배열로 남는다 (user_situations · user_styles 테이블은 V7 에서 폐기)
+        // 취향은 10키 객체로 저장된다 (#92)
         assertThat(
                         jdbc.queryForObject(
-                                "SELECT style::text FROM user_information WHERE user_id = ?",
+                                "SELECT jsonb_typeof(style) FROM user_information WHERE user_id = ?",
                                 String.class,
                                 userId))
-                .isEqualTo("[\"CASUAL_DAILY\", \"STREET_HIPHOP\"]");
+                .isEqualTo("object");
     }
 
     @Test
@@ -146,7 +175,7 @@ class UserOnboardingApiTest {
                 .when(personalColorRepository)
                 .findByCode(anyString());
 
-        saveOnboarding(userId, BODY).andExpect(status().isOk());
+        saveOnboarding(userId, body).andExpect(status().isOk());
 
         assertThat(
                         jdbc.queryForObject(
@@ -159,33 +188,48 @@ class UserOnboardingApiTest {
 
     @Test
     void 없는_퍼스널_컬러는_400_과_필드_사유() throws Exception {
-        saveOnboarding(userId, BODY.replace("SUMMER_COOL", "SUMMER_DARK"))
+        saveOnboarding(userId, body.replace("SUMMER_COOL", "SUMMER_DARK"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.fields[0].field").value("personalColor"));
     }
 
     @Test
     void 잘못된_입력이면_400() throws Exception {
+        int maleLook = OnboardingLookFixture.insert(jdbc, "m", "MALE", "{\"OTHER\": 1.0}", 1);
+        int inactiveLook = OnboardingLookFixture.insert(jdbc, "x", "FEMALE", "{\"OTHER\": 1.0}", 1);
+        jdbc.update(
+                "UPDATE onboarding_looks SET is_active = false WHERE onboarding_look_id = ?",
+                inactiveLook);
         String[] bodies = {
-            // 빈 배열
-            BODY.replace("[\"CASUAL_DAILY\", \"STREET_HIPHOP\"]", "[]"),
-            // 배열 중복
-            BODY.replace("\"STREET_HIPHOP\"", "\"CASUAL_DAILY\""),
+            // 3장 미만
+            body.replace(lookIds, "[" + look1 + ", " + look2 + "]"),
+            // 중복
+            body.replace(lookIds, "[" + look1 + ", " + look1 + ", " + look2 + "]"),
+            // 없는 사진
+            body.replace(lookIds, "[" + look1 + ", " + look2 + ", 999999]"),
+            // 다른 성별 사진
+            body.replace(lookIds, "[" + look1 + ", " + look2 + ", " + maleLook + "]"),
+            // 비활성 사진
+            body.replace(lookIds, "[" + look1 + ", " + look2 + ", " + inactiveLook + "]"),
+            // 사진 누락
+            body.replace("\"lookIds\": " + lookIds + ",", ""),
+            // 구 styles 는 받지 않는다 (#92)
+            body.replace("{", "{\"styles\": [\"CASUAL_DAILY\"], "),
             // enum 밖 값
-            BODY.replace("\"STANDARD\"", "\"BAGGY\""),
+            body.replace("\"STANDARD\"", "\"BAGGY\""),
             // 범위 밖
-            BODY.replace("172.5", "99"),
-            BODY.replace("172.5", "172.555"),
+            body.replace("172.5", "99"),
+            body.replace("172.5", "172.555"),
             // 핏 누락
-            BODY.replace("\"personalFit\": \"STANDARD\",", ""),
+            body.replace("\"personalFit\": \"STANDARD\",", ""),
             // 없는 퍼스널 컬러
-            BODY.replace("SUMMER_COOL", "SUMMER_DARK"),
+            body.replace("SUMMER_COOL", "SUMMER_DARK"),
             // 가입 필드는 받지 않는다 (#73)
-            BODY.replace("{", "{\"gender\": \"MALE\", "),
-            BODY.replace("{", "{\"ageGroup\": \"TWENTIES\", "),
+            body.replace("{", "{\"gender\": \"MALE\", "),
+            body.replace("{", "{\"ageGroup\": \"TWENTIES\", "),
         };
-        for (String body : bodies) {
-            saveOnboarding(userId, body)
+        for (String invalid : bodies) {
+            saveOnboarding(userId, invalid)
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"));
         }
@@ -199,11 +243,21 @@ class UserOnboardingApiTest {
         mockMvc.perform(
                         put("/api/users/onboarding")
                                 .contentType(MediaType.APPLICATION_JSON)
-                                .content(BODY))
+                                .content(body))
                 .andExpect(status().isUnauthorized());
-        saveOnboarding(leftId, BODY)
+        saveOnboarding(leftId, body)
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"));
+    }
+
+    /** JSON 숫자가 Double 또는 BigDecimal 로 온다. */
+    private static Matcher<Number> near(double expected) {
+        return new CustomTypeSafeMatcher<>("약 " + expected) {
+            @Override
+            protected boolean matchesSafely(Number actual) {
+                return Math.abs(actual.doubleValue() - expected) < 1e-9;
+            }
+        };
     }
 
     private ResultActions saveOnboarding(int userId, String body) throws Exception {

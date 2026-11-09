@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { getErrorMessage } from '../../../shared/api/errorMessages'
 import { Button } from '../../../shared/ui/Button'
-import { cn } from '../../../shared/utils/cn'
 import { listOutfits } from '../../outfit/api'
 import { ClothesStack } from '../../outfit/components/ClothesStack'
 import type { OutfitResponse } from '../../outfit/types'
@@ -14,7 +13,7 @@ type Props = {
   onLoaded?: (outfits: OutfitResponse[]) => void
 }
 
-/** 오른쪽 코디 목록 (OUTFIT-02). 고르면 착장 대상 교체 — 서버 호출 없음 */
+/** 오른쪽 코디 한 장 + ‹ › 넘김 (OUTFIT-02). 보이는 코디 = 선택. 넘기면 착장 대상 교체 — 서버 호출 없음 */
 export function OutfitPicker({ selectedId, onSelect, onLoaded }: Props) {
   const [outfits, setOutfits] = useState<OutfitResponse[] | null>(null)
   const [error, setError] = useState('')
@@ -69,31 +68,56 @@ export function OutfitPicker({ selectedId, onSelect, onLoaded }: Props) {
         </Link>
       </div>
     )
-  return (
-    <ul className="m-0 flex list-none flex-col gap-3 p-0" aria-label="코디 목록">
-      {outfits.map((outfit) => {
-        const selected = outfit.outfitId === selectedId
-        return (
-          <li key={outfit.outfitId}>
-            <button
-              type="button"
-              aria-pressed={selected}
-              onClick={() => onSelect(outfit)}
-              className={cn(
-                'w-full cursor-pointer border p-3 text-left transition-colors duration-(--dur-fast) ease-out',
-                selected
-                  ? 'border-line-strong bg-sunken'
-                  : 'border-line bg-surface hover:bg-sunken',
-              )}
-            >
-              <p className="font-mono text-label-mono-small uppercase text-fg-muted">
-                코디 #{outfit.outfitId}
-              </p>
-              <ClothesStack clothesList={outfit.clothesList} className="mt-2" />
-            </button>
-          </li>
-        )
-      })}
-    </ul>
+  const index = Math.max(
+    0,
+    outfits.findIndex((o) => o.outfitId === selectedId),
   )
+  const outfit = outfits[index]
+  const move = (delta: number) => {
+    const next = outfits[index + delta]
+    if (next) onSelect(next)
+  }
+  return (
+    <section aria-label="코디 고르기" className="border border-line bg-surface p-3">
+      <ArrowKeys onMove={move} />
+      <div className="flex items-center justify-between gap-2">
+        <Button
+          variant="ghost"
+          size="md"
+          aria-label="이전 코디"
+          disabled={index === 0}
+          onClick={() => move(-1)}
+        >
+          ‹
+        </Button>
+        <p className="m-0 font-mono text-label-mono-small uppercase text-fg-muted">
+          코디 #{outfit.outfitId} · {index + 1} / {outfits.length}
+        </p>
+        <Button
+          variant="ghost"
+          size="md"
+          aria-label="다음 코디"
+          disabled={index === outfits.length - 1}
+          onClick={() => move(1)}
+        >
+          ›
+        </Button>
+      </div>
+      <ClothesStack clothesList={outfit.clothesList} className="mt-2" />
+    </section>
+  )
+}
+
+/** ← → 로도 넘긴다. 입력 중엔 무시 */
+function ArrowKeys({ onMove }: { onMove: (delta: number) => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLElement && e.target.matches('input, textarea, select')) return
+      if (e.key === 'ArrowLeft') onMove(-1)
+      if (e.key === 'ArrowRight') onMove(1)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onMove])
+  return null
 }

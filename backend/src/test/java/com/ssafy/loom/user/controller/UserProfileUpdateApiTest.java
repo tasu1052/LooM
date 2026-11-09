@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.ssafy.loom.global.security.JwtProvider;
+import com.ssafy.loom.user.OnboardingLookFixture;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -39,6 +40,7 @@ class UserProfileUpdateApiTest {
 
     @BeforeEach
     void setUp() {
+        OnboardingLookFixture.clear(jdbc);
         String mine = " IN (SELECT user_id FROM users WHERE email LIKE '%@profile.test')";
         jdbc.update("DELETE FROM user_information WHERE user_id" + mine);
         jdbc.update("DELETE FROM users WHERE email LIKE '%@profile.test'");
@@ -56,7 +58,7 @@ class UserProfileUpdateApiTest {
                 "INSERT INTO user_information (user_id, gender, age_group, height_cm, personal_fit,"
                         + " personal_color_id, style) VALUES (?, 'FEMALE', 'EARLY_TWENTIES', 162.5,"
                         + " 'STANDARD', (SELECT personal_color_id FROM personal_color WHERE code ="
-                        + " 'SUMMER_COOL'), '[\"CASUAL_DAILY\"]'::jsonb)",
+                        + " 'SUMMER_COOL'), '{\"OTHER\": 1.0}'::jsonb)",
                 userId);
     }
 
@@ -71,19 +73,29 @@ class UserProfileUpdateApiTest {
         assertThat(row.get("age_group")).isEqualTo("EARLY_TWENTIES");
         assertThat(row.get("gender")).isEqualTo("FEMALE");
         assertThat(row.get("personal_fit")).isEqualTo("STANDARD");
-        assertThat(styles(userId)).containsExactly("CASUAL_DAILY");
+        assertThat(otherStyle(userId)).isEqualTo(1.0);
     }
 
     @Test
-    void 연령대와_스타일을_바꾸면_스타일은_전체_교체() throws Exception {
+    void 연령대와_사진을_바꾸면_취향을_다시_계산한다() throws Exception {
+        int a = OnboardingLookFixture.insert(jdbc, "a", "FEMALE", "{\"STREET_HIPHOP\": 1.0}", 1);
+        int b = OnboardingLookFixture.insert(jdbc, "b", "FEMALE", "{\"STREET_HIPHOP\": 1.0}", 2);
+        int c = OnboardingLookFixture.insert(jdbc, "c", "FEMALE", "{\"STREET_HIPHOP\": 1.0}", 3);
         patchProfile(
                         userId,
-                        "{\"ageGroup\": \"LATE_TWENTIES\", \"styles\": [\"STREET_HIPHOP\","
-                                + " \"FORMAL_CLASSIC\"]}")
+                        "{\"ageGroup\": \"LATE_TWENTIES\", \"lookIds\": [%d, %d, %d]}"
+                                .formatted(a, b, c))
                 .andExpect(status().isNoContent());
 
         assertThat(profile(userId).get("age_group")).isEqualTo("LATE_TWENTIES");
-        assertThat(styles(userId)).containsExactly("STREET_HIPHOP", "FORMAL_CLASSIC");
+        assertThat(otherStyle(userId)).isZero();
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT (style ->> 'STREET_HIPHOP')::float FROM user_information"
+                                        + " WHERE user_id = ?",
+                                Double.class,
+                                userId))
+                .isEqualTo(1.0);
     }
 
     @Test
@@ -93,7 +105,7 @@ class UserProfileUpdateApiTest {
                 .andExpect(status().isNoContent());
         patchProfile(userId, "{\"situations\": [\"DATE\"]}").andExpect(status().isNoContent());
 
-        assertThat(styles(userId)).containsExactly("CASUAL_DAILY");
+        assertThat(otherStyle(userId)).isEqualTo(1.0);
     }
 
     @Test
@@ -106,8 +118,9 @@ class UserProfileUpdateApiTest {
                         "{\"username\": null}", "username",
                         "{\"username\": \"   \"}", "username",
                         "{\"ageGroup\": \"FORTIES\"}", "ageGroup",
-                        "{\"styles\": []}", "styles",
-                        "{\"styles\": [\"CASUAL_DAILY\", \"CASUAL_DAILY\"]}", "styles",
+                        "{\"styles\": [\"CASUAL_DAILY\"]}", "styles",
+                        "{\"lookIds\": [1, 2]}", "lookIds",
+                        "{\"lookIds\": [1, 1, 2]}", "lookIds",
                         "{\"personalColor\": \"SUMMER_DARK\"}", "personalColor");
         for (Map.Entry<String, String> c : cases.entrySet()) {
             patchProfile(userId, c.getKey())
@@ -115,6 +128,9 @@ class UserProfileUpdateApiTest {
                     .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"))
                     .andExpect(jsonPath("$.error.fields[0].field").value(c.getValue()));
         }
+        patchProfile(userId, "{\"lookIds\": [999990, 999991, 999992]}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.fields[0].field").value("lookIds"));
         patchProfile(userId, "[1, 2]").andExpect(status().isBadRequest());
         patchProfile(userId, "not json").andExpect(status().isBadRequest());
 
@@ -213,10 +229,11 @@ class UserProfileUpdateApiTest {
                 userId);
     }
 
-    private List<String> styles(int userId) {
-        return jdbc.queryForList(
-                "SELECT jsonb_array_elements_text(style) FROM user_information WHERE user_id = ?",
-                String.class,
+    private Double otherStyle(int userId) {
+        return jdbc.queryForObject(
+                "SELECT COALESCE((style ->> 'OTHER')::float, 0) FROM user_information"
+                        + " WHERE user_id = ?",
+                Double.class,
                 userId);
     }
 

@@ -16,7 +16,7 @@ function createPreviewServices(onSignOut: () => void): MypageServices {
       personalFit: 'STANDARD',
       personalColor: 'SPRING_LIGHT',
     },
-    styles: ['CASUAL_DAILY'],
+    styles: { CASUAL_BASIC: 0.6, MINIMAL_MODERN: 0.4 },
     situations: ['DAILY', 'WORK'],
     onboardingCompleted: true,
     provider: 'EMAIL',
@@ -28,7 +28,6 @@ function createPreviewServices(onSignOut: () => void): MypageServices {
       profile = {
         ...profile,
         ...('username' in changes ? { username: changes.username! } : {}),
-        ...('styles' in changes ? { styles: changes.styles! } : {}),
         ...('situations' in changes ? { situations: changes.situations! } : {}),
         information: {
           ...profile.information,

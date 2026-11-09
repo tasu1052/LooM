@@ -8,7 +8,7 @@ ERDCloud 가 복합 UNIQUE 를 지원하지 않아 UNIQUE 제약은 비고에 �
 | 테이블 | 컬럼 | 비고 |
 |---|---|---|
 | `users` | user_id PK · email VARCHAR(254) · password_hash NULL · provider ENUM(EMAIL,KAKAO,GOOGLE,NAVER) DEFAULT EMAIL · provider_user_id NULL · username VARCHAR(50) · role ENUM(ADMIN,USER) · email_verified_at · onboarding_completed_at · created_at · updated_at · deleted_at | UNIQUE(email) · UNIQUE(provider, provider_user_id) · CHECK 이메일 회원은 password_hash 있음 · provider_user_id 없음, 소셜 회원은 반대 (#84 #86, V8) · username 은 닉네임, 중복 허용 (#14) · soft delete (#11) |
-| `user_information` | user_id PK=FK · gender · age_group · height_cm DECIMAL(5,2) · weight_kg DECIMAL(5,2) · personal_color_id FK NULL · personal_fit · style JSONB NULL · updated_at | gender·age_group은 이메일·소셜 가입 때 저장 (#73·#74). 나머지는 온보딩 입력(USER-02)이며 완료 전 NULL. personal_fit은 **선호 핏** (#51). style 은 선택한 `Style` 배열 `["CASUAL_DAILY", ...]` (#82, V7) |
+| `user_information` | user_id PK=FK · gender · age_group · height_cm DECIMAL(5,2) · weight_kg DECIMAL(5,2) · personal_color_id FK NULL · personal_fit · style JSONB NULL(10키 취향 벡터, #92) · onboarding_look_ids JSONB NULL · updated_at | gender·age_group은 이메일·소셜 가입 때 저장 (#73·#74). 나머지는 온보딩 입력(USER-02)이며 완료 전 NULL. personal_fit은 **선호 핏** (#51). style 은 고른 코디 사진으로 계산한 10키 취향 벡터 `{"CASUAL_BASIC": 0.18, ...}` (합 1, #92), onboarding_look_ids 는 고른 사진 id (#91) |
 | `email_verifications` | verification_id PK · email · purpose ENUM(SIGNUP,PASSWORD_RESET) · secret_hash · attempt_count · expires_at · verified_at · consumed_at · created_at | AUTH-01/02/05. 코드는 HMAC/해시만, 평문 금지 |
 
 ## 의류

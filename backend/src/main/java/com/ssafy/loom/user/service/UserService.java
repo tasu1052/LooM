@@ -13,14 +13,20 @@ import com.ssafy.loom.user.dto.request.PasswordChangeRequest;
 import com.ssafy.loom.user.dto.request.ProfileUpdateRequest;
 import com.ssafy.loom.user.dto.response.LoginMember;
 import com.ssafy.loom.user.dto.response.MyInfoResponse;
+import com.ssafy.loom.user.dto.response.OnboardingLookResponse;
 import com.ssafy.loom.user.dto.response.RecommendProfile;
+import com.ssafy.loom.user.entity.OnboardingLook;
+import com.ssafy.loom.user.entity.StyleVectors;
 import com.ssafy.loom.user.entity.User;
 import com.ssafy.loom.user.entity.UserInformation;
+import com.ssafy.loom.user.repository.OnboardingLookRepository;
 import com.ssafy.loom.user.repository.UserInformationRepository;
 import com.ssafy.loom.user.repository.UserRepository;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -37,6 +43,7 @@ public class UserService {
     private final UserRepository userRepository;
     private final UserInformationRepository userInformationRepository;
     private final PersonalColorRepository personalColorRepository;
+    private final OnboardingLookRepository onboardingLookRepository;
     private final PasswordEncoder passwordEncoder;
     private final Clock clock;
     private final ApplicationEventPublisher eventPublisher;
@@ -171,12 +178,12 @@ public class UserService {
                         .findByIdAndDeletedAtIsNull(userId)
                         .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHORIZED));
         UserInformation info = userInformationRepository.findById(userId).orElse(null);
-        return MyInfoResponse.of(user, info, info == null ? List.of() : info.styles(), List.of());
+        return MyInfoResponse.of(user, info, info == null ? null : info.getStyle(), List.of());
     }
 
     /**
-     * USER-02. 키 · 몸무게 · 핏 · 퍼스널 컬러 · 스타일(JSONB)을 덮는다. 상황은 받지 않는다. 완료 시각은 최초 1회만 기록. 없는 퍼스널 컬러 코드는
-     * 400.
+     * USER-02. 키 · 몸무게 · 핏 · 퍼스널 컬러와 고른 사진의 취향 벡터를 덮는다. 상황은 받지 않는다. 완료 시각은 최초 1회만 기록. 없는 퍼스널 컬러 코드
+     * · 고를 수 없는 사진은 400.
      */
     @Transactional
     public MyInfoResponse saveOnboarding(Integer userId, OnboardingRequest request) {
@@ -193,14 +200,39 @@ public class UserService {
                         .findById(userId)
                         .orElseGet(() -> UserInformation.ofSignup(userId, null, null, now));
         info.applyOnboarding(
-                request.heightCm(),
-                request.weightKg(),
-                request.personalFit(),
-                color,
-                request.styles(),
-                now);
+                request.heightCm(), request.weightKg(), request.personalFit(), color, now);
+        info.applyLooks(request.lookIds(), styleOf(info.getGender(), request.lookIds()), now);
         userInformationRepository.save(info);
         return getMyInfo(userId);
+    }
+
+    /** USER-06. 내 성별의 활성 사진. 가입 성별을 모르면 빈 목록 (#91). */
+    public List<OnboardingLookResponse> getOnboardingLooks(Integer userId) {
+        findActiveUser(userId);
+        return userInformationRepository
+                .findById(userId)
+                .map(UserInformation::getGender)
+                .map(
+                        onboardingLookRepository
+                                ::findByGenderAndActiveTrueAndDeletedAtIsNullOrderBySortOrderAscIdAsc)
+                .orElse(List.of())
+                .stream()
+                .map(OnboardingLookResponse::of)
+                .toList();
+    }
+
+    /** 고른 사진들의 스타일 확률 평균 (#91 #92). 중복 · 없는 · 비활성 · 다른 성별 사진이면 400. */
+    private Map<String, Double> styleOf(Gender gender, List<Integer> lookIds) {
+        List<OnboardingLook> looks =
+                onboardingLookRepository.findAllById(lookIds).stream()
+                        .filter(look -> look.isSelectableBy(gender))
+                        .toList();
+        if (new HashSet<>(lookIds).size() != lookIds.size() || looks.size() != lookIds.size()) {
+            throw new BusinessException(
+                    ErrorCode.VALIDATION_ERROR,
+                    List.of(new FieldReason("lookIds", "고를 수 없는 사진이 있습니다")));
+        }
+        return StyleVectors.average(looks.stream().map(OnboardingLook::getProbabilities).toList());
     }
 
     private PersonalColor findColor(String code) {
@@ -213,7 +245,7 @@ public class UserService {
                                         List.of(new FieldReason("personalColor", "허용되지 않는 값입니다"))));
     }
 
-    /** USER-03. 보낸 항목만 바꾼다. 스타일은 보내면 전체 교체. 온보딩 전이면 403 (마이페이지는 온보딩 가드 뒤라 정상 흐름에선 없음). */
+    /** USER-03. 보낸 항목만 바꾼다. 사진은 보내면 취향을 다시 계산한다. 온보딩 전이면 403 (마이페이지는 온보딩 가드 뒤라 정상 흐름에선 없음). */
     @Transactional
     public void updateProfile(Integer userId, ProfileUpdateRequest request) {
         User user = findActiveUser(userId);
@@ -227,12 +259,16 @@ public class UserService {
         if (request.username() != null) {
             user.changeUsername(request.username(), now);
         }
-        if (request.ageGroup() != null || color != null || request.styles() != null) {
+        if (request.ageGroup() != null || color != null || request.lookIds() != null) {
             UserInformation info =
                     userInformationRepository
                             .findById(userId)
                             .orElseGet(() -> UserInformation.ofSignup(userId, null, null, now));
-            info.updateProfile(request.ageGroup(), color, request.styles(), now);
+            info.updateProfile(request.ageGroup(), color, now);
+            if (request.lookIds() != null) {
+                info.applyLooks(
+                        request.lookIds(), styleOf(info.getGender(), request.lookIds()), now);
+            }
             userInformationRepository.save(info);
         }
     }
@@ -281,11 +317,15 @@ public class UserService {
                 userInformationRepository
                         .findById(userId)
                         .orElseThrow(() -> new BusinessException(ErrorCode.ONBOARDING_REQUIRED));
+        // 구 배열 취향은 null 로 읽힌다. 추천하려면 사진을 다시 골라야 한다 (#94)
+        if (info.getStyle() == null) {
+            throw new BusinessException(ErrorCode.ONBOARDING_REQUIRED);
+        }
         return new RecommendProfile(
                 info.getGender(),
                 info.getAgeGroup(),
                 info.getPersonalFit(),
-                info.styles(),
+                info.getStyle(),
                 List.of(),
                 info.getPersonalColor() == null ? null : info.getPersonalColor().getCode());
     }

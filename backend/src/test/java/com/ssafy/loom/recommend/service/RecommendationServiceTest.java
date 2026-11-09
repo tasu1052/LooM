@@ -15,7 +15,6 @@ import com.ssafy.loom.global.type.Enums.Category;
 import com.ssafy.loom.global.type.Enums.Fit;
 import com.ssafy.loom.global.type.Enums.Gender;
 import com.ssafy.loom.global.type.Enums.Situation;
-import com.ssafy.loom.global.type.Enums.Style;
 import com.ssafy.loom.recommend.client.AiRecommendClient;
 import com.ssafy.loom.recommend.dto.request.CreateRecommendationRequest;
 import com.ssafy.loom.recommend.dto.response.RecommendationResponse;
@@ -50,7 +49,7 @@ class RecommendationServiceTest {
                     Gender.MALE,
                     AgeGroup.EARLY_TWENTIES,
                     Fit.SLIM,
-                    List.of(Style.CASUAL_DAILY),
+                    Map.of("CASUAL_BASIC", 1.0),
                     List.of(Situation.DAILY),
                     "SPRING_LIGHT");
 
