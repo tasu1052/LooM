@@ -8,23 +8,35 @@ from app.services.recommend import (
     Candidate,
     Profile,
     Query,
+    STYLE_KEYS,
     _color_match,
-    normalize_styles,
+    _style_score,
     recommend,
     score,
 )
 
 D = Decimal
 PALETTE = frozenset({"#C9551A", "#B61314"})  # SPRING_LIGHT seed colors (V6)
-# V5 shape: fit/season/style = Jev choice, situations = per-situation 0~1 scores,
+
+
+def vec(**kw: float) -> dict[str, float]:
+    """10-key style vector; keys not given are 0."""
+    return {k: kw.get(k, 0.0) for k in STYLE_KEYS}
+
+
+# V5 shape: fit/season/style = Jev choice + probabilities, situations = per-situation 0~1 scores,
 # personal color = signature_color hex.
 TOPS = [
-    Candidate(1, D(30000), "SLIM", "SUMMER", {"CASUAL_BASIC"}, {"DAILY": 1.0, "WORK": 0.2}, "#C9551A"),
-    Candidate(2, D(50000), "OVER", "WINTER", {"STREET_HIPHOP"}, {"DAILY": 0.0, "TRAVEL": 0.8}, None),
-    Candidate(3, D(90000), "SLIM", "SUMMER", {"CASUAL_BASIC"}, {"WORK": 1.0}, "#C9551A"),
+    Candidate(1, D(30000), "SLIM", "SUMMER", {"CASUAL_BASIC"}, {"DAILY": 1.0, "WORK": 0.2}, "#C9551A",
+              vec(CASUAL_BASIC=1.0)),
+    Candidate(2, D(50000), "OVER", "WINTER", {"STREET_HIPHOP"}, {"DAILY": 0.0, "TRAVEL": 0.8}, None,
+              vec(STREET_HIPHOP=1.0)),
+    Candidate(3, D(90000), "SLIM", "SUMMER", {"CASUAL_BASIC"}, {"WORK": 1.0}, "#C9551A",
+              vec(CASUAL_BASIC=1.0)),
     Candidate(4, D(10000), None, None, set(), {}, None),  # all unknown
 ]
-PROFILE = Profile("MALE", "TWENTIES", "SLIM", {"CASUAL_BASIC"}, {"DAILY"}, "SPRING_LIGHT", PALETTE)
+TASTE = vec(CASUAL_BASIC=1.0)
+PROFILE = Profile("MALE", "TWENTIES", "SLIM", TASTE, {"DAILY"}, "SPRING_LIGHT", PALETTE)
 
 
 def test_score_full_match_and_unknown_normalization():
@@ -52,13 +64,26 @@ def test_combo_with_selected_and_request_situation_overrides_profile():
     assert ids[0] == 3 and out[0]["breakdown"]["combo"] == 1.0 and out[0]["breakdown"]["situation"] == 1.0
 
 
-def test_legacy_style_enum_maps_to_jev_style_keys():
-    # BE still sends the old 4-value Style enum; clothes carry Jev StyleKeys (#92)
-    assert normalize_styles(["CASUAL_DAILY"]) == {"CASUAL_BASIC"}
-    assert normalize_styles(["FORMAL_CLASSIC"]) == {"CLASSIC_FORMAL"}
-    assert normalize_styles(["AMEKAJI_GORPCORE"]) == {"AMEKAJI_WORKWEAR", "GORPCORE_OUTDOOR"}
-    # StyleKeys (future vector contract) pass through unchanged
-    assert normalize_styles(["GORPCORE_OUTDOOR"]) == {"GORPCORE_OUTDOOR"}
+def test_style_score_matches_prototype_example():
+    # prototype doc: taste (minimal .5 / casual .3 / classic .2) x clothes (.6 / .2 / .15) = 0.39
+    taste = vec(MINIMAL_MODERN=0.5, CASUAL_BASIC=0.3, CLASSIC_FORMAL=0.2)
+    probs = vec(MINIMAL_MODERN=0.6, CASUAL_BASIC=0.2, CLASSIC_FORMAL=0.15)
+    assert round(_style_score(probs, taste), 4) == 0.39
+
+
+def test_style_score_counts_other_and_unknown():
+    taste = vec(CASUAL_BASIC=0.5, OTHER=0.5)
+    # OTHER is a real key on both sides, not dropped
+    assert _style_score(vec(OTHER=1.0), taste) == 0.5
+    # missing data on either side is unknown, not mismatch
+    assert _style_score({}, taste) is None
+    assert _style_score(vec(OTHER=1.0), {}) is None
+
+
+def test_score_style_uses_vector_not_binary():
+    q = Query(Profile(styles=vec(CASUAL_BASIC=0.5, STREET_HIPHOP=0.5)))
+    assert score(TOPS[0], q)[1]["style"] == 0.5
+    assert score(TOPS[1], q)[1]["style"] == 0.5
 
 
 def test_color_match_by_palette_distance():
@@ -77,12 +102,29 @@ def test_api_two_steps():
     app.dependency_overrides[get_loader] = lambda: fake_loader
     app.dependency_overrides[get_palette_loader] = lambda: (lambda code: PALETTE)
     client = TestClient(app)
-    user = {"personalFit": "SLIM", "styles": ["CASUAL_DAILY"], "situations": ["DAILY"], "personalColor": "SPRING_LIGHT"}
+    user = {"personalFit": "SLIM", "styles": TASTE, "situations": ["DAILY"], "personalColor": "SPRING_LIGHT"}
     r1 = client.post("/recommend", json={"user": user, "category": "TOP"})
     assert r1.status_code == 200
     body = r1.json()
-    assert body["modelVersion"] == "rec-v0.2" and body["items"][0]["clothesId"] == 1 and len(body["items"]) <= 8
+    assert body["modelVersion"] == "rec-v0.3" and body["items"][0]["clothesId"] == 1 and len(body["items"]) <= 8
     r2 = client.post("/recommend", json={"user": user, "category": "BOTTOM", "selectedItems": [1]})
     assert r2.status_code == 200 and 1 not in [i["clothesId"] for i in r2.json()["items"]]
     assert client.post("/recommend", json={"user": user, "category": "SET"}).status_code == 422
+    app.dependency_overrides.clear()
+
+
+def test_api_rejects_invalid_style_vector():
+    app.dependency_overrides[get_loader] = lambda: (lambda category, ids=None: TOPS)
+    app.dependency_overrides[get_palette_loader] = lambda: (lambda code: PALETTE)
+    client = TestClient(app)
+
+    def post(styles):
+        return client.post("/recommend", json={"user": {"styles": styles}, "category": "TOP"})
+
+    assert post(["CASUAL_DAILY"]).status_code == 422  # legacy array no longer accepted
+    assert post({"CASUAL_BASIC": 1.0}).status_code == 422  # not 10 keys
+    assert post({**TASTE, "OTHER": 0.5}).status_code == 422  # sum != 1
+    assert post({**TASTE, "CASUAL_BASIC": 1.5, "OTHER": -0.5}).status_code == 422  # out of range
+    assert post({**TASTE, "BOGUS": 0.0}).status_code == 422  # unknown key
+    assert post(None).status_code == 200  # unknown taste -> style scored as unknown
     app.dependency_overrides.clear()
