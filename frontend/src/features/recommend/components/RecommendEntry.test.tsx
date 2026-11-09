@@ -26,7 +26,14 @@ const body = (index: number) => JSON.parse(String(fetchMock.mock.calls[index][1]
 
 function renderEntry() {
   return render(
-    <MemoryRouter>
+    <MemoryRouter
+      initialEntries={[
+        {
+          pathname: '/recommend',
+          state: { conditions: { situation: 'WORK', season: 'SUMMER', budget: 50000 } },
+        },
+      ]}
+    >
       <ToastProvider>
         <RecommendEntry />
       </ToastProvider>
@@ -46,20 +53,63 @@ afterEach(() => {
 })
 
 describe('단계별 추천', () => {
+  it('추천 순서를 선택하고 아우터를 제외하면 실제 요청과 선택값 누적에 반영한다', async () => {
+    fetchMock
+      .mockResolvedValueOnce(recommendation([item(2, '슬랙스')]))
+      .mockResolvedValueOnce(recommendation([item(1, '셔츠')]))
+    renderEntry()
+    fireEvent.click(screen.getByRole('button', { name: '하의 → 상의 → 아우터' }))
+    fireEvent.click(screen.getByRole('button', { name: '아우터 제외' }))
+    fireEvent.click(screen.getByRole('button', { name: '이 순서로 추천 시작 →' }))
+    fireEvent.click(await screen.findByRole('button', { name: '슬랙스 선택' }))
+    fireEvent.click(await screen.findByRole('button', { name: '셔츠 선택' }))
+    await screen.findByRole('heading', { name: '오늘의 세트' })
+    expect(body(0)).toMatchObject({ category: 'BOTTOM', season: 'SUMMER' })
+    expect(body(1)).toMatchObject({ category: 'TOP', selectedItems: [2] })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('키보드로 순서를 바꾸고 선택 단계를 복구할 수 있다', () => {
+    renderEntry()
+    fireEvent.keyDown(screen.getByRole('button', { name: '상의 순서 이동' }), { key: 'ArrowDown' })
+    expect(screen.getByText('하의 → 상의 → 아우터', { selector: 'p' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '아우터 제외' }))
+    expect(screen.getByText('하의 → 상의', { selector: 'p' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '아우터 복구' }))
+    expect(screen.getByText('하의 → 상의 → 아우터', { selector: 'p' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '아우터 → 상의 → 하의' }))
+    expect(screen.getByText('아우터 → 상의 → 하의', { selector: 'p' })).toBeTruthy()
+  })
+
+  it('아우터부터 선택하고 이전 단계로 돌아가면 앞선 선택만 요청에 전달한다', async () => {
+    fetchMock
+      .mockResolvedValueOnce(recommendation([item(3, '자켓')]))
+      .mockResolvedValueOnce(recommendation([item(1, '셔츠')]))
+      .mockResolvedValueOnce(recommendation([item(3, '자켓')]))
+      .mockResolvedValueOnce(recommendation([item(1, '셔츠')]))
+    renderEntry()
+    fireEvent.click(screen.getByRole('button', { name: '아우터 → 상의 → 하의' }))
+    fireEvent.click(screen.getByRole('button', { name: '이 순서로 추천 시작 →' }))
+    fireEvent.click(await screen.findByRole('button', { name: '자켓 선택' }))
+    await screen.findByRole('button', { name: '셔츠 선택' })
+    expect(body(1)).toMatchObject({ category: 'TOP', selectedItems: [3] })
+    fireEvent.click(screen.getByRole('button', { name: '이전' }))
+    fireEvent.click(await screen.findByRole('button', { name: '자켓 선택' }))
+    await screen.findByRole('button', { name: '셔츠 선택' })
+    expect(body(2)).toMatchObject({ category: 'OUTER' })
+    expect(body(2).selectedItems).toBeUndefined()
+    expect(body(3)).toMatchObject({ category: 'TOP', selectedItems: [3] })
+  })
+
   it('조건 → 상의 → 하의 → 선택 단계 건너뛰기 → 세트 담기', async () => {
     fetchMock
       .mockResolvedValueOnce(recommendation([item(1, '셔츠'), item(9, '품절 티', false)]))
       .mockResolvedValueOnce(recommendation([item(2, '슬랙스')]))
       .mockResolvedValueOnce(recommendation([item(3, '자켓')]))
-      .mockResolvedValueOnce(recommendation([]))
-      .mockResolvedValueOnce(recommendation([item(5, '캡')]))
       .mockResolvedValueOnce(Response.json({ data: { closetOutfitId: 3 } }, { status: 201 }))
     renderEntry()
 
-    fireEvent.click(screen.getByRole('button', { name: '출근' }))
-    fireEvent.click(screen.getByRole('button', { name: '여름' }))
-    fireEvent.change(screen.getByLabelText('예산'), { target: { value: '50000' } })
-    fireEvent.click(screen.getByRole('button', { name: '추천 시작' }))
+    fireEvent.click(screen.getByRole('button', { name: '이 순서로 추천 시작 →' }))
 
     expect(
       (await screen.findByRole('button', { name: '품절 티 선택' })).hasAttribute('disabled'),
@@ -78,11 +128,8 @@ describe('단계별 추천', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: '슬랙스 선택' }))
 
-    // 아우터 · 신발 · 모자는 후보를 받되 건너뛰기 (#45). 후보 0개여도 건너뛸 수 있다
-    for (const label of ['아우터', '신발', '모자']) {
-      await screen.findByRole('heading', { name: new RegExp(label + '을 골라주세요') })
-      fireEvent.click(screen.getByRole('button', { name: '건너뛰기' }))
-    }
+    await screen.findByRole('heading', { name: /아우터을 골라주세요/ })
+    fireEvent.click(screen.getByRole('button', { name: '건너뛰기' }))
     expect(await screen.findByRole('heading', { name: '오늘의 세트' })).toBeTruthy()
     expect(screen.getByText('셔츠')).toBeTruthy()
     expect(screen.getByText('슬랙스')).toBeTruthy()
@@ -90,9 +137,9 @@ describe('단계별 추천', () => {
     fireEvent.click(screen.getByRole('button', { name: '옷장에 담기' }))
     expect(await screen.findByText('세트와 구성 단품을 옷장에 담았어요')).toBeTruthy()
     expect(body(2).category).toBe('OUTER')
-    expect(body(4)).toMatchObject({ category: 'HAT', selectedItems: [1, 2] })
-    expect(fetchMock.mock.calls[5][0]).toBe('/api/closet/outfits')
-    expect(body(5)).toEqual({ clothesIds: { top: 1, bottom: 2 } })
+    expect(body(2)).toMatchObject({ category: 'OUTER', selectedItems: [1, 2] })
+    expect(fetchMock.mock.calls[3][0]).toBe('/api/closet/outfits')
+    expect(body(3)).toEqual({ clothesIds: { top: 1, bottom: 2 } })
   })
 
   it('피드백은 한 번만 보내고 잠근다, 담기는 409 도 담김으로 표시', async () => {
@@ -103,7 +150,7 @@ describe('단계별 추천', () => {
         Response.json({ error: { code: 'ALREADY_SAVED', message: '이미' } }, { status: 409 }),
       )
     renderEntry()
-    fireEvent.click(screen.getByRole('button', { name: '추천 시작' }))
+    fireEvent.click(screen.getByRole('button', { name: '이 순서로 추천 시작 →' }))
     await screen.findByRole('button', { name: '셔츠 선택' })
 
     fireEvent.click(screen.getByRole('button', { name: '좋아요' }))
@@ -124,7 +171,7 @@ describe('단계별 추천', () => {
       )
       .mockResolvedValueOnce(recommendation([item(1, '셔츠')]))
     renderEntry()
-    fireEvent.click(screen.getByRole('button', { name: '추천 시작' }))
+    fireEvent.click(screen.getByRole('button', { name: '이 순서로 추천 시작 →' }))
     expect(await screen.findByRole('alert')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '다시 시도' }))
     expect(await screen.findByRole('button', { name: '셔츠 선택' })).toBeTruthy()
