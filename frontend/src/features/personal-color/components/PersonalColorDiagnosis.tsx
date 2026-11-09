@@ -93,7 +93,6 @@ export function PersonalColorDiagnosis({
       return (
         <DiagnosisResult
           personalColor={phase.personalColor}
-          confidence={phase.confidence}
           confirmLabel={confirmLabel}
           confirming={confirming}
           confirmError={confirmError}
@@ -199,7 +198,7 @@ export function PersonalColorDiagnosis({
         title="진단 중입니다"
         actions={
           <Button variant="secondary" size="md" onClick={handleRetake}>
-            취소하고 다시 촬영
+            취소
           </Button>
         }
       >
