@@ -94,6 +94,8 @@ describe('나의 옷장', () => {
       if (url === '/api/closet?type=SET&size=12')
         return page([set(7, { top: clothes(101, '셔츠') })])
       if (url === '/api/closet?type=SINGLE&category=TOP&size=12') return page([])
+      if (url === '/api/closet?type=SINGLE&category=OUTER&size=12')
+        return page([single(31, '울 재킷', 'OUTER')])
       return undefined
     })
     renderEntry()
@@ -110,11 +112,14 @@ describe('나의 옷장', () => {
     await screen.findByRole('group', { name: '카테고리 필터' })
     fireEvent.click(screen.getByRole('button', { name: '상의' }))
     await screen.findByText(/옷장이 비어 있어요/)
+    fireEvent.click(screen.getByRole('button', { name: '아우터' }))
+    await screen.findByText('울 재킷')
     expect(closetCalls()).toEqual([
       '/api/closet?type=SINGLE&size=12',
       '/api/closet?type=SET&size=12',
       '/api/closet?type=SINGLE&size=12',
       '/api/closet?type=SINGLE&category=TOP&size=12',
+      '/api/closet?type=SINGLE&category=OUTER&size=12',
     ])
   })
 

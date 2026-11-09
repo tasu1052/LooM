@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { getCachedDisplayName } from '../../shared/auth/displayName'
 import { session } from '../../shared/auth/session'
-import { changePassword, CurrentPasswordMismatchError, SessionCheckError } from './api'
+import {
+  changePassword,
+  CurrentPasswordMismatchError,
+  SessionCheckError,
+  updateProfile,
+} from './api'
 
 const fetchMock = vi.fn<typeof fetch>()
 const unauthorized = () =>
@@ -50,5 +56,13 @@ describe('비밀번호 변경 시 401 처리', () => {
       .mockResolvedValueOnce(Response.json({ data: {} }))
     await expect(changePassword('wrong', 'newpass123')).rejects.toBeInstanceOf(SessionCheckError)
     expect(session.getSnapshot().status).toBe('authenticated')
+  })
+})
+
+describe('닉네임 변경', () => {
+  it('바꾼 닉네임을 기억해 홈이 옛 이름을 잠깐 보여주지 않게 한다', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }))
+    await updateProfile({ username: '  새이름 ' })
+    expect(getCachedDisplayName()).toBe('새이름')
   })
 })

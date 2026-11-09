@@ -6,6 +6,7 @@ import TryOnPage from '../../pages/TryOnPage'
 import { TryOnSession, type TryOnEvent } from './signaling'
 import { TryOnStage } from './components/TryOnStage'
 import { useTryOn, type TryOnState } from './useTryOn'
+import * as garmentImage from './garmentImage'
 
 /** BE 프록시 흉내: 보낸 메시지를 모으고 서버 메시지를 밀어 넣는다 */
 class FakeSocket {
@@ -230,6 +231,8 @@ describe('TryOnStage', () => {
     seconds: 0,
     remaining: null,
     imageNotice: '',
+    appliedId: null,
+    applying: false,
     localStream: null,
     remoteTrack: null,
     dailyLimited,
@@ -317,5 +320,50 @@ describe('TryOnPage', () => {
     fireEvent.keyDown(document, { key: 'ArrowLeft' })
     expect(screen.getByText(/코디 #7/).textContent).toContain('1 / 3')
     expect(prev.disabled).toBe(true)
+  })
+
+  it('‹ › 는 미리보기만, [코디 입기] 를 눌러야 set_image 를 보낸다 (S15P31A104-153)', async () => {
+    vi.stubGlobal('isSecureContext', true)
+    vi.stubGlobal('WebSocket', FakeSocket)
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: async () => stream() } })
+    FakeSocket.instances = []
+    const compose = vi
+      .spyOn(garmentImage, 'composeOutfitImage')
+      .mockImplementation(async (list) => `IMG${list.top?.clothesId}`)
+    render(
+      <MemoryRouter initialEntries={['/try-on?outfitId=5']}>
+        <TryOnPage />
+      </MemoryRouter>,
+    )
+    await screen.findByText(/코디 #5/)
+    const apply = screen.getByRole('button', { name: '코디 입기' }) as HTMLButtonElement
+    expect(apply.disabled).toBe(true) // 세션 전
+
+    fireEvent.click(screen.getByRole('button', { name: '착장 시작' }))
+    await vi.waitFor(() => expect(FakeSocket.instances).toHaveLength(1))
+    const socket = FakeSocket.instances[0]
+    await act(async () => {
+      socket.open()
+      socket.push({ type: 'ready' })
+    })
+    const sent = () => socket.sent.filter((m) => m.type === 'set_image')
+    await vi.waitFor(() => expect(sent()).toHaveLength(1)) // 시작 = 보는 코디 적용
+    expect(apply.disabled).toBe(true) // 같은 코디
+
+    fireEvent.click(screen.getByRole('button', { name: '다음 코디' }))
+    expect(screen.getByText(/코디 #3/)).toBeTruthy()
+    expect(apply.disabled).toBe(false)
+    expect(sent()).toHaveLength(1) // 넘기기만으론 안 보냄
+
+    fireEvent.click(apply)
+    await vi.waitFor(() => expect(sent()).toHaveLength(2))
+    expect(compose).toHaveBeenCalledTimes(2)
+    expect(apply.disabled).toBe(true)
+
+    // Decart 가 거절하면 같은 코디를 다시 시도할 수 있다
+    act(() => socket.push({ type: 'set_image_ack', success: false, error: 'bad image' }))
+    expect(apply.disabled).toBe(false)
+    compose.mockRestore()
+    vi.unstubAllGlobals()
   })
 })

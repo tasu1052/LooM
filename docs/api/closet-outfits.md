@@ -34,11 +34,11 @@ Content-Type: application/json
 
 | 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
-| `clothesIds` | Object<슬롯, Long> | Y | 슬롯 키 `top` `bottom` `outer` `shoes` `hat`. `top` · `bottom` 필수, 나머지 선택, 슬롯당 1개 |
+| `clothesIds` | Object<슬롯, Long> | Y | 슬롯 키 `top` `bottom` `outer` `shoes` `hat`. 필수 슬롯 없음 — 1개 이상 (#100), 슬롯당 1개 |
 
 ### 처리 기준
 
-- 키가 슬롯 외 값이거나 `top` · `bottom` 이 없거나 값이 null → `400 VALIDATION_ERROR`
+- 키가 슬롯 외 값이거나 슬롯이 0개거나 값이 null → `400 VALIDATION_ERROR`
 - 구성 의류 중 하나라도 없거나 soft delete → `404 RESOURCE_NOT_FOUND` (저장 없음)
 - 같은 사용자에게 **같은 구성**(슬롯 · id 전부 동일) 세트가 이미 있으면 → `409 ALREADY_SAVED`
 - 통과하면 `closet_outfits` 1행 + 구성 단품 중 옷장에 없는 것만 `closet_clothes` INSERT (#31). 이미 있는 단품은 그대로
@@ -61,7 +61,7 @@ Content-Type: application/json
 
 | HTTP | Code | 조건 |
 |---|---|---|
-| `400` | `VALIDATION_ERROR` | clothesIds 비었음 · 슬롯 키 외 값 · top/bottom 누락 · 값 null |
+| `400` | `VALIDATION_ERROR` | clothesIds 비었음(슬롯 0개) · 슬롯 키 외 값 · 값 null |
 | `401` | `UNAUTHORIZED` | 토큰 없음 · 만료 |
 | `404` | `RESOURCE_NOT_FOUND` | 구성 의류 없음 · 삭제됨 |
 | `409` | `ALREADY_SAVED` | 같은 구성 세트가 이미 있음 |

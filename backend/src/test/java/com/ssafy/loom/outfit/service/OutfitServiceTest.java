@@ -66,6 +66,23 @@ class OutfitServiceTest {
     }
 
     @Test
+    void 상의만으로도_생성한다() {
+        // #100: top · bottom 필수 폐기 — 슬롯 1개면 된다
+        when(closetClothesRepository.existsByUserIdAndClothesId(1, 10)).thenReturn(true);
+
+        assertThat(service.create(1, new CreateOutfitRequest(Map.of("top", 10), null)))
+                .isEqualTo(5);
+    }
+
+    @Test
+    void 슬롯_0개면_400() {
+        assertThatThrownBy(() -> service.create(1, new CreateOutfitRequest(Map.of(), null)))
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.VALIDATION_ERROR);
+        verify(outfitRepository, never()).save(any());
+    }
+
+    @Test
     void 옷장에_없는_단벌은_400() {
         when(closetClothesRepository.existsByUserIdAndClothesId(1, 10)).thenReturn(true);
         when(closetClothesRepository.existsByUserIdAndClothesId(1, 20)).thenReturn(false);
