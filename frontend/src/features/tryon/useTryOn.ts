@@ -24,6 +24,10 @@ export type TryOnState = {
   /** 인증(ready) 후 남은 초. BE 가 30초에 닫는다 (#80) */
   remaining: number | null
   imageNotice: string
+  /** 지금 세션에 적용된(set_image 보낸) 코디. 세션 끝나면 null */
+  appliedId: number | null
+  /** 코디 이미지 합성 중 — '코디 입기' 중복 클릭 방지 */
+  applying: boolean
   localStream: MediaStream | null
   remoteTrack: MediaStreamTrack | null
   /** 오늘 횟수를 다 써서 BE 가 4429 로 닫았다. 새로고침 전까지 시작을 막는다 */
@@ -38,6 +42,8 @@ const idle: TryOnState = {
   seconds: 0,
   remaining: null,
   imageNotice: '',
+  appliedId: null,
+  applying: false,
   localStream: null,
   remoteTrack: null,
   dailyLimited: false,
@@ -94,6 +100,8 @@ export function useTryOn() {
         phase: event.status,
         message: event.detail ?? '',
         remaining: null,
+        appliedId: null,
+        applying: false,
         localStream: null,
         remoteTrack: null,
         dailyLimited: prev.dailyLimited || event.limit === 'daily-limit',
@@ -111,8 +119,10 @@ export function useTryOn() {
         case 'tick':
           return { ...prev, seconds: event.seconds, queue: null }
         case 'image-ack':
+          // 거절되면 적용 안 된 것 — [코디 입기] 를 다시 열어 같은 코디 재시도 허용
           return {
             ...prev,
+            appliedId: event.ok ? prev.appliedId : null,
             imageNotice: event.ok ? '' : `코디 이미지를 적용하지 못했어요. ${event.error ?? ''}`,
           }
       }
@@ -123,13 +133,18 @@ export function useTryOn() {
     outfitRef.current = outfit
     const current = sessionRef.current
     if (!current) return
+    setState((prev) => ({ ...prev, applying: true }))
     try {
       const image = await composeOutfitImage(outfit.clothesList)
       // 합성하는 동안 세션이 끝났거나 다른 코디를 골랐으면 버린다
-      if (sessionRef.current === current && outfitRef.current === outfit) current.setImage(image)
+      if (sessionRef.current === current && outfitRef.current === outfit) {
+        current.setImage(image)
+        setState((prev) => ({ ...prev, appliedId: outfit.outfitId, applying: false }))
+      }
     } catch {
       setState((prev) => ({
         ...prev,
+        applying: false,
         imageNotice: '코디 이미지를 불러오지 못했어요. 다른 코디를 골라주세요.',
       }))
     }

@@ -11,10 +11,13 @@ type Props = {
   onSelect: (outfit: OutfitResponse) => void
   /** 첫 로드 후 목록을 알려준다 (?outfitId 로 초기 선택) */
   onLoaded?: (outfits: OutfitResponse[]) => void
+  /** 세션 중이고 보는 코디가 아직 적용 전일 때만 */
+  canApply: boolean
+  onApply: () => void
 }
 
-/** 오른쪽 코디 한 장 + ‹ › 넘김 (OUTFIT-02). 보이는 코디 = 선택. 넘기면 착장 대상 교체 — 서버 호출 없음 */
-export function OutfitPicker({ selectedId, onSelect, onLoaded }: Props) {
+/** 오른쪽 코디 한 장 + ‹ › 넘김 (OUTFIT-02). 넘김은 미리보기, [코디 입기] 를 눌러야 적용 (S15P31A104-153) */
+export function OutfitPicker({ selectedId, onSelect, onLoaded, canApply, onApply }: Props) {
   const [outfits, setOutfits] = useState<OutfitResponse[] | null>(null)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
@@ -80,22 +83,27 @@ export function OutfitPicker({ selectedId, onSelect, onLoaded }: Props) {
   return (
     <section aria-label="코디 고르기" className="border border-line bg-surface p-3">
       <ArrowKeys onMove={move} />
-      <div className="flex items-center justify-between gap-2">
+      <p className="m-0 text-center font-mono text-label-mono-small uppercase text-fg-muted">
+        코디 #{outfit.outfitId} · {index + 1} / {outfits.length}
+      </p>
+      <div className="mt-2 flex items-center justify-between gap-2">
         <Button
           variant="ghost"
-          size="md"
+          size="lg"
+          className="px-4 text-2xl"
           aria-label="이전 코디"
           disabled={index === 0}
           onClick={() => move(-1)}
         >
           ‹
         </Button>
-        <p className="m-0 font-mono text-label-mono-small uppercase text-fg-muted">
-          코디 #{outfit.outfitId} · {index + 1} / {outfits.length}
-        </p>
+        <Button size="md" disabled={!canApply} onClick={onApply}>
+          코디 입기
+        </Button>
         <Button
           variant="ghost"
-          size="md"
+          size="lg"
+          className="px-4 text-2xl"
           aria-label="다음 코디"
           disabled={index === outfits.length - 1}
           onClick={() => move(1)}
