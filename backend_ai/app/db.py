@@ -11,7 +11,7 @@ from app.services.recommend import Candidate
 _SQL = """
 SELECT c.clothes_id, c.price,
        c.fit->>'choice', c.season->>'choice', c.style->>'choice', c.style->'probabilities',
-       c.situation, c.signature_color
+       c.situation, c.signature_color, c.gender, c.main_category::text, c.season->'probabilities'
 FROM clothes c
 WHERE c.deleted_at IS NULL
   AND (%(category)s::text IS NULL OR c.main_category::text = %(category)s)
@@ -40,6 +40,9 @@ def _rows_to_candidates(rows) -> list[Candidate]:
             r[6] or {},
             r[7],
             {k: float(v) for k, v in (r[5] or {}).items()},
+            gender=r[8],
+            main_category=r[9],
+            season_probs={k: float(v) for k, v in (r[10] or {}).items()},
         )
         for r in rows
     ]
