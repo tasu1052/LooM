@@ -72,8 +72,8 @@ export function closetItemKey(item: Pick<ClosetItem, 'type' | 'closetEntryId'>) 
   return `${item.type}-${item.closetEntryId}`
 }
 
+/** 전체(ALL) 탭은 제거 — API 의 type=ALL 은 계약 유지, FE 만 미사용 (S15P31A104-136) */
 export const CLOSET_TABS: { label: string; value: ClosetType }[] = [
-  { label: '전체', value: 'ALL' },
   { label: '단벌', value: 'SINGLE' },
   { label: '세트', value: 'SET' },
 ]
