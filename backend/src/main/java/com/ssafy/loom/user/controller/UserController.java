@@ -7,8 +7,10 @@ import com.ssafy.loom.user.dto.request.OnboardingRequest;
 import com.ssafy.loom.user.dto.request.PasswordChangeRequest;
 import com.ssafy.loom.user.dto.request.ProfileUpdateRequest;
 import com.ssafy.loom.user.dto.response.MyInfoResponse;
+import com.ssafy.loom.user.dto.response.OnboardingLookResponse;
 import com.ssafy.loom.user.service.UserService;
 import jakarta.validation.Valid;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
@@ -40,6 +42,13 @@ public class UserController {
     public ResponseEntity<ApiResponse<MyInfoResponse>> saveOnboarding(
             @CurrentUser Integer userId, @Valid @RequestBody OnboardingRequest request) {
         return ResponseEntity.ok(ApiResponse.success(userService.saveOnboarding(userId, request)));
+    }
+
+    /** USER-06 */
+    @GetMapping("/onboarding/looks")
+    public ResponseEntity<ApiResponse<List<OnboardingLookResponse>>> getOnboardingLooks(
+            @CurrentUser Integer userId) {
+        return ResponseEntity.ok(ApiResponse.success(userService.getOnboardingLooks(userId)));
     }
 
     /** USER-03 */

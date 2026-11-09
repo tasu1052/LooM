@@ -1,10 +1,31 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import { Button } from '../../../shared/ui/Button'
 import { Logo } from '../../../shared/ui/Logo'
 import { Progress } from '../../../shared/ui/Progress'
+import { cn } from '../../../shared/utils/cn'
+import { logout } from '../../auth/logout'
 import { FIT_OPTIONS } from '../model/options'
 import type { OnboardingDraft } from '../model/onboardingDraft'
 
 const STEPS = ['기본 정보', '취향 선택', '퍼스널 컬러']
+const FOLDED_KEY = 'loom.onboarding.panelFolded'
+
+// 단계가 바뀌면 화면이 새로 그려지므로 접힘 상태를 저장해 둔다.
+function readFolded() {
+  try {
+    return sessionStorage.getItem(FOLDED_KEY) === 'true'
+  } catch {
+    return false
+  }
+}
+
+function saveFolded(folded: boolean) {
+  try {
+    sessionStorage.setItem(FOLDED_KEY, String(folded))
+  } catch {
+    // 저장에 실패해도 현재 화면의 접기 동작은 그대로 쓴다.
+  }
+}
 
 type OnboardingLayoutProps = {
   draft: OnboardingDraft
@@ -12,12 +33,53 @@ type OnboardingLayoutProps = {
 }
 
 export function OnboardingLayout({ draft, children }: OnboardingLayoutProps) {
-  return (
-    <div className="grid min-h-svh grid-cols-1 bg-page text-fg lg:grid-cols-[25%_minmax(0,1fr)]">
-      <aside className="flex min-w-0 flex-col gap-7 border-b border-line-strong p-6 lg:min-h-svh lg:border-r lg:border-b-0 lg:p-10">
-        <Logo />
+  const [folded, setFolded] = useState(readFolded)
+  const hideWhenFolded = folded && 'lg:hidden'
 
-        <section aria-label="온보딩 단계" className="flex flex-col gap-3">
+  function toggle() {
+    saveFolded(!folded)
+    setFolded(!folded)
+  }
+
+  return (
+    <div
+      className={cn(
+        'grid min-h-svh grid-cols-1 grid-rows-[auto_1fr] bg-page text-fg transition-[grid-template-columns] duration-(--dur-base) ease-out',
+        'lg:grid-rows-1',
+        folded ? 'lg:grid-cols-[3.5rem_minmax(0,1fr)]' : 'lg:grid-cols-[25%_minmax(0,1fr)]',
+      )}
+    >
+      <aside
+        className={cn(
+          'relative flex min-w-0 flex-col gap-7 border-b border-line-strong p-6 lg:sticky lg:top-0 lg:h-svh lg:self-start lg:overflow-y-auto lg:border-r lg:border-b-0',
+          folded ? 'lg:items-center lg:px-0 lg:pt-14' : 'lg:p-10',
+        )}
+      >
+        <button
+          type="button"
+          aria-label={folded ? '단계 패널 펼치기' : '단계 패널 접기'}
+          aria-expanded={!folded}
+          onClick={toggle}
+          className="absolute top-3 right-3 hidden size-8 cursor-pointer items-center justify-center border border-line bg-surface p-0 text-fg-muted hover:text-fg lg:flex"
+        >
+          <span aria-hidden="true">{folded ? '›' : '‹'}</span>
+        </button>
+        {folded && (
+          <p className="hidden font-mono text-label-mono text-fg-muted lg:block">{draft.step}/3</p>
+        )}
+        <div className={cn('flex items-center justify-between gap-3', hideWhenFolded)}>
+          <Logo />
+          <Button
+            variant="ghost"
+            size="md"
+            className="pr-0 text-fg-disabled lg:hidden"
+            onClick={() => void logout()}
+          >
+            로그아웃
+          </Button>
+        </div>
+
+        <section aria-label="온보딩 단계" className={cn('flex flex-col gap-3', hideWhenFolded)}>
           <p className="font-mono text-label-mono uppercase text-fg-muted">
             Step {String(draft.step).padStart(2, '0')} / 03
           </p>
@@ -35,7 +97,12 @@ export function OnboardingLayout({ draft, children }: OnboardingLayoutProps) {
           </ol>
         </section>
 
-        <section className="flex flex-col gap-4 border-t border-line-subtle pt-6">
+        <section
+          className={cn(
+            'hidden flex-col gap-4 border-t border-line-subtle pt-6 lg:flex',
+            hideWhenFolded,
+          )}
+        >
           <div>
             <p className="text-title-default text-fg">추천 프로필</p>
             <p className="mt-2 text-body-small text-fg-muted">
@@ -54,7 +121,7 @@ export function OnboardingLayout({ draft, children }: OnboardingLayoutProps) {
                 <div className="flex items-start justify-between gap-3 text-body-small">
                   <dt className="shrink-0 text-fg-muted">스타일</dt>
                   <dd className="m-0 text-right text-fg">
-                    {draft.styles.length ? `${draft.styles.length}개 선택` : '미선택'}
+                    {draft.lookIds.length ? `${draft.lookIds.length}개 선택` : '미선택'}
                   </dd>
                 </div>
               </>
@@ -62,6 +129,16 @@ export function OnboardingLayout({ draft, children }: OnboardingLayoutProps) {
           </dl>
           <p className="text-body-micro text-fg-muted">키와 몸무게는 선택 입력이에요.</p>
         </section>
+        {!folded && (
+          <Button
+            variant="ghost"
+            size="md"
+            className="hidden h-auto self-start p-0 text-fg-disabled lg:mt-auto lg:inline-flex"
+            onClick={() => void logout()}
+          >
+            로그아웃
+          </Button>
+        )}
       </aside>
       {children}
     </div>

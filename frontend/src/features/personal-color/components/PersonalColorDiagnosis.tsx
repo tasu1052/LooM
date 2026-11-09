@@ -1,6 +1,7 @@
 import { useRef, useState, type ChangeEvent } from 'react'
 import { Button } from '../../../shared/ui/Button'
 import { Dialog } from '../../../shared/ui/Dialog'
+import { StepFooter } from '../../../shared/ui/StepFooter'
 import type { PersonalColor } from '../../../shared/types/personalColor'
 import { useColorDiagnosis } from '../hooks/useColorDiagnosis'
 import { CaptureGuide } from './CaptureGuide'
@@ -166,7 +167,7 @@ export function PersonalColorDiagnosis({
   const isBusy = confirming || diagnosing
 
   return (
-    <main className="flex min-w-0 flex-col px-6 pt-8 pb-8 sm:px-10 lg:min-h-svh lg:px-14 lg:pt-12 lg:pb-10">
+    <main className="flex min-w-0 flex-col px-6 pt-8 sm:px-10 lg:min-h-svh lg:px-14 lg:pt-12 lg:pb-10">
       <header>
         <p className="font-mono text-label-mono uppercase text-fg-accent">Personal color</p>
         <h1 className="mt-3 break-keep text-heading-page text-fg">{heading}</h1>
@@ -190,11 +191,7 @@ export function PersonalColorDiagnosis({
         {renderBody()}
       </div>
 
-      <footer className="mt-8 flex justify-start border-t border-line-subtle pt-6">
-        <Button variant="secondary" size="md" onClick={onBack} disabled={isBusy}>
-          이전 단계
-        </Button>
-      </footer>
+      <StepFooter onBack={onBack} backDisabled={isBusy} />
 
       <Dialog
         open={diagnosing}

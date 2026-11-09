@@ -17,7 +17,7 @@ dialogProto.close ??= function (this: HTMLDialogElement) {
 
 function withdrawServices(withdraw: () => Promise<void>): MypageServices {
   return {
-    getProfile: async () => profile as UserProfile,
+    getProfile: async () => profile as unknown as UserProfile,
     updateProfile: async () => {},
     changePassword: async () => {},
     signOut: () => {},
@@ -35,7 +35,7 @@ const profile = {
     personalFit: 'STANDARD',
     personalColor: 'SPRING_LIGHT',
   },
-  styles: ['CASUAL_DAILY'],
+  styles: { CASUAL_BASIC: 0.6, MINIMAL_MODERN: 0.3, OTHER: 0.1 },
   situations: ['WORK'],
   onboardingCompleted: true,
   provider: 'EMAIL',
@@ -59,7 +59,7 @@ describe('마이페이지 조회', () => {
     render(<MypageEntry />)
     expect(await screen.findByRole('heading', { name: '민우님' })).toBeTruthy()
     expect(screen.getByText('user@example.com')).toBeTruthy()
-    expect(screen.getByText('캐주얼 데일리')).toBeTruthy()
+    expect(screen.getByText('캐주얼 베이직, 미니멀 모던')).toBeTruthy()
     expect(screen.getByText('출근')).toBeTruthy()
     expect(new Headers(fetchMock.mock.calls[0][1]?.headers).get('Authorization')).toBe(
       'Bearer test-token',
@@ -90,7 +90,7 @@ describe('마이페이지 조회', () => {
   })
 
   it('프로필 수정 시 변경된 항목만 전송하고 저장된 정보를 다시 조회한다', async () => {
-    const updated = { ...profile, username: '새 이름', styles: ['CASUAL_DAILY', 'FORMAL_CLASSIC'] }
+    const updated = { ...profile, username: '새 이름' }
     fetchMock
       .mockResolvedValueOnce(Response.json({ data: profile }))
       .mockResolvedValueOnce(Response.json({ data: updated }))
@@ -99,15 +99,55 @@ describe('마이페이지 조회', () => {
     await screen.findByRole('heading', { name: '민우님' })
     fireEvent.click(screen.getByRole('button', { name: '프로필 수정' }))
     fireEvent.change(screen.getByLabelText('닉네임'), { target: { value: '새 이름' } })
-    fireEvent.click(screen.getByRole('button', { name: '포멀 클래식' }))
     fireEvent.click(screen.getByRole('button', { name: '저장' }))
     expect(await screen.findByRole('heading', { name: '새 이름님' })).toBeTruthy()
     expect(fetchMock.mock.calls[1][0]).toBe('/api/users')
     expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toEqual({
       username: '새 이름',
-      styles: ['CASUAL_DAILY', 'FORMAL_CLASSIC'],
     })
     expect(fetchMock.mock.calls[2][0]).toBe('/api/users')
+  })
+
+  it('사진을 다시 고르면 lookIds 를 보내고, 3장 미만이면 보내지 않는다', async () => {
+    fetchMock
+      .mockResolvedValueOnce(Response.json({ data: profile }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(Response.json({ data: profile }))
+    render(
+      <MypageEntry
+        renderLookPicker={({ onChange }) => (
+          <>
+            <button type="button" onClick={() => onChange([1, 2])}>
+              두 장
+            </button>
+            <button type="button" onClick={() => onChange([1, 2, 3])}>
+              세 장
+            </button>
+          </>
+        )}
+      />,
+    )
+    await screen.findByRole('heading', { name: '민우님' })
+    fireEvent.click(screen.getByRole('button', { name: '프로필 수정' }))
+    fireEvent.click(screen.getByRole('button', { name: '사진 다시 고르기' }))
+
+    fireEvent.click(screen.getByRole('button', { name: '두 장' }))
+    fireEvent.click(screen.getByRole('button', { name: '저장' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('3장 이상')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(screen.getByRole('button', { name: '세 장' }))
+    fireEvent.click(screen.getByRole('button', { name: '저장' }))
+    expect(await screen.findByText('프로필을 저장했어요.')).toBeTruthy()
+    expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toEqual({ lookIds: [1, 2, 3] })
+  })
+
+  it('취향이 없으면 미설정으로 보여주고 오류를 내지 않는다', async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ data: { ...profile, styles: null } }))
+    render(<MypageEntry />)
+
+    expect(await screen.findByRole('heading', { name: '민우님' })).toBeTruthy()
+    expect(screen.getByText('스타일 0개', { exact: false })).toBeTruthy()
   })
 
   it('프로필 저장에 실패하면 입력을 유지하고 성공으로 표시하지 않는다', async () => {

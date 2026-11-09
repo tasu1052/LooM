@@ -1,4 +1,4 @@
-import { OnboardingSkip } from '../features/onboarding/components/OnboardingSkip'
+import { DevOnboardingSkip } from '../features/onboarding/components/DevOnboardingSkip'
 import { OnboardingEntry } from '../features/onboarding/components/OnboardingEntry'
 import { PersonalColorDiagnosis } from '../features/personal-color/components/PersonalColorDiagnosis'
 
@@ -8,7 +8,7 @@ export default function OnboardingPage() {
       <OnboardingEntry
         renderPersonalColorStep={(stepProps) => <PersonalColorDiagnosis {...stepProps} />}
       />
-      <OnboardingSkip />
+      {import.meta.env.DEV && <DevOnboardingSkip />}
     </>
   )
 }

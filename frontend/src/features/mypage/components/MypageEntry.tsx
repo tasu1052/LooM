@@ -3,10 +3,10 @@ import { Button } from '../../../shared/ui/Button'
 import { logout } from '../../auth/logout'
 import { getErrorMessage } from '../../../shared/api/errorMessages'
 import { AGE_GROUP_OPTIONS, GENDER_OPTIONS } from '../../../shared/types/userProfile'
-import { SITUATION_OPTIONS, STYLE_OPTIONS } from '../../../shared/types/preferences'
+import { SITUATION_OPTIONS, topStyleLabels } from '../../../shared/types/preferences'
 import { changePassword, getProfile, updateProfile, withdraw } from '../api'
 import { PERSONAL_COLORS } from '../options'
-import { ProfileEditor } from './ProfileEditor'
+import { ProfileEditor, type LookPickerRender } from './ProfileEditor'
 import { PasswordEditor } from './PasswordEditor'
 import { WithdrawDialog } from './WithdrawDialog'
 import type { ProfileUpdate, UserProfile } from '../types'
@@ -39,7 +39,13 @@ const defaultServices: MypageServices = {
   withdraw,
 }
 
-export function MypageEntry({ services = defaultServices }: { services?: MypageServices }) {
+export function MypageEntry({
+  services = defaultServices,
+  renderLookPicker,
+}: {
+  services?: MypageServices
+  renderLookPicker?: LookPickerRender
+}) {
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -95,6 +101,7 @@ export function MypageEntry({ services = defaultServices }: { services?: MypageS
       </section>
     )
   const info = profile.information
+  const styleNames = topStyleLabels(profile.styles)
   async function handleSave(changes: ProfileUpdate) {
     await services.updateProfile(changes)
     setEditing(false)
@@ -117,7 +124,7 @@ export function MypageEntry({ services = defaultServices }: { services?: MypageS
         <dl className="grid gap-4 text-body-small">
           <div>
             <dt className="text-fg-inverse-muted">스타일</dt>
-            <dd className="m-0 mt-1">{labels(profile.styles, STYLE_OPTIONS)}</dd>
+            <dd className="m-0 mt-1">{styleNames.join(', ') || '미설정'}</dd>
           </div>
           <div>
             <dt className="text-fg-inverse-muted">자주 입는 상황</dt>
@@ -138,14 +145,19 @@ export function MypageEntry({ services = defaultServices }: { services?: MypageS
           </p>
         )}
         {editing ? (
-          <ProfileEditor profile={profile} onSave={handleSave} onCancel={() => setEditing(false)} />
+          <ProfileEditor
+            profile={profile}
+            onSave={handleSave}
+            onCancel={() => setEditing(false)}
+            renderLookPicker={renderLookPicker}
+          />
         ) : (
           <section className="mt-7 border-t border-line-strong py-6">
             <div className="flex items-center justify-between gap-4">
               <div>
                 <h2 className="text-title-large text-fg">취향 정보</h2>
                 <p className="mt-1 text-body-small text-fg-muted">
-                  스타일 {profile.styles.length}개 · {label(info.ageGroup, AGE_GROUP_OPTIONS)}
+                  스타일 {styleNames.length}개 · {label(info.ageGroup, AGE_GROUP_OPTIONS)}
                 </p>
               </div>
               <button

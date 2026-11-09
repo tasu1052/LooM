@@ -11,7 +11,8 @@ export async function getProfile(signal?: AbortSignal) {
     typeof result.username !== 'string' ||
     !result.information ||
     typeof result.information !== 'object' ||
-    !Array.isArray(result.styles) ||
+    (result.styles != null &&
+      (typeof result.styles !== 'object' || Array.isArray(result.styles))) ||
     !Array.isArray(result.situations) ||
     typeof result.onboardingCompleted !== 'boolean'
   ) {

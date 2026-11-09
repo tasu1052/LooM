@@ -3,10 +3,10 @@ from decimal import Decimal
 from typing import Literal
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app import db
-from app.services.recommend import MODEL_VERSION, Profile, Query, normalize_styles, recommend
+from app.services.recommend import MODEL_VERSION, STYLE_KEYS, Profile, Query, recommend
 
 router = APIRouter(tags=["recommend"])
 
@@ -17,9 +17,22 @@ class UserProfile(BaseModel):
     gender: str | None = None
     ageGroup: str | None = None
     personalFit: str | None = None
-    styles: list[str] = []
+    styles: dict[str, float] | None = None  # taste vector (#92): exactly the 10 StyleKeys, sum 1. null = unknown
     situations: list[str] = []
     personalColor: str | None = None
+
+    @field_validator("styles")
+    @classmethod
+    def _check_style_vector(cls, v: dict[str, float] | None) -> dict[str, float] | None:
+        if v is None:
+            return v
+        if set(v) != set(STYLE_KEYS):
+            raise ValueError(f"styles must have exactly the 10 keys {list(STYLE_KEYS)}")
+        if any(x < 0 or x > 1 for x in v.values()):
+            raise ValueError("styles values must be within 0..1")
+        if abs(sum(v.values()) - 1.0) > 1e-3:
+            raise ValueError("styles values must sum to 1")
+        return v
 
 
 class RecommendRequest(BaseModel):
@@ -70,7 +83,7 @@ def post_recommend(
             u.gender,
             u.ageGroup,
             u.personalFit,
-            normalize_styles(u.styles),
+            u.styles or {},
             set(u.situations),
             u.personalColor,
             palette,

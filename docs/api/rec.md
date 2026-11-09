@@ -25,7 +25,7 @@ Method: `POST` · URI: `{AI_BASE_URL}/recommend` · Progress: `구현` · Timeou
     "gender": "MALE",
     "ageGroup": "TWENTIES",
     "personalFit": "SLIM",
-    "styles": ["CASUAL_DAILY"],
+    "styles": { "CASUAL_BASIC": 0.18, "MINIMAL_MODERN": 0.25, "CLASSIC_FORMAL": 0.0, "STREET_HIPHOP": 0.14, "AMEKAJI_WORKWEAR": 0.04, "GORPCORE_OUTDOOR": 0.29, "SPORTY_ATHLEISURE": 0.09, "PREPPY_COLLEGIATE": 0.01, "ROMANTIC_FEMININE": 0.0, "OTHER": 0.0 },
     "situations": ["DAILY", "WORK"],
     "personalColor": "SPRING_LIGHT"
   },
@@ -42,7 +42,8 @@ Method: `POST` · URI: `{AI_BASE_URL}/recommend` · Progress: `구현` · Timeou
 | 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
 | `user` | Object | Y | 적용 프로필. 모든 하위 필드 선택 — 없는 값은 "unknown" 으로 정규화 (-21) |
-| `user.styles` · `user.situations` | `Style[]` · `Situation[]` | N | 다중 선택 (#49) |
+| `user.styles` | `Object<StyleKey, Number>` \| null | N | 취향 벡터 (#92). **10키 전부**, 각 0~1, 합 1(오차 ±0.001). 어기면 `422`. 배열(구 `Style[]`)은 받지 않는다. `null`·생략은 unknown — 스타일 항목이 점수에서 빠진다. 피드백 보정은 BE 가 하고 보정된 벡터를 보낸다 (#93) |
+| `user.situations` | `Situation[]` | N | 다중 선택 (#49) |
 | `user.personalFit` | `Fit` | N | |
 | `user.personalColor` | `PersonalColor` | N | 12톤 코드 |
 | `category` | `Category` + `ALL` | Y | `ALL` 은 main_category 필터 없음. OUTER·SHOES·HAT 은 DB 에 행이 없어 빈 결과 |
@@ -56,7 +57,7 @@ Method: `POST` · URI: `{AI_BASE_URL}/recommend` · Progress: `구현` · Timeou
 
 ```json
 {
-  "modelVersion": "rec-v0.2",
+  "modelVersion": "rec-v0.3",
   "category": "BOTTOM",
   "elapsedMs": 41,
   "items": [
@@ -75,18 +76,18 @@ Method: `POST` · URI: `{AI_BASE_URL}/recommend` · Progress: `구현` · Timeou
 | `items` | Object[] ≤ 8 | 점수 내림차순, 동점은 clothesId 오름차순 (#44, -21). 필터 후 8개 미만이면 그만큼만 — 조건 완화 없음 (-20) |
 | `items[].score` | 0~1 | 알려진 항목 가중 평균 |
 | `items[].coverage` | 0~1 | 정보 충족률 = 알려진 항목 가중치 합 / 전체 (-21) |
-| `items[].breakdown` | Object | style · fit · personalColor · combo 는 1(일치) · 0(불일치), situation 은 Jev 점수 0~1 연속값, null 은 unknown. `combo` 는 `selectedItems` 있을 때만 |
+| `items[].breakdown` | Object | style 은 `Σ 취향[k] × 옷 style.probabilities[k]` (10키 전체, OTHER 포함, 0~1 연속값), situation 은 Jev 점수 0~1 연속값, fit · personalColor · combo 는 1(일치) · 0(불일치), null 은 unknown. `combo` 는 `selectedItems` 있을 때만 |
 | `modelVersion` | String | 산식 버전. BE 는 `recommendations.model_version` 에 저장 (#55) |
 
-### 산식 (rec-v0.2)
+### 산식 (rec-v0.3)
 
 - 가중치 style 0.35 · fit 0.25 · situation 0.25 · personalColor 0.15 (-21 초기값) · combo 0.10 (selectedItems 있을 때만)
 - 의류 데이터는 V5 JSONB (#81): style · fit · season 은 Jev `choice`, situation 은 상황별 0~1 점수, 퍼컬은 `signature_color`
-- style 일치 = 구 `Style` enum 을 Jev StyleKey 로 매핑(CASUAL_DAILY→CASUAL_BASIC · FORMAL_CLASSIC→CLASSIC_FORMAL · AMEKAJI_GORPCORE→AMEKAJI_WORKWEAR+GORPCORE_OUTDOOR) 후 `style.choice` 와 교집합. #92 벡터 전환 시 교체
+- style = `Σ 취향[k] × 옷 style.probabilities[k]` (10키 전체, OTHER 포함, #92). 옷에 probabilities 가 없거나 `user.styles` 가 null 이면 unknown. 표준 예시: 취향 (미니멀 .5 · 캐주얼 .3 · 클래식 .2) × 옷 (.6 · .2 · .15) = 0.39
 - situation = 대상 상황(요청 situation 또는 user.situations) 중 Jev 점수 최댓값 (0~1 연속)
 - personalColor = `signature_color` 가 사용자 톤 팔레트(톤당 8색, V6 시드) 중 하나와 RGB 거리 ≤ 80 이면 1 (초기값, 미튜닝)
 - unknown(어느 쪽이든 값 없음) 은 분모에서 제외. 전부 unknown 이면 score 0 · coverage 0
-- combo = 선택 단품과 스타일 태그 공유 또는 같은 season. **TBD** — AI 측 조합 산식 확정 시 교체
+- combo = 선택 단품과 스타일 태그(`style.choice`) 공유 또는 같은 season. **TBD** — AI 측 조합 산식 확정 시 교체
 - 결정적 (같은 입력 = 같은 결과). 재요청 시 섞기(#29) 는 허용이지 의무 아님 — 미구현
 - 응답에 의류 상세(이름 · 가격 · 이미지) 없음. BE 가 `clothes` 로 채움 (RECOM-01 응답)
 
@@ -94,7 +95,7 @@ Method: `POST` · URI: `{AI_BASE_URL}/recommend` · Progress: `구현` · Timeou
 
 | 상황 | AI 응답 | BE 처리 |
 |---|---|---|
-| 요청 스키마 오류 (category 외 값 등) | `422` | 500 로그 — BE 버그 |
+| 요청 스키마 오류 (category 외 값 · `user.styles` 가 10키·합 1 이 아님 · 배열 등) | `422` | 500 로그 — BE 버그 |
 | DB 연결 실패 · 타임아웃 | `500` | `503 AI_SERVICE_UNAVAILABLE` |
 | 후보 0개 | `200` `items: []` | RECOM-01 도 빈 배열 그대로 (조건 완화 없음) |
 

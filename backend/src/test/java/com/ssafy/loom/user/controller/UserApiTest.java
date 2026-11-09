@@ -1,6 +1,5 @@
 package com.ssafy.loom.user.controller;
 
-import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -57,7 +56,7 @@ class UserApiTest {
                 .andExpect(jsonPath("$.data.information.weightKg").isEmpty())
                 .andExpect(jsonPath("$.data.information.personalFit").isEmpty())
                 .andExpect(jsonPath("$.data.information.personalColor").isEmpty())
-                .andExpect(jsonPath("$.data.styles", empty()))
+                .andExpect(jsonPath("$.data.styles").isEmpty())
                 .andExpect(jsonPath("$.data.situations", empty()))
                 .andExpect(jsonPath("$.data.onboardingCompleted").value(false));
     }
@@ -76,7 +75,7 @@ class UserApiTest {
                 "INSERT INTO user_information (user_id, gender, age_group, height_cm, weight_kg,"
                         + " personal_fit, personal_color_id, style) VALUES (?, 'MALE',"
                         + " 'THIRTIES_PLUS', 175.5, 70, 'OVER', ?,"
-                        + " '[\"STREET_HIPHOP\", \"CASUAL_DAILY\"]'::jsonb)",
+                        + " '{\"STREET_HIPHOP\": 0.75, \"CASUAL_BASIC\": 0.25}'::jsonb)",
                 userId,
                 colorId);
 
@@ -88,10 +87,22 @@ class UserApiTest {
                 .andExpect(jsonPath("$.data.information.weightKg").value(70))
                 .andExpect(jsonPath("$.data.information.personalFit").value("OVER"))
                 .andExpect(jsonPath("$.data.information.personalColor").value("SPRING_LIGHT"))
-                // 저장 순서대로 나온다. 상황은 저장하지 않아 항상 [] (FE 호환 필드)
-                .andExpect(jsonPath("$.data.styles", contains("STREET_HIPHOP", "CASUAL_DAILY")))
+                // 취향은 항상 10키. 상황은 저장하지 않아 항상 [] (FE 호환 필드)
+                .andExpect(jsonPath("$.data.styles.length()").value(10))
+                .andExpect(jsonPath("$.data.styles.STREET_HIPHOP").value(0.75))
                 .andExpect(jsonPath("$.data.situations", empty()))
                 .andExpect(jsonPath("$.data.onboardingCompleted").value(true));
+    }
+
+    @Test
+    void 구_배열_취향이_남아_있어도_오류_없이_styles_는_null() throws Exception {
+        int userId = insertUser(EMAIL, JOINED.plusMinutes(5), null);
+        jdbc.update(
+                "INSERT INTO user_information (user_id, gender, age_group, style) VALUES (?,"
+                        + " 'MALE', 'THIRTIES_PLUS', '[\"CASUAL_DAILY\"]'::jsonb)",
+                userId);
+
+        getMyInfo(userId).andExpect(status().isOk()).andExpect(jsonPath("$.data.styles").isEmpty());
     }
 
     @Test
