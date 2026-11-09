@@ -101,8 +101,9 @@ export function ClosetCard({ item, onPick, onDelete }: Props) {
                 className={cn('m-0 flex flex-col gap-1', !clothes.available && 'opacity-30')}
               >
                 <ClothesImage clothes={clothes} />
-                <figcaption className="text-body-caption break-words text-fg-muted">
-                  {SLOT_LABELS[slot]} · {clothes.available ? clothes.name : '판매 종료'}
+                {/* 상품명은 빼고 슬롯 라벨만 — 내 코디 패널과 같은 패턴 (S15P31A104-147) */}
+                <figcaption className="text-body-caption text-fg-muted">
+                  {clothes.available ? SLOT_LABELS[slot] : `${SLOT_LABELS[slot]} · 판매 종료`}
                 </figcaption>
               </figure>
             )
