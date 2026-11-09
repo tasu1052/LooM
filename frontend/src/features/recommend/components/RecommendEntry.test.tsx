@@ -24,14 +24,14 @@ const recommendation = (items: unknown[]) =>
   )
 const body = (index: number) => JSON.parse(String(fetchMock.mock.calls[index][1]?.body))
 
-function renderEntry(withConditions = true) {
+function renderEntry(withConditions = true, mode?: 'single' | 'steps') {
   return render(
     <MemoryRouter
       initialEntries={[
         {
           pathname: '/recommend',
           state: withConditions
-            ? { conditions: { situation: 'WORK', season: 'SUMMER', budget: 50000 } }
+            ? { conditions: { situation: 'WORK', season: 'SUMMER', budget: 50000 }, mode }
             : null,
         },
       ]}
@@ -203,6 +203,29 @@ describe('단계별 추천', () => {
 
     await screen.findByRole('button', { name: '셔츠 선택' })
     expect(screen.queryByRole('button', { name: '다른 추천 보기' })).toBeNull()
+  })
+
+  it('단벌 모드 — category=ALL 로 한 번에 받고, 선택 없이 담기 · 셔플만 한다 (#96)', async () => {
+    fetchMock.mockResolvedValueOnce(
+      recommendation(Array.from({ length: 9 }, (_, i) => item(i + 1, `옷${i + 1}`))),
+    )
+    renderEntry(true, 'single')
+
+    expect(await screen.findByRole('heading', { name: /오늘의 단벌/ })).toBeTruthy()
+    expect(body(0)).toEqual({
+      category: 'ALL',
+      situation: 'WORK',
+      season: 'SUMMER',
+      budget: 50000,
+    })
+    // 단벌은 다음 단계가 없다 — 카드 본문이 선택 버튼이 아니다
+    expect(screen.queryByRole('button', { name: '옷1 선택' })).toBeNull()
+    expect(screen.getAllByRole('button', { name: '담기' })).toHaveLength(8)
+
+    // 다른 추천 보기는 API 를 다시 부르지 않고 남은 후보를 보여준다 (#96)
+    fireEvent.click(screen.getByRole('button', { name: '다른 추천 보기' }))
+    expect(await screen.findByText('옷9')).toBeTruthy()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
   it('503 이면 안내 후 다시 시도할 수 있다', async () => {

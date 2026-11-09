@@ -2,6 +2,8 @@ import type { Situation } from '../../shared/types/preferences'
 
 export type Season = 'SPRING_AUTUMN' | 'SUMMER' | 'WINTER'
 export type StepCategory = 'TOP' | 'BOTTOM' | 'OUTER'
+/** ALL = 단벌 추천 (전 카테고리, selectedItems 없음) — spec/03 */
+export type RecommendCategory = StepCategory | 'ALL'
 export type Feedback = 'LIKE' | 'DISLIKE'
 
 /** 조건 칩 (#28). 비우면 온보딩 기본값 */
@@ -29,7 +31,7 @@ export type RecommendationResponse = {
 }
 
 export type CreateRecommendationRequest = {
-  category: StepCategory
+  category: RecommendCategory
   situation?: Situation
   season?: Season
   budget?: number

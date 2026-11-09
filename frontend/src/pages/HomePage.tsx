@@ -124,14 +124,22 @@ export default function HomePage({ preview = false }: { preview?: boolean }) {
         </fieldset>
       </div>
       <div className="grid grid-cols-1 border-t border-line-strong md:grid-cols-2">
-        <div
-          aria-disabled="true"
-          className="flex flex-col gap-2 border-line-subtle p-10 text-fg-muted max-md:p-6"
+        <Link
+          to="/recommend"
+          state={{ conditions, mode: 'single' }}
+          className="flex items-end justify-between gap-6 border-line-subtle p-10 text-fg no-underline max-md:border-b max-md:p-6 md:border-r"
         >
-          <span className="font-display text-display-kicker italic">01 — Single</span>
-          <span className="text-heading-panel">단벌 추천</span>
-          <span className="text-body-small">준비 중</span>
-        </div>
+          <span>
+            <span className="block font-display text-display-kicker italic">01 — Single</span>
+            <span className="mt-2 block text-heading-panel">단벌 추천</span>
+            <span className="mt-2 block text-body-small text-fg-secondary">
+              마음에 드는 옷을 한 벌씩 찾아보세요
+            </span>
+          </span>
+          <span aria-hidden className="text-ui-arrow">
+            →
+          </span>
+        </Link>
         <Link
           to="/recommend"
           state={{ conditions }}
