@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { OnboardingEntry, type PersonalColorStepProps } from './OnboardingEntry'
@@ -9,14 +9,23 @@ import {
   saveOnboardingDraft,
 } from '../model/onboardingDraft'
 import type { OnboardingDraft } from '../model/onboardingDraft'
+import { ONBOARDING_DRAFT_STORAGE_KEY } from '../../../shared/auth/storageKeys'
+
+function mockLooks() {
+  const fetchMock = fetch as ReturnType<typeof vi.fn>
+  fetchMock.mockImplementationOnce(async () =>
+    Response.json({
+      data: [11, 12, 13, 14].map((lookId) => ({ lookId, imageUrl: `http://img/${lookId}` })),
+    }),
+  )
+}
 
 function makeDraft(overrides: Partial<OnboardingDraft> = {}): OnboardingDraft {
   return {
     heightCm: '',
     weightKg: '',
     fit: null,
-    styles: [],
-    situations: [],
+    lookIds: [],
     step: 1,
     ...overrides,
   }
@@ -76,7 +85,7 @@ describe('온보딩 기본 정보', () => {
   it('가입 때 입력한 성별·연령대는 다시 묻지 않고 선호 핏을 선택해야 다음 단계로 이동한다', () => {
     renderEntry()
 
-    const next = screen.getByRole('button', { name: '다음 단계' }) as HTMLButtonElement
+    const next = screen.getByRole('button', { name: '다음' }) as HTMLButtonElement
     expect(next.disabled).toBe(true)
     expect(
       screen.getByRole('progressbar', { name: '온보딩 진행' }).getAttribute('aria-valuenow'),
@@ -96,18 +105,16 @@ describe('온보딩 기본 정보', () => {
 
     fireEvent.change(screen.getByLabelText('키'), { target: { value: '168.5' } })
     fireEvent.click(screen.getByRole('radio', { name: '오버핏 (OVER)' }))
-    fireEvent.click(screen.getByRole('button', { name: '다음 단계' }))
+    fireEvent.click(screen.getByRole('button', { name: '다음' }))
 
     expect(readOnboardingDraft()).toEqual({
       heightCm: '168.5',
       weightKg: '',
       fit: 'OVER',
-      styles: [],
-      situations: [],
+      lookIds: [],
       step: 2,
     })
     expect(screen.getByRole('heading', { name: '선호하는 스타일을 골라주세요' })).toBeTruthy()
-    expect(fetch).not.toHaveBeenCalled()
   })
 
   it('세션에 남아 있는 입력값을 화면에 복원한다', () => {
@@ -133,9 +140,8 @@ describe('온보딩 기본 정보', () => {
         heightCm: '168',
         weightKg: '55',
         fit: 'STANDARD',
-        styles: ['CASUAL_DAILY'],
-        situations: ['WORK'],
-        step: 2,
+        lookIds: [11, 12, 13],
+        step: 1,
       }),
     )
 
@@ -149,59 +155,105 @@ describe('온보딩 기본 정보', () => {
       heightCm: '',
       weightKg: '',
       fit: null,
-      styles: [],
-      situations: [],
+      lookIds: [],
       step: 1,
     })
     session.signOut()
   })
 
-  it('옷 선택 5화면 후 상황 선택 없이 퍼스널 컬러로 이동한다', () => {
+  it('키 · 몸무게가 범위 밖이면 다음으로 가지 않고 안내한다', () => {
     renderEntry()
     fireEvent.click(screen.getByRole('radio', { name: '정핏 (STANDARD)' }))
-    fireEvent.click(screen.getByRole('button', { name: '다음 단계' }))
 
-    for (const id of ['01', '10', '19', '28', '37']) {
-      expect(
-        (
-          screen.getByRole('button', {
-            name: id === '37' ? '선택 완료' : '다음',
-          }) as HTMLButtonElement
-        ).disabled,
-      ).toBe(true)
-      fireEvent.click(screen.getByRole('button', { name: `옷 ${id}` }))
-      fireEvent.click(screen.getByRole('button', { name: id === '37' ? '선택 완료' : '다음' }))
-    }
-    expect(screen.getByRole('heading', { name: '퍼스널 컬러 진단 단계' })).toBeTruthy()
-    expect(screen.queryByText('자주 입는 상황')).toBeNull()
-    expect(readOnboardingDraft()).toMatchObject({
-      photoSelection: { page: 4, selectedByPage: [[1], [10], [19], [28], [37]] },
-      situations: [],
-      step: 3,
-    })
-    expect(fetch).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: '이전 단계' }))
-    expect(screen.getByRole('button', { name: '옷 37' }).getAttribute('aria-pressed')).toBe('true')
+    fireEvent.change(screen.getByLabelText('몸무게'), { target: { value: '20' } })
+    fireEvent.click(screen.getByRole('button', { name: '다음' }))
+    expect(screen.getByRole('status').textContent).toContain('30~200kg')
+    expect(readOnboardingDraft().step).toBe(1)
+
+    fireEvent.change(screen.getByLabelText('몸무게'), { target: { value: '60' } })
+    fireEvent.change(screen.getByLabelText('키'), { target: { value: '90' } })
+    fireEvent.click(screen.getByRole('button', { name: '다음' }))
+    expect(screen.getByRole('status').textContent).toContain('100~250cm')
+    expect(readOnboardingDraft().step).toBe(1)
   })
 
-  it('이전 단계로 돌아와도 선택한 옷을 유지한다', () => {
-    saveOnboardingDraft(
-      makeDraft({
-        fit: 'SLIM',
-        styles: ['FORMAL_CLASSIC', 'CASUAL_DAILY'],
-        situations: ['DATE'],
-        step: 2,
-      }),
-    )
+  it('온보딩 중에 로그아웃할 수 있다', async () => {
+    session.signIn({ accessToken: 'test-token', expiresIn: 1800, onboardingCompleted: false })
+    const fetchMock = fetch as ReturnType<typeof vi.fn>
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }))
+    renderEntry()
+
+    // 모바일 · 데스크톱 버튼이 CSS 로 나뉘어 있어 둘 다 잡힌다
+    fireEvent.click(screen.getAllByRole('button', { name: '로그아웃' })[0])
+
+    await waitFor(() => expect(session.getSnapshot().accessToken).toBeNull())
+    expect(String(fetchMock.mock.calls[0][0])).toContain('/auth/logout')
+  })
+
+  it('사진을 3장 이상 골라야 퍼스널 컬러로 이동한다', async () => {
+    session.signIn({ accessToken: 'test-token', expiresIn: 1800, onboardingCompleted: false })
+    mockLooks()
+    renderEntry()
+    fireEvent.click(screen.getByRole('radio', { name: '정핏 (STANDARD)' }))
+    fireEvent.click(screen.getByRole('button', { name: '다음' }))
+
+    const next = screen.getByRole('button', { name: '다음' }) as HTMLButtonElement
+    fireEvent.click(await screen.findByRole('button', { name: '코디 01' }))
+    fireEvent.click(screen.getByRole('button', { name: '코디 02' }))
+    expect(next.disabled).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: '코디 03' }))
+    expect(next.disabled).toBe(false)
+    fireEvent.click(next)
+
+    expect(screen.getByRole('heading', { name: '퍼스널 컬러 진단 단계' })).toBeTruthy()
+    expect(readOnboardingDraft()).toMatchObject({ lookIds: [11, 12, 13], step: 3 })
+  })
+
+  it('이전 단계로 돌아와도 선택한 사진을 유지한다', async () => {
+    session.signIn({ accessToken: 'test-token', expiresIn: 1800, onboardingCompleted: false })
+    mockLooks()
+    saveOnboardingDraft(makeDraft({ fit: 'SLIM', step: 2 }))
 
     renderEntry()
-    fireEvent.click(screen.getByRole('button', { name: '옷 01' }))
+    fireEvent.click(await screen.findByRole('button', { name: '코디 01' }))
     fireEvent.click(screen.getByRole('button', { name: '이전' }))
     expect((screen.getByRole('radio', { name: '슬림핏 (SLIM)' }) as HTMLInputElement).checked).toBe(
       true,
     )
-    fireEvent.click(screen.getByRole('button', { name: '다음 단계' }))
-    expect(screen.getByRole('button', { name: '옷 01' }).getAttribute('aria-pressed')).toBe('true')
+    mockLooks()
+    fireEvent.click(screen.getByRole('button', { name: '다음' }))
+    expect(
+      (await screen.findByRole('button', { name: '코디 01' })).getAttribute('aria-pressed'),
+    ).toBe('true')
+  })
+
+  it('사진을 불러오지 못하면 다시 시도할 수 있다', async () => {
+    const fetchMock = fetch as ReturnType<typeof vi.fn>
+    fetchMock.mockRejectedValueOnce(new Error('network'))
+    session.signIn({ accessToken: 'test-token', expiresIn: 1800, onboardingCompleted: false })
+    saveOnboardingDraft(makeDraft({ fit: 'SLIM', step: 2 }))
+
+    renderEntry()
+    expect((await screen.findByRole('alert')).textContent).toContain('사진을 불러오지 못했어요')
+    mockLooks()
+    fireEvent.click(screen.getByRole('button', { name: '다시 시도' }))
+
+    expect(await screen.findByRole('button', { name: '코디 01' })).toBeTruthy()
+  })
+
+  it('이전 버전 초안의 styles 와 photoSelection 은 무시한다', () => {
+    sessionStorage.setItem(
+      ONBOARDING_DRAFT_STORAGE_KEY,
+      JSON.stringify({
+        ...makeDraft({ fit: 'SLIM', step: 2 }),
+        lookIds: undefined,
+        styles: ['CASUAL_DAILY'],
+        situations: ['WORK'],
+        photoSelection: { page: 0, selectedByPage: [[1], [], [], [], []] },
+      }),
+    )
+
+    expect(readOnboardingDraft()).toEqual(makeDraft({ fit: 'SLIM', step: 2 }))
   })
 })
 
@@ -211,8 +263,7 @@ describe('온보딩 저장 (USER-02)', () => {
       heightCm: '172.5',
       weightKg: '',
       fit: 'STANDARD',
-      styles: ['CASUAL_DAILY'],
-      situations: ['WORK', 'DAILY'],
+      lookIds: [11, 12, 13],
       step: 3,
     })
 
@@ -221,19 +272,28 @@ describe('온보딩 저장 (USER-02)', () => {
     saveOnboardingDraft(completedDraft())
   })
 
-  it('목업 옷 ID는 저장 API가 준비되기 전 실제 계정에 저장하지 않는다', async () => {
-    saveOnboardingDraft(
-      makeDraft({
-        fit: 'STANDARD',
-        situations: ['WORK'],
-        step: 3,
-        photoSelection: { page: 4, selectedByPage: [[1], [10], [19], [28], [37]] },
-      }),
+  it('서버가 사진을 거절하면 사진 선택으로 돌아가 다시 고른다', async () => {
+    const fetchMock = fetch as ReturnType<typeof vi.fn>
+    fetchMock.mockResolvedValueOnce(
+      Response.json(
+        {
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: 'x',
+            fields: [{ field: 'lookIds', reason: '고를 수 없는 사진이 있습니다' }],
+          },
+        },
+        { status: 400 },
+      ),
     )
+    mockLooks()
+
     renderEntry()
     fireEvent.click(screen.getByRole('button', { name: '진단 결과 저장' }))
-    expect(await screen.findByRole('alert')).toBeTruthy()
-    expect(fetch).not.toHaveBeenCalled()
+
+    expect(await screen.findByRole('button', { name: '코디 01' })).toBeTruthy()
+    expect(screen.getByRole('alert').textContent).toContain('다시 골라주세요')
+    expect(readOnboardingDraft()).toMatchObject({ lookIds: [], step: 2 })
     expect(session.getSnapshot().onboardingCompleted).toBe(false)
   })
 
@@ -253,8 +313,7 @@ describe('온보딩 저장 (USER-02)', () => {
       heightCm: 172.5,
       weightKg: null,
       personalFit: 'STANDARD',
-      styles: ['CASUAL_DAILY'],
-      situations: ['WORK', 'DAILY'],
+      lookIds: [11, 12, 13],
       personalColor: 'SPRING_BRIGHT',
     })
     expect(session.getSnapshot().onboardingCompleted).toBe(true)

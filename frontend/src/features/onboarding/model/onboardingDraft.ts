@@ -1,8 +1,5 @@
 import { ONBOARDING_DRAFT_STORAGE_KEY } from '../../../shared/auth/storageKeys'
 import { session } from '../../../shared/auth/session'
-import type { Situation, Style } from '../../../shared/types/preferences'
-import type { PhotoSelection } from './photoSelection'
-export type { Situation, Style } from '../../../shared/types/preferences'
 
 export type Fit = 'SLIM' | 'STANDARD' | 'OVER'
 export type OnboardingStep = 1 | 2 | 3
@@ -11,26 +8,15 @@ export type OnboardingDraft = {
   heightCm: string
   weightKg: string
   fit: Fit | null
-  styles: Style[]
-  situations: Situation[]
+  lookIds: number[]
   step: OnboardingStep
-  photoSelection?: PhotoSelection
 }
-
-const STYLE_VALUES: Style[] = [
-  'FORMAL_CLASSIC',
-  'CASUAL_DAILY',
-  'STREET_HIPHOP',
-  'AMEKAJI_GORPCORE',
-]
-const SITUATION_VALUES: Situation[] = ['DAILY', 'WORK', 'FORMAL', 'DATE', 'EXERCISE', 'TRAVEL']
 
 const EMPTY_DRAFT: OnboardingDraft = {
   heightCm: '',
   weightKg: '',
   fit: null,
-  styles: [],
-  situations: [],
+  lookIds: [],
   step: 1,
 }
 
@@ -45,7 +31,10 @@ function resetForNewSession() {
   }
 }
 
-function isDraft(value: unknown): value is OnboardingDraft {
+// 이전 버전 초안의 styles · situations · photoSelection 은 무시한다.
+function isDraft(
+  value: unknown,
+): value is Omit<OnboardingDraft, 'lookIds'> & { lookIds?: unknown } {
   if (!value || typeof value !== 'object') return false
 
   const draft = value as Record<string, unknown>
@@ -56,31 +45,14 @@ function isDraft(value: unknown): value is OnboardingDraft {
       draft.fit === 'SLIM' ||
       draft.fit === 'STANDARD' ||
       draft.fit === 'OVER') &&
-    Array.isArray(draft.styles) &&
-    draft.styles.every((style) => STYLE_VALUES.includes(style as Style)) &&
-    Array.isArray(draft.situations) &&
-    draft.situations.every((situation) => SITUATION_VALUES.includes(situation as Situation)) &&
-    (draft.photoSelection === undefined || isPhotoSelection(draft.photoSelection)) &&
     (draft.step === 1 || draft.step === 2 || draft.step === 3)
   )
 }
 
-function isPhotoSelection(value: unknown): value is PhotoSelection {
-  if (!value || typeof value !== 'object') return false
-  const selection = value as Record<string, unknown>
-  return (
-    typeof selection.page === 'number' &&
-    Number.isInteger(selection.page) &&
-    selection.page >= 0 &&
-    selection.page < 5 &&
-    Array.isArray(selection.selectedByPage) &&
-    selection.selectedByPage.length === 5 &&
-    selection.selectedByPage.every(
-      (page: unknown) =>
-        Array.isArray(page) &&
-        page.every((id: unknown) => typeof id === 'number' && Number.isSafeInteger(id) && id > 0),
-    )
-  )
+function readLookIds(value: unknown) {
+  return Array.isArray(value)
+    ? value.filter((id): id is number => typeof id === 'number' && Number.isSafeInteger(id))
+    : []
 }
 
 export function readOnboardingDraft(): OnboardingDraft {
@@ -94,10 +66,8 @@ export function readOnboardingDraft(): OnboardingDraft {
           heightCm: value.heightCm,
           weightKg: value.weightKg,
           fit: value.fit,
-          styles: value.styles,
-          situations: value.situations,
+          lookIds: readLookIds(value.lookIds),
           step: value.step,
-          ...(value.photoSelection ? { photoSelection: value.photoSelection } : {}),
         }
         return { ...memoryDraft }
       }
