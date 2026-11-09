@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { ApiError } from '../../../shared/api/apiError'
 import { getErrorMessage } from '../../../shared/api/errorMessages'
@@ -30,10 +30,11 @@ export function RecommendEntry() {
   const navigate = useNavigate()
   const location = useLocation()
   const showToast = useToast()
-  const [conditions] = useState<RecommendConditions>(
+  const conditions = useMemo<RecommendConditions>(
     () =>
       (location.state as { conditions?: RecommendConditions } | null)?.conditions ??
       EMPTY_CONDITIONS,
+    [location.state],
   )
   const [phase, setPhase] = useState<Phase>({ name: 'condition' })
   const [order, setOrder] = useState(INITIAL_ORDER)
@@ -191,7 +192,7 @@ export function RecommendEntry() {
   const current = step!
   const index = stepIndex
   return (
-    <section className="flex flex-col gap-8">
+    <section className="mx-auto flex w-full max-w-[1120px] flex-col gap-8">
       <div className="max-w-full overflow-x-auto">
         <Stepper
           steps={orderedSteps.map((item) => item.label)}
@@ -200,12 +201,12 @@ export function RecommendEntry() {
         />
       </div>
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h2 className="text-heading-section text-fg">
-          {current.label}을 골라주세요
+        <h1 className="text-heading-section text-fg">
+          {current.label}를 골라주세요
           {!current.required && (
             <span className="ml-2 text-body-small text-fg-muted">선택 단계</span>
           )}
-        </h2>
+        </h1>
         <div className="flex gap-2">
           <Button
             variant="ghost"

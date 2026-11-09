@@ -14,10 +14,10 @@ type Props = {
 export function CompleteView({ selected, steps, isSaving, onSaveOutfit, onRestart }: Props) {
   const picked = steps.filter((step) => selected[step.category])
   return (
-    <section className="flex flex-col gap-8">
+    <section className="mx-auto flex w-full max-w-[1120px] flex-col gap-8">
       <div>
         <p className="font-mono text-label-mono uppercase text-fg-accent">Complete</p>
-        <h2 className="mt-2 text-heading-section text-fg">오늘의 세트</h2>
+        <h1 className="mt-2 text-heading-section text-fg">오늘의 세트</h1>
       </div>
       <ol className="m-0 flex max-w-100 list-none flex-col gap-4 p-0">
         {picked.map((step) => {

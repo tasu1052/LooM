@@ -84,6 +84,7 @@ describe('라우트 접근 제어', () => {
     fireEvent.click(screen.getByRole('link', { name: '마이페이지' }))
     expect(await screen.findByRole('heading', { name: '민우님' })).toBeDefined()
     fireEvent.click(screen.getByRole('link', { name: '추천' }))
+    // 최초 진입 시 추천 화면과 Motion 모듈을 지연 로드한다. 기본 1초로는 콜드 로드가 실패할 수 있다.
     expect(
       await screen.findByRole('heading', { name: '어떤 순서로 엮어볼까요?' }, { timeout: 5000 }),
     ).toBeDefined()
