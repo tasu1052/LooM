@@ -2,8 +2,9 @@ import { Button } from '../../../shared/ui/Button'
 import { Chip } from '../../../shared/ui/Chip'
 import { OrderSlot, type OrderSlotItem } from '../../../shared/ui/OrderSlot'
 import { INITIAL_ORDER } from '../order'
+import type { StepCategory } from '../types'
 
-const PRESETS = [
+const PRESETS: StepCategory[][] = [
   ['TOP', 'BOTTOM', 'OUTER'],
   ['BOTTOM', 'TOP', 'OUTER'],
   ['OUTER', 'TOP', 'BOTTOM'],

@@ -24,13 +24,15 @@ const recommendation = (items: unknown[]) =>
   )
 const body = (index: number) => JSON.parse(String(fetchMock.mock.calls[index][1]?.body))
 
-function renderEntry() {
+function renderEntry(withConditions = true) {
   return render(
     <MemoryRouter
       initialEntries={[
         {
           pathname: '/recommend',
-          state: { conditions: { situation: 'WORK', season: 'SUMMER', budget: 50000 } },
+          state: withConditions
+            ? { conditions: { situation: 'WORK', season: 'SUMMER', budget: 50000 } }
+            : null,
         },
       ]}
     >
@@ -53,6 +55,14 @@ afterEach(() => {
 })
 
 describe('단계별 추천', () => {
+  it('추천 화면에 직접 진입하면 조건 없이 추천을 요청한다', async () => {
+    fetchMock.mockResolvedValueOnce(recommendation([]))
+    renderEntry(false)
+    fireEvent.click(screen.getByRole('button', { name: '이 순서로 추천 시작 →' }))
+    await screen.findByText('조건에 맞는 옷이 없어요. 조건을 바꿔 다시 시도해보세요.')
+    expect(body(0)).toEqual({ category: 'TOP' })
+  })
+
   it('추천 순서를 선택하고 아우터를 제외하면 실제 요청과 선택값 누적에 반영한다', async () => {
     fetchMock
       .mockResolvedValueOnce(recommendation([item(2, '슬랙스')]))
@@ -63,7 +73,7 @@ describe('단계별 추천', () => {
     fireEvent.click(screen.getByRole('button', { name: '이 순서로 추천 시작 →' }))
     fireEvent.click(await screen.findByRole('button', { name: '슬랙스 선택' }))
     fireEvent.click(await screen.findByRole('button', { name: '셔츠 선택' }))
-    await screen.findByRole('heading', { name: '오늘의 세트' })
+    await screen.findByRole('heading', { name: '오늘의 세트', level: 1 })
     expect(body(0)).toMatchObject({ category: 'BOTTOM', season: 'SUMMER' })
     expect(body(1)).toMatchObject({ category: 'TOP', selectedItems: [2] })
     expect(fetchMock).toHaveBeenCalledTimes(2)
@@ -128,7 +138,7 @@ describe('단계별 추천', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: '슬랙스 선택' }))
 
-    await screen.findByRole('heading', { name: /아우터을 골라주세요/ })
+    await screen.findByRole('heading', { name: /아우터를 골라주세요/, level: 1 })
     fireEvent.click(screen.getByRole('button', { name: '건너뛰기' }))
     expect(await screen.findByRole('heading', { name: '오늘의 세트' })).toBeTruthy()
     expect(screen.getByText('셔츠')).toBeTruthy()
