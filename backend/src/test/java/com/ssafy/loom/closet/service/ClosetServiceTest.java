@@ -136,19 +136,20 @@ class ClosetServiceTest {
     }
 
     @Test
-    void ALL_조회는_단품_세트를_최신순으로_합쳐_자른다() throws Exception {
-        ClosetClothes older = ClosetClothes.builder().userId(1).clothesId(10).build();
-        set(older, "id", 1);
-        set(older, "createdAt", LocalDateTime.of(2026, 10, 1, 0, 0));
-        ClosetOutfit newer =
+    void ALL_조회는_세트를_먼저_그다음_단품을_최신순으로_합쳐_자른다() throws Exception {
+        // 단품이 세트보다 최신이어도 세트가 먼저 온다 (S15P31A104-132)
+        ClosetClothes newerSingle = ClosetClothes.builder().userId(1).clothesId(10).build();
+        set(newerSingle, "id", 1);
+        set(newerSingle, "createdAt", LocalDateTime.of(2026, 10, 2, 0, 0));
+        ClosetOutfit olderSet =
                 ClosetOutfit.builder()
                         .userId(1)
                         .clothesList(Map.of("top", 10, "bottom", 20))
                         .build();
-        set(newer, "id", 2);
-        set(newer, "createdAt", LocalDateTime.of(2026, 10, 2, 0, 0));
-        when(closetClothesRepository.findAllByUserId(1)).thenReturn(List.of(older));
-        when(closetOutfitRepository.findAllByUserId(1)).thenReturn(List.of(newer));
+        set(olderSet, "id", 2);
+        set(olderSet, "createdAt", LocalDateTime.of(2026, 10, 1, 0, 0));
+        when(closetClothesRepository.findAllByUserId(1)).thenReturn(List.of(newerSingle));
+        when(closetOutfitRepository.findAllByUserId(1)).thenReturn(List.of(olderSet));
         when(clothesService.getByIds(anyCollection()))
                 .thenReturn(Map.of(10, clothes(10, null))); // 20 은 DB 에 없음
 

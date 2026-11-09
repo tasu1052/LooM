@@ -37,7 +37,7 @@ Authorization: Bearer {accessToken}
 ### 처리 기준
 
 - 정렬 `createdAt DESC, id DESC`. 범위 밖 page 는 빈 `items`
-- `type=ALL` 은 단품 + 세트를 합쳐 한 목록으로 정렬. 프론트 키는 `type + closetEntryId` (같은 숫자가 단품·세트에 각각 있을 수 있음)
+- `type=ALL` 은 단품 + 세트를 합쳐 한 목록으로 — **세트 전부 먼저, 그 다음 단품** (각 그룹 안은 `createdAt DESC, id DESC`, S15P31A104-132). 프론트 키는 `type + closetEntryId` (같은 숫자가 단품·세트에 각각 있을 수 있음)
 - `type=ALL` 일 때 `category` 는 단품에만 적용되지 않고 **무시** — 섞인 목록에 2차 필터 없음 (TBD: 필요하면 `type=SINGLE` 로)
 - `items[].clothes`(SINGLE) · `items[].clothesList`(SET) 둘 중 하나만 있다. 담은 뒤 삭제된 의류는 `available: false`
 

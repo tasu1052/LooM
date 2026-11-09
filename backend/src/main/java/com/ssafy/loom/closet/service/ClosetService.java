@@ -67,8 +67,10 @@ public class ClosetService {
                 List<ClosetItemResponse> all = new ArrayList<>();
                 singles.forEach(s -> all.add(toSingle(bySingle).apply(s)));
                 sets.forEach(s -> all.add(toSet(bySet).apply(s)));
+                // 세트가 전부 먼저, 그 다음 단품 — 각 그룹 안은 최신순 (S15P31A104-132)
                 all.sort(
-                        Comparator.comparing(
+                        Comparator.comparing((ClosetItemResponse r) -> r.type() != ClosetType.SET)
+                                .thenComparing(
                                         ClosetItemResponse::createdAt, Comparator.reverseOrder())
                                 .thenComparing(
                                         ClosetItemResponse::closetEntryId,

@@ -17,7 +17,7 @@ API: CLOSET-01, CLOSET-04 ~ 05, OUTFIT-01 ~ 03, 05 · 상세 명세 `api/closet.
 ## 옷장 조회 (CLOSET-01)
 
 - `GET /closet?type=ALL|SINGLE|SET&category=&page=&size=`
-- 단품은 `clothes.category` 로 2차 필터. 전체(ALL)는 구분 없이 최신순
+- 단품은 `clothes.category` 로 2차 필터. 전체(ALL)는 세트 먼저 · 그 다음 단품, 각 그룹 안은 최신순 (S15P31A104-132)
 - 프론트 키는 `type + closetEntryId` 조합
 - 코디 목록은 OUTFIT-02 (착장 화면 우측 패널). 옷장 화면과의 배치(탭 vs 별도) → 추후 (E31)
 - soft delete 된 의류(`clothes.deleted_at`)는 "삭제된 단품" 표시 TBD (초안: 흐리게 + 재담기 불가)
