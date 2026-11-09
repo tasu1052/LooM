@@ -1,11 +1,11 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { Button } from '../../../shared/ui/Button'
 import { Chip } from '../../../shared/ui/Chip'
 import { Input } from '../../../shared/ui/Input'
 import { Select } from '../../../shared/ui/Select'
 import { getErrorMessage } from '../../../shared/api/errorMessages'
 import { AGE_GROUP_OPTIONS } from '../../../shared/types/userProfile'
-import { SITUATION_OPTIONS, STYLE_OPTIONS } from '../../../shared/types/preferences'
+import { SITUATION_OPTIONS } from '../../../shared/types/preferences'
 import type { AgeGroup } from '../../../shared/types/userProfile'
 import type { PersonalColor, ProfileUpdate, UserProfile } from '../types'
 import { PERSONAL_COLORS } from '../options'
@@ -18,19 +18,30 @@ function sameSelection<T>(left: T[], right: T[]) {
   return left.length === right.length && left.every((item) => right.includes(item))
 }
 
+// 사진 고르기 UI 는 features/onboarding 이 구현한다. feature 간 직접 import 를 피하려고 pages 가 조립해 내려준다.
+export type LookPickerRender = (props: {
+  selected: number[]
+  onChange: (lookIds: number[]) => void
+  disabled: boolean
+}) => ReactNode
+
+const MIN_LOOKS = 3
+
 type ProfileEditorProps = {
   profile: UserProfile
   onSave: (changes: ProfileUpdate) => Promise<void>
   onCancel: () => void
+  renderLookPicker?: LookPickerRender
 }
 
-export function ProfileEditor({ profile, onSave, onCancel }: ProfileEditorProps) {
+export function ProfileEditor({ profile, onSave, onCancel, renderLookPicker }: ProfileEditorProps) {
   const [username, setUsername] = useState(profile.username)
   const [ageGroup, setAgeGroup] = useState<AgeGroup | ''>(profile.information.ageGroup ?? '')
   const [personalColor, setPersonalColor] = useState<PersonalColor | ''>(
     profile.information.personalColor ?? '',
   )
-  const [styles, setStyles] = useState(profile.styles)
+  const [pickingLooks, setPickingLooks] = useState(false)
+  const [lookIds, setLookIds] = useState<number[]>([])
   const [situations, setSituations] = useState(profile.situations)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -43,12 +54,16 @@ export function ProfileEditor({ profile, onSave, onCancel }: ProfileEditorProps)
       setMessage('닉네임은 1~50자로 입력해주세요.')
       return
     }
+    if (pickingLooks && lookIds.length < MIN_LOOKS) {
+      setMessage(`사진을 ${MIN_LOOKS}장 이상 골라주세요.`)
+      return
+    }
     const changes: ProfileUpdate = {}
     if (name !== profile.username) changes.username = name
     if (ageGroup && ageGroup !== profile.information.ageGroup) changes.ageGroup = ageGroup
     if (personalColor && personalColor !== profile.information.personalColor)
       changes.personalColor = personalColor
-    if (!sameSelection(styles, profile.styles)) changes.styles = styles
+    if (pickingLooks) changes.lookIds = lookIds
     if (!sameSelection(situations, profile.situations)) changes.situations = situations
     if (Object.keys(changes).length === 0) {
       setMessage('변경된 정보가 없어요.')
@@ -93,21 +108,39 @@ export function ProfileEditor({ profile, onSave, onCancel }: ProfileEditorProps)
           </option>
         ))}
       </Select>
-      <fieldset className="m-0 grid gap-3 border-0 p-0" disabled={busy}>
-        <legend className="text-ui-field-label text-fg">선호 스타일</legend>
-        <div className="flex flex-wrap gap-2">
-          {STYLE_OPTIONS.map((option) => (
-            <Chip
-              key={option.value}
-              selected={styles.includes(option.value)}
+      {renderLookPicker && (
+        <section className="grid gap-3">
+          <h3 className="text-ui-field-label text-fg">선호 스타일</h3>
+          {pickingLooks ? (
+            <>
+              <p className="text-body-small text-fg-muted">
+                마음에 드는 코디를 {MIN_LOOKS}장 이상 골라주세요. {lookIds.length}개 선택
+              </p>
+              {renderLookPicker({ selected: lookIds, onChange: setLookIds, disabled: busy })}
+              <Button
+                variant="ghost"
+                size="md"
+                disabled={busy}
+                onClick={() => {
+                  setPickingLooks(false)
+                  setLookIds([])
+                }}
+              >
+                사진 그대로 두기
+              </Button>
+            </>
+          ) : (
+            <Button
+              variant="secondary"
+              size="md"
               disabled={busy}
-              onClick={() => setStyles(toggle(styles, option.value))}
+              onClick={() => setPickingLooks(true)}
             >
-              {option.label}
-            </Chip>
-          ))}
-        </div>
-      </fieldset>
+              사진 다시 고르기
+            </Button>
+          )}
+        </section>
+      )}
       <fieldset className="m-0 grid gap-3 border-0 p-0" disabled={busy}>
         <legend className="text-ui-field-label text-fg">자주 입는 상황</legend>
         <div className="flex flex-wrap gap-2">

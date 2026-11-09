@@ -60,7 +60,7 @@ describe('라우트 접근 제어', () => {
         personalFit: 'STANDARD',
         personalColor: 'SPRING_LIGHT',
       },
-      styles: ['CASUAL_DAILY'],
+      styles: { CASUAL_BASIC: 1 },
       situations: ['DAILY'],
       onboardingCompleted: true,
     }

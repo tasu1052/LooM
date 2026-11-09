@@ -39,9 +39,6 @@ const MypagePreviewPage = import.meta.env.DEV
 const HomePreviewPage = import.meta.env.DEV
   ? lazy(() => import('../pages/dev/HomePreviewPage'))
   : null
-const PhotoSelectionPreviewPage = import.meta.env.DEV
-  ? lazy(() => import('../pages/dev/PhotoSelectionPreviewPage'))
-  : null
 export function AppRouter() {
   return (
     <Suspense fallback={<Spinner label="화면을 불러오고 있어요" className="min-h-dvh" />}>
@@ -49,9 +46,6 @@ export function AppRouter() {
         {UiCatalogPage && <Route path="/dev/ui" element={<UiCatalogPage />} />}
         {OnboardingPreviewPage && (
           <Route path="/dev/onboarding-preview" element={<OnboardingPreviewPage />} />
-        )}
-        {PhotoSelectionPreviewPage && (
-          <Route path="/dev/onboarding-style-preview" element={<PhotoSelectionPreviewPage />} />
         )}
         {SocialSignupPreviewPage && (
           <Route element={<AuthLayout />}>

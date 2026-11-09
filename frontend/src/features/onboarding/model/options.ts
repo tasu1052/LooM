@@ -1,5 +1,4 @@
 import type { Fit } from './onboardingDraft'
-export { STYLE_OPTIONS, SITUATION_OPTIONS } from '../../../shared/types/preferences'
 
 export const FIT_OPTIONS: {
   value: Fit
