@@ -90,7 +90,7 @@ describe('홈 추천 조건', () => {
     fireEvent.click(screen.getByRole('button', { name: '5만 원 이하' }))
     fireEvent.click(screen.getByRole('button', { name: '여름' }))
     expect(
-      screen.getByRole('heading', { name: /지수님 오늘은 여름 출근 룩을/ }).textContent,
+      screen.getByRole('heading', { name: /지수님, 오늘은 여름 출근 룩을/ }).textContent,
     ).toContain('5만 원 이하에서 엮어볼까요?')
     fireEvent.click(screen.getByRole('link', { name: /단계별 세트 추천/ }))
 
