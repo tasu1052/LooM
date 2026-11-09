@@ -3,7 +3,7 @@ export type Situation = 'DAILY' | 'WORK' | 'FORMAL' | 'DATE' | 'EXERCISE' | 'TRA
 export const SITUATION_OPTIONS: { label: string; value: Situation }[] = [
   { label: '일상', value: 'DAILY' },
   { label: '출근', value: 'WORK' },
-  { label: '격식 있는 자리', value: 'FORMAL' },
+  { label: '비즈니스', value: 'FORMAL' },
   { label: '데이트', value: 'DATE' },
   { label: '운동', value: 'EXERCISE' },
   { label: '여행', value: 'TRAVEL' },

@@ -47,9 +47,11 @@ describe('홈 추천 조건', () => {
     expect(screen.getByRole('heading', { name: /여름 룩을/ })).toBeTruthy()
     fireEvent.click(situation.getByRole('button', { name: '일상' }))
     fireEvent.click(budget.getByRole('button', { name: '5만 원 미만' }))
-    expect(screen.getByRole('heading', { name: /여름 일상 룩을/ }).textContent).toContain(
-      '5만 원 미만에서 엮어볼까요?',
-    )
+    expect(
+      screen.getByRole('heading', {
+        name: '지수님, 오늘은 여름 일상 룩을 5만 원 미만에서 엮어볼까요?',
+      }),
+    ).toBeTruthy()
     expect(situation.getByRole('button', { name: '일상' }).getAttribute('aria-pressed')).toBe(
       'true',
     )
@@ -79,9 +81,12 @@ describe('홈 추천 조건', () => {
       'false',
     )
     expect(season.getByRole('button', { name: '겨울' }).getAttribute('aria-pressed')).toBe('false')
-    expect(screen.getByRole('heading', { name: /어떤 룩을/ }).textContent).toContain(
-      '나만의 취향으로 엮어볼까요?',
-    )
+    expect(
+      screen.getByRole('heading', { name: '지수님, 오늘은 어떤 룩을 엮어볼까요?' }),
+    ).toBeTruthy()
+    // 아무것도 안 고르면 고르지 않아도 된다고 안내하고, 고른 줄에만 지우기가 보인다
+    expect(screen.getByText(/고르지 않아도 지수님의 취향 실타래로/)).toBeTruthy()
+    expect(budget.queryByRole('button', { name: '예산 지우기' })).toBeNull()
   })
 
   it('홈에서 선택한 조건을 추천 화면과 실제 추천 요청에 전달한다', async () => {
@@ -90,8 +95,10 @@ describe('홈 추천 조건', () => {
     fireEvent.click(screen.getByRole('button', { name: '5만 원 미만' }))
     fireEvent.click(screen.getByRole('button', { name: '여름' }))
     expect(
-      screen.getByRole('heading', { name: /지수님, 오늘은 여름 출근 룩을/ }).textContent,
-    ).toContain('5만 원 미만에서 엮어볼까요?')
+      screen.getByRole('heading', {
+        name: '지수님, 오늘은 여름 출근 룩을 5만 원 미만에서 엮어볼까요?',
+      }),
+    ).toBeTruthy()
     fireEvent.click(screen.getByRole('link', { name: /단계별 세트 추천/ }))
 
     expect(screen.getByRole('heading', { name: '어떤 순서로 엮어볼까요?' })).toBeTruthy()
@@ -120,5 +127,78 @@ describe('홈 추천 조건', () => {
       category: 'TOP',
       situation: 'DAILY',
     })
+  })
+})
+
+describe('홈 문장의 이름', () => {
+  const profile = (username: string) =>
+    Response.json({
+      data: {
+        email: 'me@loom.test',
+        username,
+        information: {},
+        styles: null,
+        situations: [],
+        onboardingCompleted: true,
+      },
+    })
+
+  function openRealHome() {
+    return render(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>,
+    )
+  }
+
+  it('이름이 오기 전에는 문장을 숨겼다가 이름과 함께 한 번에 보여주고, 이름을 기억한다', async () => {
+    fetchMock.mockReset()
+    fetchMock.mockResolvedValueOnce(profile('루미'))
+    openRealHome()
+    expect(screen.getByRole('heading', { busy: true })).toBeTruthy()
+
+    expect(await screen.findByRole('heading', { name: /^루미님, 오늘은/ })).toBeTruthy()
+    expect(screen.getByRole('heading').getAttribute('data-pending')).toBeNull()
+    cleanup()
+
+    // 다시 들어오면 기억해 둔 이름으로 바로 그린다
+    fetchMock.mockResolvedValueOnce(profile('루미'))
+    openRealHome()
+    expect(screen.getByRole('heading', { name: /^루미님, 오늘은/ })).toBeTruthy()
+  })
+
+  it('이름이 늦으면 이름 없이 먼저 보여주고, 이름이 오면 채운다', async () => {
+    fetchMock.mockReset()
+    let respond: (value: Response) => void = () => {}
+    fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => (respond = resolve)))
+    openRealHome()
+    expect(screen.getByRole('heading', { busy: true })).toBeTruthy()
+
+    expect(
+      await screen.findByRole('heading', { name: /^오늘은 어떤 룩을/ }, { timeout: 3000 }),
+    ).toBeTruthy()
+    respond(profile('루미'))
+    expect(await screen.findByRole('heading', { name: /^루미님, 오늘은/ })).toBeTruthy()
+  })
+
+  it('이름을 못 받아도 이름 없이 문장을 보여준다', async () => {
+    fetchMock.mockReset()
+    fetchMock.mockRejectedValueOnce(new TypeError('network'))
+    openRealHome()
+    expect(await screen.findByRole('heading', { name: /^오늘은 어떤 룩을/ })).toBeTruthy()
+  })
+
+  it('로그아웃하면 기억한 이름을 지운다', async () => {
+    fetchMock.mockReset()
+    fetchMock.mockResolvedValueOnce(profile('루미'))
+    openRealHome()
+    await screen.findByRole('heading', { name: /^루미님/ })
+    cleanup()
+
+    session.signOut()
+    session.signIn({ accessToken: 'other', expiresIn: 1800, onboardingCompleted: true })
+    fetchMock.mockReturnValueOnce(new Promise(() => {}))
+    openRealHome()
+    expect(screen.getByRole('heading', { busy: true })).toBeTruthy()
   })
 })

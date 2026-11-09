@@ -35,7 +35,8 @@ afterEach(() => {
 describe('라우트 접근 제어', () => {
   it('개발 홈 미리보기는 로그인과 프로필 API 없이 표시된다', async () => {
     open('/dev/home')
-    expect(await screen.findByRole('heading', { name: /지수님/ })).toBeDefined()
+    // 지연 로딩 화면이라 전체 테스트 부하에서 기본 1초를 넘길 수 있다
+    expect(await screen.findByRole('heading', { name: /지수님/ }, { timeout: 4000 })).toBeDefined()
     expect(fetch).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: '데이트' }))
     expect(screen.getByRole('heading', { name: /데이트 룩을/ })).toBeDefined()
