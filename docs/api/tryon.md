@@ -36,6 +36,7 @@
 - 흐름: WS 열림 → `authenticate` → `ready` → `livekit_join` → `livekit_room_info{livekit_url, token}` → `livekit-client`(~2.20, `reconnectPolicy` 재시도 없음) 로 룸 join · 웹캠 publish · 원격 비디오 표시 → `set_image{image_data}`.
 - 코디 → 참조 이미지: 상의 · 하의 · 아우터 이미지를 캔버스에 세로 합성한 JPEG 1장(base64). `set_image` 는 1장이 전체 상태라 코디를 바꾸면 다시 보낸다. 쇼핑몰 이미지는 `crossOrigin=anonymous` 로 읽어야 하며 CORS 가 막히면 안내만 하고 세션은 유지한다 (BE 이미지 프록시는 별도 티켓).
 - WS 가 닫히면(BE 30초 · 오류 · 사용자 종료) 룸 연결 · 웹캠 트랙을 정리하고 종료 상태를 보인다. [다시 시작] 은 새 연결. `ready` 수신 시점부터 30초 카운트다운을 보여준다.
+- 사용량 상한 종료 코드(S15P31A104-131): 4409 다른 창에서 진행 중 · 4429 오늘 횟수 소진 · 4503 이용자 많음 안내를 보인다. 4429 는 새로고침 전까지 [다시 시작] 을 끈다. 남은 횟수는 보여주지 않는다 (조회 API 없음).
 - 로컬 실연동은 `DECART_API_KEY` + `DECART_SESSION_LIMIT_VERIFIED=true` 가 있어야 하며 착장 e2e(-65) 에서 확인한다. `image_data` 가 raw base64 인지 data URL 인지는 SDK 소스로 확정하지 못해 raw base64 로 보낸다 — 실연동에서 확인.
 
 ## 검증 기록
