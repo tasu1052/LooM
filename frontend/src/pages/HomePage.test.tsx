@@ -94,8 +94,8 @@ describe('홈 추천 조건', () => {
     ).toContain('5만 원 이하에서 엮어볼까요?')
     fireEvent.click(screen.getByRole('link', { name: /단계별 세트 추천/ }))
 
-    expect(screen.getByRole('button', { name: '여름' }).getAttribute('aria-pressed')).toBe('true')
-    fireEvent.click(screen.getByRole('button', { name: '추천 시작' }))
+    expect(screen.getByRole('heading', { name: '어떤 순서로 엮어볼까요?' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '이 순서로 추천 시작 →' }))
     await screen.findByText('조건에 맞는 옷이 없어요. 조건을 바꿔 다시 시도해보세요.')
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({
@@ -113,8 +113,8 @@ describe('홈 추천 조건', () => {
     fireEvent.click(screen.getByRole('button', { name: '겨울' }))
     fireEvent.click(screen.getByRole('link', { name: /단계별 세트 추천/ }))
 
-    expect(screen.getByRole('button', { name: '겨울' }).getAttribute('aria-pressed')).toBe('false')
-    fireEvent.click(screen.getByRole('button', { name: '추천 시작' }))
+    expect(screen.getByRole('heading', { name: '어떤 순서로 엮어볼까요?' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '이 순서로 추천 시작 →' }))
     await screen.findByText('조건에 맞는 옷이 없어요. 조건을 바꿔 다시 시도해보세요.')
     expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({
       category: 'TOP',

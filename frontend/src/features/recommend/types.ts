@@ -1,7 +1,7 @@
 import type { Situation } from '../../shared/types/preferences'
 
 export type Season = 'SPRING_AUTUMN' | 'SUMMER' | 'WINTER'
-export type StepCategory = 'TOP' | 'BOTTOM' | 'OUTER' | 'SHOES' | 'HAT'
+export type StepCategory = 'TOP' | 'BOTTOM' | 'OUTER'
 export type Feedback = 'LIKE' | 'DISLIKE'
 
 /** 조건 칩 (#28). 비우면 온보딩 기본값 */
@@ -49,11 +49,9 @@ export const BUDGET_OPTIONS: { label: string; value: number }[] = [
   { label: '20만 원 이하', value: 200000 },
 ]
 
-/** 단계 순서 (#26 #27). 상의 · 하의 필수, 나머지 건너뛰기 가능 (#45) */
+/** 상의와 하의는 필수, 아우터는 선택 */
 export const STEPS: { category: StepCategory; label: string; required: boolean }[] = [
   { category: 'TOP', label: '상의', required: true },
   { category: 'BOTTOM', label: '하의', required: true },
   { category: 'OUTER', label: '아우터', required: false },
-  { category: 'SHOES', label: '신발', required: false },
-  { category: 'HAT', label: '모자', required: false },
 ]

@@ -6,6 +6,7 @@ import { Button } from '../../../shared/ui/Button'
 import { Stepper } from '../../../shared/ui/Stepper'
 import { useToast } from '../../../shared/ui/toastContext'
 import { addClosetClothes, addClosetOutfit, createRecommendation, sendFeedback } from '../api'
+import { INITIAL_ORDER } from '../order'
 import {
   STEPS,
   type Feedback,
@@ -15,27 +16,27 @@ import {
 } from '../types'
 import { CandidateCard } from './CandidateCard'
 import { CompleteView } from './CompleteView'
-import { ConditionForm } from './ConditionForm'
+import { OrderSelection } from './OrderSelection'
 
 const EMPTY_CONDITIONS: RecommendConditions = { situation: null, season: null, budget: null }
-const STEP_LABELS = STEPS.map((step) => step.label)
 
 type Phase = { name: 'condition' } | { name: 'step'; index: number } | { name: 'complete' }
 
 /**
- * 단계별 추천 흐름 (spec/03). 조건 → 상의 → 하의 → (아우터 → 신발 → 모자) → 완성.
+ * 단계별 추천 흐름. 순서 선택 → 상의와 하의, 선택한 경우 아우터 → 완성.
  * 뒷 단계 요청에 앞 단계 선택을 selectedItems 로 누적한다 (#46).
  */
 export function RecommendEntry() {
   const navigate = useNavigate()
   const location = useLocation()
   const showToast = useToast()
-  const [conditions, setConditions] = useState<RecommendConditions>(
+  const [conditions] = useState<RecommendConditions>(
     () =>
       (location.state as { conditions?: RecommendConditions } | null)?.conditions ??
       EMPTY_CONDITIONS,
   )
   const [phase, setPhase] = useState<Phase>({ name: 'condition' })
+  const [order, setOrder] = useState(INITIAL_ORDER)
   const [selected, setSelected] = useState<Partial<Record<StepCategory, RecommendItem>>>({})
   const [items, setItems] = useState<RecommendItem[] | null>(null)
   const [error, setError] = useState('')
@@ -45,8 +46,14 @@ export function RecommendEntry() {
   const [isSaving, setIsSaving] = useState(false)
 
   const stepIndex = phase.name === 'step' ? phase.index : -1
-  const step = stepIndex >= 0 ? STEPS[stepIndex] : null
-  const selectedItems = STEPS.slice(0, Math.max(stepIndex, 0))
+  const orderedSteps = [
+    ...order
+      .filter((item) => !item.removed)
+      .map((item) => STEPS.find((step) => step.category === item.id)!),
+  ]
+  const step = stepIndex >= 0 ? orderedSteps[stepIndex] : null
+  const selectedItems = orderedSteps
+    .slice(0, Math.max(stepIndex, 0))
     .map((s) => selected[s.category]?.clothesId)
     .filter((id): id is number => id !== undefined)
 
@@ -81,9 +88,9 @@ export function RecommendEntry() {
 
   if (phase.name === 'condition')
     return (
-      <ConditionForm
-        value={conditions}
-        onChange={setConditions}
+      <OrderSelection
+        items={order}
+        onChange={setOrder}
         onStart={() => setPhase({ name: 'step', index: 0 })}
       />
     )
@@ -101,7 +108,9 @@ export function RecommendEntry() {
   function goNext(index: number, next: Partial<Record<StepCategory, RecommendItem>>) {
     resetResults()
     setSelected(next)
-    setPhase(index + 1 < STEPS.length ? { name: 'step', index: index + 1 } : { name: 'complete' })
+    setPhase(
+      index + 1 < orderedSteps.length ? { name: 'step', index: index + 1 } : { name: 'complete' },
+    )
   }
 
   function restart() {
@@ -172,6 +181,7 @@ export function RecommendEntry() {
     return (
       <CompleteView
         selected={selected}
+        steps={orderedSteps}
         isSaving={isSaving}
         onSaveOutfit={handleSaveOutfit}
         onRestart={restart}
@@ -182,7 +192,13 @@ export function RecommendEntry() {
   const index = stepIndex
   return (
     <section className="flex flex-col gap-8">
-      <Stepper steps={STEP_LABELS} current={index + 1} aria-label="추천 진행" />
+      <div className="max-w-full overflow-x-auto">
+        <Stepper
+          steps={orderedSteps.map((item) => item.label)}
+          current={index + 1}
+          aria-label="추천 진행"
+        />
+      </div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h2 className="text-heading-section text-fg">
           {current.label}을 골라주세요
@@ -191,21 +207,25 @@ export function RecommendEntry() {
           )}
         </h2>
         <div className="flex gap-2">
-          {index > 0 && (
-            <Button
-              variant="ghost"
-              size="md"
-              onClick={() => {
-                const rest = { ...selected }
-                delete rest[STEPS[index - 1].category]
+          <Button
+            variant="ghost"
+            size="md"
+            onClick={() => {
+              if (index === 0) {
                 resetResults()
-                setSelected(rest)
-                setPhase({ name: 'step', index: index - 1 })
-              }}
-            >
-              이전
-            </Button>
-          )}
+                setSelected({})
+                setPhase({ name: 'condition' })
+                return
+              }
+              const rest = { ...selected }
+              delete rest[orderedSteps[index - 1].category]
+              resetResults()
+              setSelected(rest)
+              setPhase({ name: 'step', index: index - 1 })
+            }}
+          >
+            이전
+          </Button>
           <Button variant="secondary" size="md" disabled={items === null && !error} onClick={retry}>
             다른 추천 보기
           </Button>
@@ -237,7 +257,10 @@ export function RecommendEntry() {
             조건에 맞는 옷이 없어요. 조건을 바꿔 다시 시도해보세요.
           </p>
           <Button variant="secondary" size="md" onClick={restart}>
-            조건 바꾸기
+            순서 바꾸기
+          </Button>
+          <Button variant="ghost" size="md" onClick={() => navigate('/home')}>
+            홈에서 조건 바꾸기
           </Button>
         </div>
       )}

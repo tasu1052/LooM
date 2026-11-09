@@ -84,7 +84,9 @@ describe('라우트 접근 제어', () => {
     fireEvent.click(screen.getByRole('link', { name: '마이페이지' }))
     expect(await screen.findByRole('heading', { name: '민우님' })).toBeDefined()
     fireEvent.click(screen.getByRole('link', { name: '추천' }))
-    expect(await screen.findByRole('heading', { name: '나에게 어울리는 옷' })).toBeDefined()
+    expect(
+      await screen.findByRole('heading', { name: '어떤 순서로 엮어볼까요?' }, { timeout: 5000 }),
+    ).toBeDefined()
   })
   it('미로그인은 / 에서 랜딩을 보고 시작하기 · 로그인으로 이동한다', async () => {
     const view = open('/')
@@ -153,7 +155,7 @@ describe('라우트 접근 제어', () => {
   it('보호 API의 403 ONBOARDING_REQUIRED 응답이면 온보딩으로 이동한다', async () => {
     login(true)
     open('/recommend')
-    await screen.findByRole('heading', { name: '나에게 어울리는 옷' })
+    await screen.findByRole('heading', { name: '어떤 순서로 엮어볼까요?' })
     vi.stubGlobal(
       'fetch',
       vi

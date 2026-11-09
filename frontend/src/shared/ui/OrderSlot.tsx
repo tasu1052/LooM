@@ -1,6 +1,7 @@
 import { Reorder } from 'motion/react'
 import { useState } from 'react'
 import { cn } from '../utils/cn'
+import connector from '../../assets/figma/order-connector.svg'
 
 export type OrderSlotItem = {
   id: string
@@ -30,14 +31,14 @@ export function OrderSlot({ items, onReorder, onToggle }: Props) {
       axis="y"
       values={items}
       onReorder={onReorder}
-      className="m-0 flex list-none flex-col gap-2 p-0"
+      className="m-0 flex list-none flex-col gap-[22px] p-0"
     >
       {items.map((item, index) => (
         <Reorder.Item
           key={item.id}
           value={item}
           className={cn(
-            'flex items-center gap-6 border border-dashed border-line bg-surface p-5',
+            'relative flex min-h-[94px] items-center gap-6 border border-dashed border-line bg-surface p-5',
             item.removed && 'opacity-35',
             draggingId === item.id && 'border-2 border-solid border-accent',
           )}
@@ -46,7 +47,12 @@ export function OrderSlot({ items, onReorder, onToggle }: Props) {
           onDragEnd={() => setDraggingId(null)}
         >
           <span className="font-display text-display-subtitle text-fg-muted italic">
-            {item.removed ? '—' : String(index + 1).padStart(2, '0')}
+            {item.removed
+              ? '—'
+              : String(items.slice(0, index + 1).filter((entry) => !entry.removed).length).padStart(
+                  2,
+                  '0',
+                )}
           </span>
           <span className="flex min-w-0 flex-1 flex-col gap-1">
             <span className="font-mono text-label-mono-small text-fg-muted uppercase">
@@ -80,6 +86,9 @@ export function OrderSlot({ items, onReorder, onToggle }: Props) {
           >
             ⠿
           </button>
+          {index < items.length - 1 && (
+            <img src={connector} alt="" className="absolute -bottom-3 left-[29px] rotate-90" />
+          )}
         </Reorder.Item>
       ))}
     </Reorder.Group>
