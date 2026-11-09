@@ -39,13 +39,13 @@ Content-Type: application/json
 
 | 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
-| `clothesList` | Object<슬롯, Long> | 둘 중 하나 | 슬롯 키 `top` `bottom` `outer` `shoes` `hat`. `top` · `bottom` 필수. 값은 **내 옷장 단벌**의 `clothesId` |
+| `clothesList` | Object<슬롯, Long> | 둘 중 하나 | 슬롯 키 `top` `bottom` `outer` `shoes` `hat`. **필수 슬롯 없음 — 1개 이상** (#100, 구 #32 top · bottom 필수 폐기). 값은 **내 옷장 단벌**의 `clothesId` |
 | `closetOutfitId` | Long | 둘 중 하나 | 내 세트 id (CLOSET-01 의 `closetEntryId`(SET)). 구성 그대로 복사 |
 
 ### 처리 기준
 
 - `clothesList` · `closetOutfitId` 둘 다 있거나 둘 다 없으면 → `400 VALIDATION_ERROR`
-- `clothesList`: 슬롯 외 키 · `top`/`bottom` 누락 · 값 null → `400`. 값 중 하나라도 내 옷장(`closet_clothes`) 에 없으면 → `400 VALIDATION_ERROR` (저장 없음)
+- `clothesList`: 슬롯 외 키 · 슬롯 0개 · 값 null → `400`. 값 중 하나라도 내 옷장(`closet_clothes`) 에 없으면 → `400 VALIDATION_ERROR` (저장 없음)
 - `closetOutfitId`: 없음 · 타인 소유 → `404 RESOURCE_NOT_FOUND`. 통과하면 세트의 `clothes_list` 를 복사하고 `closet_outfit_id` 에 출처 기록
 - 같은 구성 코디 중복은 **허용** (세트와 달리 409 없음 — 착장 프리셋이라 같은 구성을 여러 번 둘 수 있음)
 - 수정 불가 (#63). 바꾸려면 삭제 후 재생성
@@ -67,7 +67,7 @@ Content-Type: application/json
 
 | HTTP | Code | 조건 |
 |---|---|---|
-| `400` | `VALIDATION_ERROR` | 둘 다/둘 다 없음 · 슬롯 외 키 · top/bottom 누락 · 값 null · 옷장에 없는 단벌 |
+| `400` | `VALIDATION_ERROR` | 둘 다/둘 다 없음 · 슬롯 외 키 · 슬롯 0개 · 값 null · 옷장에 없는 단벌 |
 | `401` | `UNAUTHORIZED` | 토큰 없음 · 만료 |
 | `404` | `RESOURCE_NOT_FOUND` | 세트 없음 · 타인 소유 |
 
