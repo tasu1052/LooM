@@ -4,7 +4,6 @@ import { getPersonalColorTone } from '../model/palette'
 
 type DiagnosisResultProps = {
   personalColor: PersonalColor
-  confidence: number
   confirmLabel: string
   confirming: boolean
   confirmError: string
@@ -14,7 +13,6 @@ type DiagnosisResultProps = {
 
 export function DiagnosisResult({
   personalColor,
-  confidence,
   confirmLabel,
   confirming,
   confirmError,
@@ -22,16 +20,12 @@ export function DiagnosisResult({
   onRetry,
 }: DiagnosisResultProps) {
   const tone = getPersonalColorTone(personalColor)
-  const confidencePercent = Math.round(confidence * 100)
 
   return (
     <div className="flex flex-1 flex-col gap-8">
       <section className="border border-line bg-surface p-6">
         <p className="font-mono text-label-mono uppercase text-fg-muted">{tone.value}</p>
-        <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-          <h2 className="break-keep text-heading-page text-fg">{tone.label}</h2>
-          <p className="font-mono text-label-mono text-fg-accent">확신도 {confidencePercent}%</p>
-        </div>
+        <h2 className="mt-3 break-keep text-heading-page text-fg">{tone.label}</h2>
         <p className="mt-3 break-keep text-body-default text-fg-secondary">{tone.description}</p>
       </section>
 

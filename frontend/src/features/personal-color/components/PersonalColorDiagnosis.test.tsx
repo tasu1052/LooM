@@ -73,7 +73,7 @@ describe('퍼스널 컬러 진단 화면', () => {
     await screen.findByAltText('진단에 사용할 사진 미리보기')
   })
 
-  it('진단 완료까지 폴링한 뒤 톤 · 확신도 · 팔레트를 보여주고 저장을 넘긴다', async () => {
+  it('진단 완료까지 폴링한 뒤 톤 · 팔레트를 보여주고 저장을 넘긴다', async () => {
     vi.useFakeTimers()
     const onConfirm = vi.fn()
     renderDiagnosis({ onConfirm, confirmLabel: '저장하고 시작하기' })
@@ -98,7 +98,8 @@ describe('퍼스널 컬러 진단 화면', () => {
 
     expect(screen.getByRole('dialog', { hidden: true }).hasAttribute('open')).toBe(false)
     expect(screen.getByRole('heading', { name: '여름 쿨' })).toBeTruthy()
-    expect(screen.getByText('확신도 82%')).toBeTruthy()
+    // 확신도 퍼센트는 보여주지 않는다 (S15P31A104-146)
+    expect(screen.queryByText(/확신도/)).toBeNull()
     expect(screen.getByText('#8D0C08')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: '저장하고 시작하기' }))
