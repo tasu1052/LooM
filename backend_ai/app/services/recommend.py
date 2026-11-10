@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
-MODEL_VERSION = "rec-v0.3"  # v0.3: style = taste vector x clothes probabilities (-122)
+MODEL_VERSION = "rec-v0.4"  # v0.4: continuous fit/color/situation + season score (-140). v0.3: style vector (-122)
 TOP_N = 40  # DECISIONS #96 (revises #44): AI returns 40, FE shows 8 at a time
 
 KST = timezone(timedelta(hours=9))  # Korea has no DST
@@ -22,9 +22,10 @@ COMBO_WEIGHT = 0.10
 LIKE_FACTOR = 1.1
 DISLIKE_FACTOR = 0.5  # DECISIONS #30: lower weight, do not exclude
 
-# signature_color within this RGB distance of any palette color counts as a match.
-# Initial value, not tuned (max possible distance ~441).
-COLOR_MATCH_DISTANCE = 80.0
+FIT_MISMATCH = 0.35  # PoC: matching fit is 1, a mismatch is not 0 but 0.35
+COLOR_SCALE = 300.0  # PoC: color = 1 - (distance to nearest palette color / 300), floored at 0
+NEUTRAL = 0.5  # color / situation when the data is missing
+SEASON_WEIGHT = 0.25  # PoC: final = (base + 0.25 * season) / 1.25, only when a season is requested
 
 # Jev style keys (#92). The taste vector and clothes.style.probabilities both use all 10, OTHER included.
 STYLE_KEYS = (
@@ -105,19 +106,15 @@ def apply_filters(cands: list[Candidate], q: Query) -> list[Candidate]:
                 continue
         if warm and c.main_category == "OUTER" and c.season_probs.get("WINTER", 0.0) > THICK_OUTER_WINTER:
             continue
-        if q.season and c.season and c.season != q.season:
-            continue
         out.append(c)
     return out
 
 
-def _match(a: set[str] | str | None, b: set[str] | str | None) -> float | None:
-    """1.0 match, 0.0 mismatch, None = unknown (missing data on either side)."""
-    if not a or not b:
+def _fit_score(clothes_fit: str | None, personal_fit: str | None) -> float | None:
+    """1.0 match, FIT_MISMATCH on mismatch, None = unknown (missing data on either side)."""
+    if not clothes_fit or not personal_fit:
         return None
-    a = {a} if isinstance(a, str) else a
-    b = {b} if isinstance(b, str) else b
-    return 1.0 if a & b else 0.0
+    return 1.0 if clothes_fit == personal_fit else FIT_MISMATCH
 
 
 def _style_score(probs: dict[str, float], taste: dict[str, float]) -> float | None:
@@ -127,12 +124,11 @@ def _style_score(probs: dict[str, float], taste: dict[str, float]) -> float | No
     return round(sum(w * probs.get(k, 0.0) for k, w in taste.items()), 4)
 
 
-def _situation_score(scores: dict[str, float], targets: set[str]) -> float | None:
-    """Best Jev score among target situations (0~1 continuous), None = unknown."""
-    if not scores or not targets:
-        return None
-    known = [scores[t] for t in targets if t in scores]
-    return max(known) if known else None
+def _situation_score(scores: dict[str, float], target: str | None) -> float:
+    """Requested situation's score, else the mean of all known situations. NEUTRAL when the clothes has none."""
+    if target:
+        return scores.get(target, NEUTRAL)
+    return round(sum(scores.values()) / len(scores), 4) if scores else NEUTRAL
 
 
 def _rgb(hex_code: str) -> tuple[int, int, int]:
@@ -140,30 +136,28 @@ def _rgb(hex_code: str) -> tuple[int, int, int]:
     return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
 
 
-def _color_match(signature: str | None, palette: frozenset[str]) -> float | None:
-    """1.0 if signature_color is near any palette color (#81), None = unknown."""
+def _color_score(signature: str | None, palette: frozenset[str]) -> float:
+    """1 - nearest palette distance / COLOR_SCALE, floored at 0. NEUTRAL when either side is unknown."""
     if not signature or not palette:
-        return None
+        return NEUTRAL
     try:
         sr, sg, sb = _rgb(signature)
+        nearest = min(
+            ((sr - pr) ** 2 + (sg - pg) ** 2 + (sb - pb) ** 2) ** 0.5 for pr, pg, pb in map(_rgb, palette)
+        )
     except ValueError:
-        return None
-    for p in palette:
-        pr, pg, pb = _rgb(p)
-        if ((sr - pr) ** 2 + (sg - pg) ** 2 + (sb - pb) ** 2) ** 0.5 <= COLOR_MATCH_DISTANCE:
-            return 1.0
-    return 0.0
+        return NEUTRAL
+    return round(max(0.0, 1.0 - nearest / COLOR_SCALE), 4)
 
 
 def score(c: Candidate, q: Query) -> tuple[float, dict[str, float | None], float]:
     """Returns (score 0..1, per-component breakdown, coverage = share of known weight)."""
     p = q.profile
-    target_situations = {q.situation} if q.situation else p.situations
     parts: dict[str, float | None] = {
         "style": _style_score(c.style_probs, p.styles),
-        "fit": _match(c.fit, p.personal_fit),
-        "situation": _situation_score(c.situations, target_situations),
-        "personalColor": _color_match(c.signature_color, p.palette),
+        "fit": _fit_score(c.fit, p.personal_fit),
+        "situation": _situation_score(c.situations, q.situation),
+        "personalColor": _color_score(c.signature_color, p.palette),
     }
     weights = dict(WEIGHTS)
     if q.selected:
@@ -179,6 +173,13 @@ def score(c: Candidate, q: Query) -> tuple[float, dict[str, float | None], float
     coverage = known_w / total_w
     # unknown -> normalized out, not treated as mismatch (-21)
     base = sum(parts[k] * w for k, w in known.items()) / known_w if known_w else 0.0
+
+    # Season is a score, not a filter (#98): only when requested, and only if the clothes has season data.
+    season = c.season_probs.get(q.season) if q.season and c.season_probs else None
+    parts["season"] = season
+    if season is not None:
+        base = (base + SEASON_WEIGHT * season) / (1 + SEASON_WEIGHT)
+
     if c.clothes_id in q.dislikes:
         base *= DISLIKE_FACTOR
     elif c.clothes_id in q.likes:
