@@ -179,6 +179,55 @@
     top: 44px;
   }
 }
+/* 옷장 | 내 코디 페이지 탭 (Figma 07 · 08). 탭 아래 본문이 남은 높이를 채운다 */
+.closet-page-tabs {
+  max-width: 1328px;
+  margin-inline: auto;
+}
+/* 탭 줄과 본문 사이 간격. 내 코디 본문(mt-8 = 32px)과 같게, 화면 폭과 상관없이 둔다 */
+.closet-page-tabs + .weave-layout > .weave-main {
+  padding-top: var(--space-7);
+}
+@media (min-width: 1024px) {
+  /* 옷장 · 내 코디 두 페이지 모두 탭 위 여백은 탭의 padding-top(40px) 하나로 맞춘다.
+     (옷장은 weave 배치라 본문 위아래 패딩이 0, 내 코디는 기본 56px 이라 달라 보였다) */
+  .app-main:has(> .closet-page-tabs) {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100svh - var(--nav-height));
+    padding-top: 0;
+  }
+  .app-main:has(> .closet-page-tabs) > .closet-page-tabs {
+    width: 100%;
+    padding-top: var(--space-8);
+  }
+  .closet-page-tabs + .weave-layout {
+    flex: 1;
+    min-height: 0;
+  }
+  .closet-page-tabs + .weave-layout > .weave-main {
+    padding-top: var(--space-7);
+  }
+  /* 내 코디 엮기: 오른쪽 열을 다 칠하지 않고, 내용 크기만 한 네모 카드로 따로 띄운다.
+     아래로 스크롤해 옷을 볼 때도 화면 위쪽에 붙어 따라오고, 버튼까지 한 화면에 들어가게 높이를 넘지 않는다 */
+  .weave-panel.closet-panel {
+    border-left: 0;
+    padding: 28px 0 var(--space-7) var(--space-7);
+  }
+  .weave-panel.closet-panel > * {
+    top: var(--space-6);
+    max-height: calc(100svh - 2 * var(--space-6));
+    overflow-y: auto;
+    border: 1px solid var(--border-strong);
+    /* sunken(#f6f6f6)보다 살짝 연한 회색(≈#f8f8f8). 따로 토큰이 없어 sunken 80% · 흰색 20% 로 섞는다 */
+    background: color-mix(in srgb, var(--bg-sunken) 80%, var(--bg-surface));
+    padding: var(--space-7) var(--space-6);
+  }
+}
+/* 코디 상세: 네비와 "← 내 코디" 사이 여백을 기본(56px)보다 줄인다 */
+.app-main:has(> .outfit-detail-page) {
+  padding-top: var(--space-6);
+}
 .page-frame {
   max-width: 1120px;
   margin: auto;

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { session } from '../../../shared/auth/session'
@@ -117,7 +117,8 @@ describe('마이페이지 조회', () => {
     fireEvent.change(screen.getByLabelText('키'), { target: { value: '172.5' } })
     fireEvent.change(screen.getByLabelText('선호 핏'), { target: { value: 'OVER' } })
     fireEvent.click(screen.getByRole('button', { name: '프로필 저장' }))
-    expect(await screen.findByText('프로필을 저장했어요.')).toBeTruthy()
+    await waitFor(() => expect(screen.getByLabelText('키')).toHaveProperty('value', '172.5'))
+    expect(screen.queryByText('프로필을 저장했어요.')).toBeNull()
     expect(fetchMock.mock.calls[1][0]).toBe('/api/users')
     expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toEqual({
       heightCm: 172.5,
@@ -188,7 +189,9 @@ describe('마이페이지 조회', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '세 장' }))
     fireEvent.click(screen.getByRole('button', { name: '스타일 저장' }))
-    expect(await screen.findByText('프로필을 저장했어요.')).toBeTruthy()
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3))
+    expect(await screen.findByRole('heading', { name: '민우님' })).toBeTruthy()
+    expect(screen.queryByText('프로필을 저장했어요.')).toBeNull()
     expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toEqual({ lookIds: [1, 2, 3] })
   })
 

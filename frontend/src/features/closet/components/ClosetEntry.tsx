@@ -24,8 +24,8 @@ import { ClosetCard } from './ClosetCard'
 import { CodyPanel } from './CodyPanel'
 
 /**
- * 나의 옷장 (spec/04). 왼쪽은 전체 · 단벌 · 세트 탭 목록, 오른쪽은 내 코디 패널 —
- * 옷장에서 고른 옷을 슬롯별로 조합해 코디를 만든다 (OUTFIT-01).
+ * 나의 옷장 (spec/04 · Figma 07). 왼쪽은 단벌 · 세트 서브탭 목록, 오른쪽은 내 코디 엮기 패널 —
+ * 옷장에서 고른 옷을 슬롯별로 조합해 코디를 만든다 (OUTFIT-01). 만든 코디는 "내 코디" 탭(/outfits).
  * 단벌 · 세트 삭제는 서로 연쇄 없음 (#60) — 확인 문구로 알려 준다.
  */
 export function ClosetEntry() {
@@ -35,6 +35,8 @@ export function ClosetEntry() {
   const [draft, setDraft] = useState<CodyDraft>(EMPTY_DRAFT)
   const [pendingDelete, setPendingDelete] = useState<ClosetItem | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
+  /** 편집 모드 — 카드마다 삭제 × 를 보여 준다 */
+  const [editing, setEditing] = useState(false)
 
   /** 단벌 클릭 → 카테고리에 맞는 슬롯에 담는다 (슬롯당 1개, #32). 직접 고치면 세트 유래가 아니다 */
   function pickClothes(clothes: ClothesSummary) {
@@ -81,35 +83,55 @@ export function ClosetEntry() {
 
   const isFirstLoading = items === null && !error
 
+  /** 지금 내 코디 엮기에 담긴 카드인가 — 인디고 테두리 + IN OUTFIT */
+  function isInOutfit(item: ClosetItem) {
+    if (item.type === 'SET') return draft.fromSetId === item.closetEntryId
+    const id = item.clothes?.clothesId
+    return id !== undefined && Object.values(draft.slots).some((c) => c?.clothesId === id)
+  }
+
   return (
-    <section className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(280px,340px)]">
-      <div className="flex flex-col gap-6">
-        <TabList aria-label="옷장 보기">
-          {CLOSET_TABS.map((tab) => (
-            <Tab
-              key={tab.value}
-              size="sm"
-              active={filter.type === tab.value}
-              aria-controls="closet-items"
-              onClick={() => changeFilter({ ...filter, type: tab.value })}
-            >
-              {tab.label}
-            </Tab>
-          ))}
-        </TabList>
-        {filter.type === 'SINGLE' && (
-          <div role="group" aria-label="카테고리 필터" className="flex flex-wrap gap-2">
-            {CATEGORY_CHIPS.map((chip) => (
-              <Chip
-                key={chip.label}
-                selected={filter.category === chip.value}
-                onClick={() => changeFilter({ ...filter, category: chip.value })}
+    // 왼쪽 목록 · 오른쪽 380px 패널 (단계별 추천과 같은 weave 배치, Figma 07)
+    <section className="weave-layout mx-auto grid w-full max-w-[1328px] gap-10">
+      <div className="weave-main flex min-w-0 flex-col gap-6">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <TabList aria-label="옷장 보기">
+            {CLOSET_TABS.map((tab) => (
+              <Tab
+                key={tab.value}
+                size="sm"
+                active={filter.type === tab.value}
+                aria-controls="closet-items"
+                onClick={() => changeFilter({ ...filter, type: tab.value })}
               >
-                {chip.label}
-              </Chip>
+                {tab.label}
+              </Tab>
             ))}
+          </TabList>
+          <div className="flex flex-wrap items-center gap-3">
+            {filter.type === 'SINGLE' && (
+              <>
+                <div role="group" aria-label="카테고리 필터" className="flex flex-wrap gap-2">
+                  {CATEGORY_CHIPS.map((chip) => (
+                    <Chip
+                      key={chip.label}
+                      selected={filter.category === chip.value}
+                      onClick={() => changeFilter({ ...filter, category: chip.value })}
+                    >
+                      {chip.label}
+                    </Chip>
+                  ))}
+                </div>
+                {/* 필터와 편집을 나누는 세로선 */}
+                <span aria-hidden className="h-5 w-px bg-line" />
+              </>
+            )}
+            {/* 편집 모드: 평소엔 삭제 × 를 숨긴다. 켜면 잉크로 채워진 "완료", 편집 중엔 카드를 눌러도 담기지 않는다 */}
+            <Chip selected={editing} onClick={() => setEditing((on) => !on)}>
+              {editing ? '완료' : '편집'}
+            </Chip>
           </div>
-        )}
+        </div>
         <div id="closet-items" role="tabpanel" className="flex flex-col gap-6">
           {error && (
             <div className="flex flex-col items-start gap-4">
@@ -137,11 +159,13 @@ export function ClosetEntry() {
             </p>
           )}
           {items !== null && items.length > 0 && (
-            <ul className="m-0 grid list-none grid-cols-3 gap-4 p-0 xl:grid-cols-4">
+            <ul className="m-0 grid list-none grid-cols-2 gap-x-4 gap-y-6.5 p-0 md:grid-cols-3 xl:grid-cols-4">
               {items.map((item) => (
                 <ClosetCard
                   key={closetItemKey(item)}
                   item={item}
+                  inOutfit={isInOutfit(item)}
+                  editing={editing}
                   onPick={() =>
                     item.type === 'SINGLE' && item.clothes
                       ? pickClothes(item.clothes)
@@ -189,7 +213,9 @@ export function ClosetEntry() {
           )}
         </div>
       </div>
-      <CodyPanel draft={draft} onRemoveSlot={removeSlot} onReset={() => setDraft(EMPTY_DRAFT)} />
+      <div className="weave-panel closet-panel">
+        <CodyPanel draft={draft} onRemoveSlot={removeSlot} onReset={() => setDraft(EMPTY_DRAFT)} />
+      </div>
       <Dialog
         open={pendingDelete !== null}
         onClose={() => {

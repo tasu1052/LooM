@@ -129,11 +129,6 @@ export function MypageEntry({
       <section className="min-w-0 pt-2">
         <p className="font-mono text-label-mono uppercase text-fg-muted">My page</p>
         <h1 className="mt-3 text-heading-page text-fg">{profile.username}님</h1>
-        {saved && (
-          <p role="status" className="mt-4 text-body-small text-fg-secondary">
-            프로필을 저장했어요.
-          </p>
-        )}
         <section className="mt-7 border-t border-line-strong py-6">
           <h2 className="text-title-large text-fg">계정</h2>
           <dl className="mt-4 grid gap-3 text-body-small text-fg-secondary">
@@ -201,9 +196,7 @@ export function MypageEntry({
         </section>
         <section className="border-t border-line-subtle py-6">
           <h2 className="text-title-large text-fg">퍼스널 컬러 재진단</h2>
-          <p className="mt-2 text-body-small text-fg-muted">
-            {label(info.personalColor, PERSONAL_COLORS)} · 사진으로 다시 진단할 수 있어요
-          </p>
+          <p className="mt-2 text-body-small text-fg-muted">사진으로 다시 진단할 수 있어요</p>
           <Button
             variant="secondary"
             size="md"
