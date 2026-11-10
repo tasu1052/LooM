@@ -78,7 +78,7 @@ Authorization: Bearer {accessToken}
 | `items[].type` | `ClosetType` | `SINGLE` · `SET` |
 | `items[].closetEntryId` | Long | `closetClothesId` 또는 `closetOutfitId`. CLOSET-04/05 삭제 키 |
 | `items[].clothes` | `ClothesSummary` | SINGLE 만 |
-| `items[].clothesList` | Object<슬롯, `ClothesSummary`> | SET 만. 키는 `top` `bottom` `outer` `shoes` `hat` 중 담긴 것 |
+| `items[].clothesList` | Object<슬롯, `ClothesSummary`> | SET 만. 키는 `top` `bottom` `outer` 중 담긴 것 |
 | `page` … `totalPages` | | API.md 1.5 |
 
 ### Exception

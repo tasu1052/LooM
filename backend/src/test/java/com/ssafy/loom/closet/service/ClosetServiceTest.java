@@ -119,6 +119,13 @@ class ClosetServiceTest {
         assertThatThrownBy(() -> service.addOutfit(1, Map.of("top", 10, "bottom", 20, "socks", 1)))
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.VALIDATION_ERROR);
+        // 신발 · 모자는 제공하지 않는다 (S15P31A104-160)
+        assertThatThrownBy(() -> service.addOutfit(1, Map.of("top", 10, "shoes", 1)))
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.VALIDATION_ERROR);
+        assertThatThrownBy(() -> service.addOutfit(1, Map.of("top", 10, "hat", 1)))
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.VALIDATION_ERROR);
     }
 
     @Test

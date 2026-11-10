@@ -9,9 +9,7 @@ public final class Enums {
         ALL,
         TOP,
         BOTTOM,
-        OUTER,
-        SHOES,
-        HAT
+        OUTER
     }
 
     public enum Situation {
