@@ -79,10 +79,25 @@ public class UserInformation {
         return info;
     }
 
-    /** 마이페이지 부분 수정 (USER-03). null 인 값은 그대로 둔다. */
-    public void updateProfile(AgeGroup ageGroup, PersonalColor personalColor, LocalDateTime now) {
+    /** 마이페이지 부분 수정 (USER-03, S15P31A104-156 에서 키 · 몸무게 · 핏 확장). null 인 값은 그대로 둔다. */
+    public void updateProfile(
+            AgeGroup ageGroup,
+            BigDecimal heightCm,
+            BigDecimal weightKg,
+            Fit personalFit,
+            PersonalColor personalColor,
+            LocalDateTime now) {
         if (ageGroup != null) {
             this.ageGroup = ageGroup;
+        }
+        if (heightCm != null) {
+            this.heightCm = heightCm;
+        }
+        if (weightKg != null) {
+            this.weightKg = weightKg;
+        }
+        if (personalFit != null) {
+            this.personalFit = personalFit;
         }
         if (personalColor != null) {
             this.personalColor = personalColor;

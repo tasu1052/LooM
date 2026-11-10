@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.ssafy.loom.global.security.JwtProvider;
 import com.ssafy.loom.user.OnboardingLookFixture;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -77,6 +78,23 @@ class UserProfileUpdateApiTest {
     }
 
     @Test
+    void 키_몸무게_핏을_보낸_것만_바꾼다() throws Exception {
+        // S15P31A104-156: USER-03 허용 키 확장
+        patchProfile(userId, "{\"heightCm\": 158.5, \"personalFit\": \"OVER\"}")
+                .andExpect(status().isNoContent());
+
+        Map<String, Object> row = profile(userId);
+        assertThat((BigDecimal) row.get("height_cm")).isEqualByComparingTo("158.5");
+        assertThat(row.get("weight_kg")).isNull();
+        assertThat(row.get("personal_fit")).isEqualTo("OVER");
+        assertThat(row.get("code")).isEqualTo("SUMMER_COOL");
+        assertThat(otherStyle(userId)).isEqualTo(1.0);
+
+        patchProfile(userId, "{\"weightKg\": 48.25}").andExpect(status().isNoContent());
+        assertThat((BigDecimal) profile(userId).get("weight_kg")).isEqualByComparingTo("48.25");
+    }
+
+    @Test
     void 연령대와_사진을_바꾸면_취향을_다시_계산한다() throws Exception {
         int a = OnboardingLookFixture.insert(jdbc, "a", "FEMALE", "{\"STREET_HIPHOP\": 1.0}", 1);
         int b = OnboardingLookFixture.insert(jdbc, "b", "FEMALE", "{\"STREET_HIPHOP\": 1.0}", 2);
@@ -114,7 +132,7 @@ class UserProfileUpdateApiTest {
                 Map.of(
                         "{}", "body",
                         "{\"gender\": \"MALE\"}", "gender",
-                        "{\"heightCm\": 170}", "heightCm",
+                        "{\"heightCm\": 99}", "heightCm",
                         "{\"username\": null}", "username",
                         "{\"username\": \"   \"}", "username",
                         "{\"ageGroup\": \"FORTIES\"}", "ageGroup",
@@ -131,6 +149,17 @@ class UserProfileUpdateApiTest {
         patchProfile(userId, "{\"lookIds\": [999990, 999991, 999992]}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.fields[0].field").value("lookIds"));
+        // 키 · 몸무게는 USER-02 와 같은 범위(100~250 · 30~200) · 소수 둘째 자리까지 · 숫자만
+        for (String body :
+                List.of(
+                        "{\"weightKg\": 200.01}",
+                        "{\"heightCm\": 170.555}",
+                        "{\"heightCm\": \"170\"}",
+                        "{\"personalFit\": \"BAGGY\"}")) {
+            patchProfile(userId, body)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"));
+        }
         patchProfile(userId, "[1, 2]").andExpect(status().isBadRequest());
         patchProfile(userId, "not json").andExpect(status().isBadRequest());
 
@@ -223,7 +252,8 @@ class UserProfileUpdateApiTest {
 
     private Map<String, Object> profile(int userId) {
         return jdbc.queryForMap(
-                "SELECT u.username, i.gender, i.age_group, i.personal_fit, c.code FROM users u"
+                "SELECT u.username, i.gender, i.age_group, i.height_cm, i.weight_kg,"
+                        + " i.personal_fit, c.code FROM users u"
                         + " JOIN user_information i USING (user_id) LEFT JOIN personal_color c ON"
                         + " c.personal_color_id = i.personal_color_id WHERE u.user_id = ?",
                 userId);
