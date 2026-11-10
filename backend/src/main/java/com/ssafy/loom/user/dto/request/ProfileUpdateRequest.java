@@ -4,6 +4,8 @@ import com.ssafy.loom.global.exception.BusinessException;
 import com.ssafy.loom.global.exception.ErrorCode;
 import com.ssafy.loom.global.response.ApiResponse.FieldReason;
 import com.ssafy.loom.global.type.Enums.AgeGroup;
+import com.ssafy.loom.global.type.Enums.Fit;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -18,10 +20,23 @@ import tools.jackson.databind.JsonNode;
  * 검사한다. 상황(situations)은 추천 요청(RECOM-01)마다 고르므로 저장하지 않는다 — 보내도 무시한다.
  */
 public record ProfileUpdateRequest(
-        String username, AgeGroup ageGroup, List<Integer> lookIds, String personalColor) {
+        String username,
+        AgeGroup ageGroup,
+        BigDecimal heightCm,
+        BigDecimal weightKg,
+        Fit personalFit,
+        List<Integer> lookIds,
+        String personalColor) {
 
     private static final Set<String> ALLOWED =
-            Set.of("username", "ageGroup", "lookIds", "personalColor");
+            Set.of(
+                    "username",
+                    "ageGroup",
+                    "heightCm",
+                    "weightKg",
+                    "personalFit",
+                    "lookIds",
+                    "personalColor");
 
     /** 아직 FE 마이페이지가 보낼 수 있는 키. 받기만 하고 저장하지 않는다. */
     private static final Set<String> IGNORED = Set.of("situations");
@@ -57,6 +72,9 @@ public record ProfileUpdateRequest(
             }
         }
         AgeGroup ageGroup = enumValue(fields.get("ageGroup"), "ageGroup", AgeGroup.class, errors);
+        BigDecimal heightCm = decimal(fields.get("heightCm"), "heightCm", 100, 250, errors);
+        BigDecimal weightKg = decimal(fields.get("weightKg"), "weightKg", 30, 200, errors);
+        Fit personalFit = enumValue(fields.get("personalFit"), "personalFit", Fit.class, errors);
         List<Integer> lookIds = lookIds(fields.get("lookIds"), errors);
         String personalColor = text(fields.get("personalColor"), "personalColor", errors);
         if (personalColor != null && personalColor.isBlank()) {
@@ -65,7 +83,8 @@ public record ProfileUpdateRequest(
         if (!errors.isEmpty()) {
             throw invalid(errors);
         }
-        return new ProfileUpdateRequest(username, ageGroup, lookIds, personalColor);
+        return new ProfileUpdateRequest(
+                username, ageGroup, heightCm, weightKg, personalFit, lookIds, personalColor);
     }
 
     private static String text(JsonNode node, String field, List<FieldReason> errors) {
@@ -91,6 +110,26 @@ public record ProfileUpdateRequest(
             errors.add(new FieldReason(field, "허용되지 않는 값입니다"));
             return null;
         }
+    }
+
+    /** 키 · 몸무게 — USER-02(OnboardingRequest)와 같은 범위, 소수 둘째 자리까지 (user.md). */
+    private static BigDecimal decimal(
+            JsonNode node, String field, int min, int max, List<FieldReason> errors) {
+        if (node == null) {
+            return null;
+        }
+        if (!node.isNumber()) {
+            errors.add(new FieldReason(field, "숫자여야 합니다"));
+            return null;
+        }
+        BigDecimal value = node.decimalValue();
+        if (value.compareTo(BigDecimal.valueOf(min)) < 0
+                || value.compareTo(BigDecimal.valueOf(max)) > 0
+                || value.stripTrailingZeros().scale() > 2) {
+            errors.add(new FieldReason(field, min + "~" + max + " 사이 소수 둘째 자리까지 입력해주세요"));
+            return null;
+        }
+        return value;
     }
 
     /** 중복 · 없는 사진은 UserService 가 USER-02 와 같은 규칙으로 검사한다. */

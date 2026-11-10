@@ -3,7 +3,9 @@
   min-height: 100svh;
 }
 .app-main {
-  padding: 56px;
+  /* 좌우 여백. 화면 끝까지 닿아야 하는 요소(추천 단계 모바일 하단 바)가 음수 마진으로 같은 값을 쓴다 */
+  --main-gutter: 56px;
+  padding: var(--main-gutter);
 }
 /* 홈은 화면 한 장 (Figma 04b): 네비 아래를 꽉 채우고 카드는 바닥에 붙는다.
    남는 높이는 문장 영역 위아래 여백이 흡수해서, 화면이 낮아도 스크롤 없이 들어간다 */
@@ -152,6 +154,31 @@
     transform: translateY(-0.45em);
   }
 }
+/* 단계별 세트 추천 (Figma 06-0 · 06): 왼쪽 본문 · 오른쪽 380px 패널.
+   좌우는 화면 여백(56px)을 두고 가운데 최대 1328px 안에 담는다. 패널 세로선은 네비 아래부터 바닥까지 이어지고,
+   안의 내용은 스크롤해도 따라온다 */
+@media (min-width: 1024px) {
+  .app-main:has(> .weave-layout) {
+    padding-block: 0;
+  }
+  .weave-layout {
+    min-height: calc(100svh - var(--nav-height));
+    grid-template-columns: minmax(0, 1fr) 380px;
+    gap: 0;
+  }
+  .weave-main {
+    padding: var(--space-9) 48px var(--space-10) 0;
+  }
+  .weave-panel {
+    border: 0;
+    border-left: 1px solid var(--border-strong);
+    padding: 44px 0 44px 36px;
+  }
+  .weave-panel > * {
+    position: sticky;
+    top: 44px;
+  }
+}
 .page-frame {
   max-width: 1120px;
   margin: auto;
@@ -194,6 +221,7 @@
 }
 @media (max-width: 700px) {
   .app-main {
-    padding: 32px 24px;
+    --main-gutter: 24px;
+    padding: 32px var(--main-gutter);
   }
 }

@@ -22,8 +22,8 @@ export function OrderSelection({ items, onChange, onStart }: Props) {
     .map((item) => item.label)
     .join(' → ')
   return (
-    <section className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-0">
-      <div className="flex flex-col justify-between gap-10 lg:min-h-[515px] lg:pr-12">
+    <section className="weave-layout mx-auto grid w-full max-w-[1328px] gap-10">
+      <div className="weave-main flex flex-col gap-12">
         <div>
           <p className="font-mono text-label-mono text-fg-accent uppercase">
             STEP BY STEP — 순서 정하기
@@ -67,24 +67,26 @@ export function OrderSelection({ items, onChange, onStart }: Props) {
           </div>
         </div>
       </div>
-      <div className="border-t border-line-strong pt-8 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-9">
-        <p className="font-mono text-label-mono text-fg-muted uppercase">Weaving order</p>
-        <h2 className="mt-2 mb-6 text-heading-sub text-fg">엮는 중인 세트</h2>
-        <OrderSlot
-          items={items}
-          onReorder={onChange}
-          onToggle={(id) =>
-            onChange(
-              items.map((item) => (item.id === id ? { ...item, removed: !item.removed } : item)),
-            )
-          }
-        />
-        <p className="mt-6 mb-4 text-body-caption text-fg-muted" aria-live="polite">
-          {summary}
-        </p>
-        <Button fullWidth onClick={onStart}>
-          이 순서로 추천 시작 →
-        </Button>
+      <div className="weave-panel border-t border-line-strong pt-8">
+        <div>
+          <p className="font-mono text-label-mono text-fg-muted uppercase">Weaving order</p>
+          <h2 className="mt-2 mb-6 text-heading-sub text-fg">엮는 중인 세트</h2>
+          <OrderSlot
+            items={items}
+            onReorder={onChange}
+            onToggle={(id) =>
+              onChange(
+                items.map((item) => (item.id === id ? { ...item, removed: !item.removed } : item)),
+              )
+            }
+          />
+          <p className="mt-6 mb-4 text-body-caption text-fg-muted" aria-live="polite">
+            {summary}
+          </p>
+          <Button fullWidth onClick={onStart}>
+            이 순서로 추천 시작 →
+          </Button>
+        </div>
       </div>
     </section>
   )

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { ApiError } from '../../../shared/api/apiError'
 import { getErrorMessage } from '../../../shared/api/errorMessages'
@@ -14,11 +14,14 @@ import {
   type RecommendCategory,
   type RecommendConditions,
   type RecommendItem,
+  type RecommendProfile,
   type StepCategory,
 } from '../types'
 import { CandidateCard } from './CandidateCard'
+import { StepCandidateCard } from './StepCandidateCard'
 import { CompleteView } from './CompleteView'
 import { OrderSelection } from './OrderSelection'
+import { WeavingPanel } from './WeavingPanel'
 
 const EMPTY_CONDITIONS: RecommendConditions = { situation: null, season: null, budget: null }
 
@@ -59,11 +62,26 @@ export function RecommendEntry() {
   const [selected, setSelected] = useState<Partial<Record<StepCategory, RecommendItem>>>({})
   const [items, setItems] = useState<RecommendItem[] | null>(null)
   const [shown, setShown] = useState<CandidatePage | null>(null)
+  // 이번 단계에서 고른 옷. 오른쪽 패널에 바로 보이고, [이 ○○로 다음] 으로 확정한다 (Figma 06)
+  const [picked, setPicked] = useState<RecommendItem | null>(null)
+  /** 단벌: 점수순으로 지금까지 펼친 개수. 스크롤 끝에서 8개씩 는다 (S15P31A104-157) */
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
+  /** 단벌 "다른 추천 보기" 재호출 중 — 기존 카드는 남겨 둔다 */
+  const [refreshing, setRefreshing] = useState(false)
+  /** 다른 추천 보기로 새 목록을 받으면 목록 맨 위로 올린다 */
+  const singleTopRef = useRef<HTMLElement>(null)
+  const scrollTopAfterRefresh = useRef(false)
+  /** 센티널에 넘길 콜백은 고정한다 — 렌더마다 바뀌면 observer 가 다시 붙으며 바로 교차를 알려 스크롤 없이 늘어난다 */
+  const showMore = useCallback(() => setVisibleCount((n) => n + PAGE_SIZE), [])
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [feedbacks, setFeedbacks] = useState<Record<number, Feedback>>({})
   const [savedIds, setSavedIds] = useState<number[]>([])
   const [isSaving, setIsSaving] = useState(false)
+  // 추천에 쓰인 내 프로필 (응답 context). 완성 화면 "추천 기준" 칩
+  const [profile, setProfile] = useState<RecommendProfile | null>(null)
+  // 완성 화면에서 세트를 옷장에 담았는지 (409 포함). 담으면 버튼을 잠그고 [옷장으로 이동하기] 를 보여준다
+  const [setSaved, setSetSaved] = useState(false)
 
   const stepIndex = phase.name === 'step' ? phase.index : -1
   const orderedSteps = [
@@ -97,9 +115,19 @@ export function RecommendEntry() {
         if (controller.signal.aborted) return
         setItems(result.items)
         setShown(firstPage(result.items))
+        if (result.context?.profile) setProfile(result.context.profile)
+        setVisibleCount(PAGE_SIZE)
+        setRefreshing(false)
+        setError('')
+        if (scrollTopAfterRefresh.current) {
+          scrollTopAfterRefresh.current = false
+          singleTopRef.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' })
+        }
       })
       .catch((err: unknown) => {
         if (controller.signal.aborted) return
+        setRefreshing(false)
+        scrollTopAfterRefresh.current = false
         setError(
           err instanceof ApiError && err.status === 503
             ? '추천 서버가 잠시 바빠요. 잠시 후 다시 시도해주세요.'
@@ -123,6 +151,7 @@ export function RecommendEntry() {
   function resetResults() {
     setItems(null)
     setShown(null)
+    setPicked(null)
     setError('')
   }
 
@@ -131,7 +160,15 @@ export function RecommendEntry() {
     setAttempt((n) => n + 1)
   }
 
-  /** 받아 둔 후보에서 아직 안 본 8개 (#96). API 호출 없음 → recommendations 행이 늘지 않는다 */
+  /** 단벌 "다른 추천 보기": RECOM-01 을 다시 불러 피드백이 반영된 새 40개로 바꾼다 (S15P31A104-157) */
+  function refresh() {
+    setRefreshing(true)
+    scrollTopAfterRefresh.current = true
+    setError('')
+    setAttempt((n) => n + 1)
+  }
+
+  /** 단계별: 받아 둔 후보에서 아직 안 본 8개 (#96). API 호출 없음 → recommendations 행이 늘지 않는다 */
   function showOthers() {
     if (items && shown) setShown(nextPage(items, shown))
   }
@@ -147,6 +184,7 @@ export function RecommendEntry() {
   function restart() {
     resetResults()
     setSelected({})
+    setSetSaved(false)
     setPhase({ name: 'condition' })
   }
 
@@ -182,27 +220,32 @@ export function RecommendEntry() {
     setSavedIds((prev) => [...prev, clothesId])
   }
 
-  async function handleSaveOutfit() {
-    const clothesIds = Object.fromEntries(
+  /** CLOSET-03 · OUTFIT-01 의 슬롯 키 (top · bottom · outer) */
+  function selectedSlots() {
+    return Object.fromEntries(
       STEPS.filter((s) => selected[s.category]).map((s) => [
         s.category.toLowerCase(),
         selected[s.category]!.clothesId,
       ]),
     )
+  }
+
+  async function handleSaveOutfit() {
+    if (setSaved) return
+    const clothesIds = selectedSlots()
     setIsSaving(true)
     try {
       await addClosetOutfit(clothesIds)
-      showToast({
-        message: '세트와 구성 단품을 옷장에 담았어요',
-        action: { label: '옷장 보기', onClick: () => navigate('/closet') },
-      })
+      setSetSaved(true)
+      showToast({ message: '세트와 구성 단품을 옷장에 담았어요' })
     } catch (err) {
-      showToast({
-        message:
-          err instanceof ApiError && err.status === 409
-            ? '이미 옷장에 있는 세트예요'
-            : getErrorMessage(err, '옷장에 담지 못했어요.'),
-      })
+      // 이미 담은 세트(409)도 옷장에 있으니 담긴 것으로 보여준다
+      if (err instanceof ApiError && err.status === 409) {
+        setSetSaved(true)
+        showToast({ message: '이미 옷장에 있는 세트예요' })
+        return
+      }
+      showToast({ message: getErrorMessage(err, '옷장에 담지 못했어요.') })
     } finally {
       setIsSaving(false)
     }
@@ -213,15 +256,22 @@ export function RecommendEntry() {
       <CompleteView
         selected={selected}
         steps={orderedSteps}
+        conditions={conditions}
+        profile={profile}
         isSaving={isSaving}
         onSaveOutfit={handleSaveOutfit}
+        saved={setSaved}
+        onGoCloset={() => navigate('/closet')}
         onRestart={restart}
       />
     )
 
   if (phase.name === 'single')
     return (
-      <section className="mx-auto flex w-full max-w-[1120px] flex-col gap-8">
+      <section
+        ref={singleTopRef}
+        className="mx-auto flex w-full max-w-[1120px] scroll-mt-6 flex-col gap-8"
+      >
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 className="text-heading-section text-fg">오늘의 단벌</h2>
@@ -233,9 +283,9 @@ export function RecommendEntry() {
             <Button variant="ghost" size="md" onClick={() => navigate('/home')}>
               홈에서 조건 바꾸기
             </Button>
-            {items !== null && items.length > PAGE_SIZE && (
-              <Button variant="secondary" size="md" onClick={showOthers}>
-                다른 추천 보기
+            {items !== null && items.length > 0 && (
+              <Button variant="secondary" size="md" disabled={refreshing} onClick={refresh}>
+                {refreshing ? '찾는 중…' : '다른 추천 보기'}
               </Button>
             )}
           </div>
@@ -245,7 +295,7 @@ export function RecommendEntry() {
             <p role="alert" className="text-body-small text-danger">
               {error}
             </p>
-            <Button variant="secondary" size="md" onClick={retry}>
+            <Button variant="secondary" size="md" onClick={items === null ? retry : refresh}>
               다시 시도
             </Button>
           </div>
@@ -265,9 +315,9 @@ export function RecommendEntry() {
             </Button>
           </div>
         )}
-        {shown !== null && shown.page.length > 0 && (
+        {items !== null && items.length > 0 && (
           <ul className="m-0 grid list-none grid-cols-2 gap-6 p-0 md:grid-cols-4">
-            {shown.page.map((item) => (
+            {items.slice(0, visibleCount).map((item) => (
               <CandidateCard
                 key={item.clothesId}
                 item={item}
@@ -279,102 +329,151 @@ export function RecommendEntry() {
             ))}
           </ul>
         )}
+        {items !== null && visibleCount < items.length && (
+          // 개수가 바뀔 때만 새로 붙여, 펼친 뒤에도 끝이 보이면 이어서 채운다
+          <LoadMore key={visibleCount} onVisible={showMore} />
+        )}
       </section>
     )
 
   const current = step!
   const index = stepIndex
+  const previous = index > 0 ? orderedSteps[index - 1] : null
+  const previousItem = previous ? selected[previous.category] : undefined
+  const goBack = () => {
+    if (index === 0) {
+      resetResults()
+      setSelected({})
+      setPhase({ name: 'condition' })
+      return
+    }
+    const rest = { ...selected }
+    delete rest[orderedSteps[index - 1].category]
+    resetResults()
+    setSelected(rest)
+    setPhase({ name: 'step', index: index - 1 })
+  }
+  const confirmPick = () => {
+    if (picked) goNext(index, { ...selected, [current.category]: picked })
+  }
   return (
-    <section className="mx-auto flex w-full max-w-[1120px] flex-col gap-8">
-      <div className="max-w-full overflow-x-auto">
-        <Stepper
-          steps={orderedSteps.map((item) => item.label)}
-          current={index + 1}
-          aria-label="추천 진행"
-        />
-      </div>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-heading-section text-fg">
-          {current.label}를 골라주세요
-          {!current.required && (
-            <span className="ml-2 text-body-small text-fg-muted">선택 단계</span>
-          )}
-        </h1>
-        <div className="flex gap-2">
-          <Button
-            variant="ghost"
-            size="md"
-            onClick={() => {
-              if (index === 0) {
-                resetResults()
-                setSelected({})
-                setPhase({ name: 'condition' })
-                return
-              }
-              const rest = { ...selected }
-              delete rest[orderedSteps[index - 1].category]
-              resetResults()
-              setSelected(rest)
-              setPhase({ name: 'step', index: index - 1 })
-            }}
-          >
+    // 왼쪽 후보 · 오른쪽 엮는 중인 세트 (Figma 06). 좁은 화면에서는 세트가 후보 아래로 가고, 다음 버튼은 화면 아래에 고정
+    <section className="weave-layout mx-auto grid w-full max-w-[1328px] gap-8">
+      <div className="weave-main flex min-w-0 flex-col gap-6">
+        <div className="max-w-full overflow-x-auto">
+          <Stepper
+            steps={orderedSteps.map((item) => item.label)}
+            current={index + 1}
+            aria-label="추천 진행"
+          />
+        </div>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="m-0 text-heading-page text-fg max-md:text-heading-panel">
+              {previous && previousItem
+                ? `고른 ${previous.label}에 어울리는 ${current.label}`
+                : `${current.label}를 골라주세요`}
+              {!current.required && (
+                <span className="ml-2 text-body-small text-fg-muted">선택 단계</span>
+              )}
+            </h1>
+            {/* 받아 둔 후보 수(최대 40)는 보여주지 않는다 — 사용자에겐 8개씩 새로 추천받는 경험 (#96) */}
+            {previousItem && items !== null && items.length > 0 && (
+              <p className="m-0 mt-3 text-body-default text-fg-muted">
+                {previousItem.name}와(과) 어울리는 후보예요
+              </p>
+            )}
+          </div>
+          <Button variant="ghost" size="md" onClick={goBack}>
             이전
           </Button>
-          {items !== null && items.length > PAGE_SIZE && (
-            <Button variant="secondary" size="md" onClick={showOthers}>
-              다른 추천 보기
-            </Button>
+        </div>
+        <div className="border-0 border-t border-solid border-line-strong pt-6">
+          {error && (
+            <div className="flex flex-col items-start gap-4">
+              <p role="alert" className="text-body-small text-danger">
+                {error}
+              </p>
+              <Button variant="secondary" size="md" onClick={retry}>
+                다시 시도
+              </Button>
+            </div>
           )}
-          {!current.required && (
-            <Button variant="secondary" size="md" onClick={() => goNext(index, selected)}>
-              건너뛰기
-            </Button>
+          {!error && items === null && (
+            <p role="status" className="text-body-small text-fg-muted">
+              어울리는 {current.label}를 찾고 있어요.
+            </p>
+          )}
+          {items !== null && items.length === 0 && (
+            <div className="flex flex-col items-start gap-4">
+              <p role="status" className="text-body-small text-fg-muted">
+                조건에 맞는 옷이 없어요. 조건을 바꿔 다시 시도해보세요.
+              </p>
+              <Button variant="secondary" size="md" onClick={restart}>
+                순서 바꾸기
+              </Button>
+              <Button variant="ghost" size="md" onClick={() => navigate('/home')}>
+                홈에서 조건 바꾸기
+              </Button>
+            </div>
+          )}
+          {shown !== null && shown.page.length > 0 && (
+            <ul className="m-0 grid list-none grid-cols-2 gap-6 p-0 md:grid-cols-4">
+              {shown.page.map((item) => (
+                <StepCandidateCard
+                  key={item.clothesId}
+                  item={item}
+                  selected={picked?.clothesId === item.clothesId}
+                  onSelect={() =>
+                    setPicked((prev) => (prev?.clothesId === item.clothesId ? null : item))
+                  }
+                />
+              ))}
+            </ul>
           )}
         </div>
+        {/* 모바일: 고른 옷과 다음 버튼을 화면 아래에 고정한다 (큰 화면은 오른쪽 패널) */}
+        {picked && (
+          <div className="sticky bottom-0 z-10 -mx-(--main-gutter) flex items-center gap-3 border-0 border-t border-solid border-line-strong bg-page px-(--main-gutter) py-3 lg:hidden">
+            <p className="m-0 min-w-0 flex-1 truncate text-body-small text-fg">
+              <span className="font-mono text-label-mono-small uppercase text-fg-accent">
+                {current.label}
+              </span>{' '}
+              {picked.name}
+            </p>
+            <Button size="md" onClick={confirmPick}>
+              {index === orderedSteps.length - 1 ? '완성 →' : '다음 →'}
+            </Button>
+          </div>
+        )}
       </div>
-      {error && (
-        <div className="flex flex-col items-start gap-4">
-          <p role="alert" className="text-body-small text-danger">
-            {error}
-          </p>
-          <Button variant="secondary" size="md" onClick={retry}>
-            다시 시도
-          </Button>
-        </div>
-      )}
-      {!error && items === null && (
-        <p role="status" className="text-body-small text-fg-muted">
-          어울리는 {current.label}를 찾고 있어요.
-        </p>
-      )}
-      {items !== null && items.length === 0 && (
-        <div className="flex flex-col items-start gap-4">
-          <p role="status" className="text-body-small text-fg-muted">
-            조건에 맞는 옷이 없어요. 조건을 바꿔 다시 시도해보세요.
-          </p>
-          <Button variant="secondary" size="md" onClick={restart}>
-            순서 바꾸기
-          </Button>
-          <Button variant="ghost" size="md" onClick={() => navigate('/home')}>
-            홈에서 조건 바꾸기
-          </Button>
-        </div>
-      )}
-      {shown !== null && shown.page.length > 0 && (
-        <ul className="m-0 grid list-none grid-cols-2 gap-6 p-0 md:grid-cols-4">
-          {shown.page.map((item) => (
-            <CandidateCard
-              key={item.clothesId}
-              item={item}
-              feedback={feedbacks[item.clothesId]}
-              isSaved={savedIds.includes(item.clothesId)}
-              onSelect={() => goNext(index, { ...selected, [current.category]: item })}
-              onFeedback={(feedback) => handleFeedback(item.clothesId, feedback)}
-              onSave={() => handleSaveClothes(item.clothesId)}
-            />
-          ))}
-        </ul>
-      )}
+      <div className="weave-panel">
+        <WeavingPanel
+          steps={orderedSteps}
+          index={index}
+          selected={selected}
+          picked={picked}
+          onUnpick={() => setPicked(null)}
+          onNext={confirmPick}
+          onSkip={current.required ? undefined : () => goNext(index, selected)}
+          onShowOthers={items !== null && items.length > PAGE_SIZE ? showOthers : undefined}
+        />
+      </div>
     </section>
   )
+}
+
+/** 목록 끝 센티널. 화면에 들어오면 다음 8개를 펼친다 (단벌 무한 스크롤) */
+function LoadMore({ onVisible }: { onVisible: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const node = ref.current
+    if (!node) return
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) onVisible()
+    })
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [onVisible])
+  return <div ref={ref} aria-hidden className="h-px" />
 }
