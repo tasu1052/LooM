@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router'
 import { Button } from '../../../shared/ui/Button'
 import { logout } from '../../auth/logout'
 import { getErrorMessage } from '../../../shared/api/errorMessages'
-import { AGE_GROUP_OPTIONS, GENDER_OPTIONS } from '../../../shared/types/userProfile'
+import { GENDER_OPTIONS } from '../../../shared/types/userProfile'
 import { topStyleLabels } from '../../../shared/types/preferences'
 import { changePassword, getProfile, updateProfile, withdraw } from '../api'
 import { PERSONAL_COLORS } from '../options'
@@ -152,10 +152,6 @@ export function MypageEntry({
               <dd className="m-0">{label(info.gender, GENDER_OPTIONS)}</dd>
             </div>
             <div>
-              <dt>연령대</dt>
-              <dd className="m-0">{label(info.ageGroup, AGE_GROUP_OPTIONS)}</dd>
-            </div>
-            <div>
               <dt>키 / 몸무게</dt>
               <dd className="m-0">
                 {info.heightCm == null ? '미입력' : info.heightCm + 'cm'} /{' '}
@@ -173,6 +169,10 @@ export function MypageEntry({
               </dd>
             </div>
           </dl>
+          {/* 키 · 몸무게 · 선호 핏은 USER-03 허용 키 밖 (spec/07 TBD) — BE가 열어주면 프로필 폼으로 옮긴다 */}
+          <p className="mt-3 text-body-caption text-fg-muted">
+            키 · 몸무게 · 선호 핏은 아직 여기서 바꿀 수 없어요.
+          </p>
           {profile.provider !== 'EMAIL' ? null : changingPassword ? (
             <PasswordEditor
               onCancel={() => setChangingPassword(false)}
