@@ -1,4 +1,4 @@
-import type { Situation } from '../../shared/types/preferences'
+import type { Situation, StyleVector } from '../../shared/types/preferences'
 
 export type Season = 'SPRING_AUTUMN' | 'SUMMER' | 'WINTER'
 export type StepCategory = 'TOP' | 'BOTTOM' | 'OUTER'
@@ -23,9 +23,16 @@ export type RecommendItem = {
   available: boolean
 }
 
+/** 추천에 쓰인 내 프로필 스냅샷 (RECOM-01 context.profile). 완성 화면의 "추천 기준" 에 쓴다 */
+export type RecommendProfile = {
+  personalFit?: 'SLIM' | 'STANDARD' | 'OVER' | null
+  styles?: StyleVector | null
+}
+
 /** RECOM-01 · 02 응답 (docs/api/rec-recommendation.md) */
 export type RecommendationResponse = {
   recommendationId: number
+  context?: { profile?: RecommendProfile | null } | null
   items: RecommendItem[]
   createdAt: string
 }

@@ -32,11 +32,12 @@ export function ProductCard({
     <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
       <div
         className={cn(
-          'relative aspect-4/5 w-full bg-placeholder',
+          // 4:5 고정. 사진 비율이 달라도 칸 높이가 같도록 사진은 칸 안에 깔고 잘라낸다
+          'relative aspect-4/5 w-full shrink-0 overflow-hidden bg-placeholder',
           selected && 'outline-2 outline-offset-5 outline-accent',
         )}
       >
-        {src && <img src={src} alt={alt} className="size-full object-cover" />}
+        {src && <img src={src} alt={alt} className="absolute inset-0 size-full object-cover" />}
         {showBadge && (
           <Badge tone="thread" className="absolute top-2.5 left-2.5">
             IN OUTFIT
