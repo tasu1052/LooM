@@ -90,7 +90,7 @@ Method: `POST` · URI: `{AI_BASE_URL}/recommend` · Progress: `구현` · Timeou
 - personalColor = `signature_color` 가 사용자 톤 팔레트(톤당 8색, V6 시드) 중 하나와 RGB 거리 ≤ 80 이면 1 (초기값, 미튜닝)
 - unknown(어느 쪽이든 값 없음) 은 분모에서 제외. 전부 unknown 이면 score 0 · coverage 0
 - combo = 선택 단품과 스타일 태그(`style.choice`) 공유 또는 같은 season. **TBD** — AI 측 조합 산식 확정 시 교체
-- 결정적 (같은 입력 = 같은 결과). 재요청 시 섞기(#29) 는 허용이지 의무 아님 — 미구현
+- 후보가 40개를 넘으면 점수순 상위 `POOL_N`(120) 안에서 **점수 가중 무작위 비복원 추출**로 40개를 고른다 (#102, -159) — "다른 추천 보기" 재호출마다 조합이 달라진다. 가중치 = `exp(score / 0.2)`, 반환 정렬은 점수 내림차순 유지. 후보 ≤ 40 이면 전부 반환하며 그때만 결정적
 - 응답에 의류 상세(이름 · 가격 · 이미지) 없음. BE 가 `clothes` 로 채움 (RECOM-01 응답)
 
 ### 실패 정책

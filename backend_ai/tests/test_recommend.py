@@ -1,3 +1,4 @@
+import random
 from datetime import date
 from decimal import Decimal
 
@@ -7,6 +8,7 @@ from app.api.routes.recommend import get_loader, get_palette_loader
 from app.main import app
 from app.services.recommend import (
     Candidate,
+    POOL_N,
     Profile,
     Query,
     STYLE_KEYS,
@@ -187,3 +189,51 @@ def test_recommend_returns_up_to_forty():
     out = recommend(cs, Query(Profile(styles=TASTE)))
     assert len(out) == 40
     assert len(recommend(cs[:5], Query(Profile(styles=TASTE)))) == 5
+
+
+# Resampling (#102, S15P31A104-159). score = CASUAL_BASIC probability (only style is known),
+# so ranked_cands(k) gives k candidates with distinct scores: id 1 highest, id k lowest.
+def ranked_cands(k):
+    return [cand(i, style_probs=vec(CASUAL_BASIC=round(1.0 - i * 0.005, 4))) for i in range(1, k + 1)]
+
+
+def Q():
+    return Query(Profile(styles=TASTE))
+
+
+def test_resample_at_most_top_n_is_deterministic():
+    cs = ranked_cands(40)
+    expected = [r["clothesId"] for r in recommend(cs, Q())]
+    assert expected == list(range(1, 41))  # plain score order, no sampling
+    assert [r["clothesId"] for r in recommend(cs, Q(), rng=random.Random(7))] == expected
+
+
+def test_resample_same_seed_same_result_other_seed_other_mix():
+    cs = ranked_cands(80)
+    one = [r["clothesId"] for r in recommend(cs, Q(), rng=random.Random(1))]
+    assert one == [r["clothesId"] for r in recommend(cs, Q(), rng=random.Random(1))]
+    other = [r["clothesId"] for r in recommend(cs, Q(), rng=random.Random(2))]
+    assert set(one) != set(other)  # "다른 추천 보기" actually differs
+
+
+def test_resample_keeps_score_order_and_prefers_high_scores():
+    cs = ranked_cands(POOL_N)
+    high = set(range(1, 21))  # top-20 scores
+    low = set(range(POOL_N - 19, POOL_N + 1))  # bottom-20 scores
+    high_hits = low_hits = 0
+    for seed in range(20):
+        out = recommend(cs, Q(), rng=random.Random(seed))
+        scores = [r["score"] for r in out]
+        assert scores == sorted(scores, reverse=True)  # FE contract: score desc
+        picked = {r["clothesId"] for r in out}
+        high_hits += len(high & picked)
+        low_hits += len(low & picked)
+    assert high_hits > low_hits  # weight follows the (feedback-adjusted) score
+
+
+def test_resample_never_picks_below_pool():
+    cs = ranked_cands(POOL_N + 10)
+    below_pool = set(range(POOL_N + 1, POOL_N + 11))
+    for seed in range(5):
+        picked = {r["clothesId"] for r in recommend(cs, Q(), rng=random.Random(seed))}
+        assert len(picked) == TOP_N and not (picked & below_pool)

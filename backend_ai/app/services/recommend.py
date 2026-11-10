@@ -2,14 +2,22 @@
 
 Pure functions, no I/O. Candidate rows come from app.db.load_candidates.
 Matches the V5 clothes schema (#81): Jev JSONB verdicts + signature_color.
+Only randomness: over TOP_N candidates the 40 are resampled per call (#102) — pass rng for determinism.
 """
 
+import math
+import random
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
 MODEL_VERSION = "rec-v0.3"  # v0.3: style = taste vector x clothes probabilities (-122)
 TOP_N = 40  # DECISIONS #96 (revises #44): AI returns 40, FE shows 8 at a time
+
+# Resampling (#102, -159): over TOP_N candidates, the 40 are drawn score-weighted from the
+# score top POOL_N, so "다른 추천 보기" re-requests differ. Untuned starting values.
+POOL_N = 120  # below this rank is noise, not variety
+TEMPERATURE = 0.2  # weight = exp(score / TEMPERATURE); 0.2 -> a full point of score ~ x148
 
 KST = timezone(timedelta(hours=9))  # Korea has no DST
 WARM_MONTHS = range(5, 10)  # May~Sep counts as warm when the request has no season (#98)
@@ -186,11 +194,27 @@ def score(c: Candidate, q: Query) -> tuple[float, dict[str, float | None], float
     return round(min(base, 1.0), 4), parts, round(coverage, 4)
 
 
-def recommend(cands: list[Candidate], q: Query, n: int = TOP_N) -> list[dict]:
+def _weighted_sample(pool: list[dict], n: int, rng) -> list[dict]:
+    """Score-weighted sampling without replacement (Efraimidis-Spirakis A-Res):
+    per item draw key = u^(1/w) with w = exp(score / TEMPERATURE), keep the n largest keys."""
+    keyed = [(rng.random() ** (1.0 / math.exp(r["score"] / TEMPERATURE)), r) for r in pool]
+    keyed.sort(key=lambda kr: -kr[0])
+    return [r for _, r in keyed[:n]]
+
+
+def recommend(
+    cands: list[Candidate], q: Query, n: int = TOP_N, rng: random.Random | None = None
+) -> list[dict]:
     scored = []
     for c in apply_filters(cands, q):
         s, parts, cov = score(c, q)
         scored.append({"clothesId": c.clothes_id, "score": s, "coverage": cov, "breakdown": parts})
-    # deterministic: score desc, then id asc (-21). Reshuffle on re-request (#29) is allowed, not required.
+    # score desc, then id asc (-21)
     scored.sort(key=lambda r: (-r["score"], r["clothesId"]))
-    return scored[:n]
+    if len(scored) <= n:
+        return scored  # nothing to vary — deterministic, as before (#102)
+    # over n candidates: resample from the score top POOL_N so re-requests differ (#102).
+    # Feedback stays reflected — likes/dislikes and the taste vector are already in the score.
+    picked = _weighted_sample(scored[:POOL_N], n, rng or random)
+    picked.sort(key=lambda r: (-r["score"], r["clothesId"]))
+    return picked
