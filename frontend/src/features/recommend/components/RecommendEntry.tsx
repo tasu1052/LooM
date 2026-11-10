@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { ApiError } from '../../../shared/api/apiError'
 import { getErrorMessage } from '../../../shared/api/errorMessages'
@@ -59,6 +59,15 @@ export function RecommendEntry() {
   const [selected, setSelected] = useState<Partial<Record<StepCategory, RecommendItem>>>({})
   const [items, setItems] = useState<RecommendItem[] | null>(null)
   const [shown, setShown] = useState<CandidatePage | null>(null)
+  /** 단벌: 점수순으로 지금까지 펼친 개수. 스크롤 끝에서 8개씩 는다 (S15P31A104-157) */
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
+  /** 단벌 "다른 추천 보기" 재호출 중 — 기존 카드는 남겨 둔다 */
+  const [refreshing, setRefreshing] = useState(false)
+  /** 다른 추천 보기로 새 목록을 받으면 목록 맨 위로 올린다 */
+  const singleTopRef = useRef<HTMLElement>(null)
+  const scrollTopAfterRefresh = useRef(false)
+  /** 센티널에 넘길 콜백은 고정한다 — 렌더마다 바뀌면 observer 가 다시 붙으며 바로 교차를 알려 스크롤 없이 늘어난다 */
+  const showMore = useCallback(() => setVisibleCount((n) => n + PAGE_SIZE), [])
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [feedbacks, setFeedbacks] = useState<Record<number, Feedback>>({})
@@ -97,9 +106,18 @@ export function RecommendEntry() {
         if (controller.signal.aborted) return
         setItems(result.items)
         setShown(firstPage(result.items))
+        setVisibleCount(PAGE_SIZE)
+        setRefreshing(false)
+        setError('')
+        if (scrollTopAfterRefresh.current) {
+          scrollTopAfterRefresh.current = false
+          singleTopRef.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' })
+        }
       })
       .catch((err: unknown) => {
         if (controller.signal.aborted) return
+        setRefreshing(false)
+        scrollTopAfterRefresh.current = false
         setError(
           err instanceof ApiError && err.status === 503
             ? '추천 서버가 잠시 바빠요. 잠시 후 다시 시도해주세요.'
@@ -131,7 +149,15 @@ export function RecommendEntry() {
     setAttempt((n) => n + 1)
   }
 
-  /** 받아 둔 후보에서 아직 안 본 8개 (#96). API 호출 없음 → recommendations 행이 늘지 않는다 */
+  /** 단벌 "다른 추천 보기": RECOM-01 을 다시 불러 피드백이 반영된 새 40개로 바꾼다 (S15P31A104-157) */
+  function refresh() {
+    setRefreshing(true)
+    scrollTopAfterRefresh.current = true
+    setError('')
+    setAttempt((n) => n + 1)
+  }
+
+  /** 단계별: 받아 둔 후보에서 아직 안 본 8개 (#96). API 호출 없음 → recommendations 행이 늘지 않는다 */
   function showOthers() {
     if (items && shown) setShown(nextPage(items, shown))
   }
@@ -221,7 +247,10 @@ export function RecommendEntry() {
 
   if (phase.name === 'single')
     return (
-      <section className="mx-auto flex w-full max-w-[1120px] flex-col gap-8">
+      <section
+        ref={singleTopRef}
+        className="mx-auto flex w-full max-w-[1120px] scroll-mt-6 flex-col gap-8"
+      >
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 className="text-heading-section text-fg">오늘의 단벌</h2>
@@ -233,9 +262,9 @@ export function RecommendEntry() {
             <Button variant="ghost" size="md" onClick={() => navigate('/home')}>
               홈에서 조건 바꾸기
             </Button>
-            {items !== null && items.length > PAGE_SIZE && (
-              <Button variant="secondary" size="md" onClick={showOthers}>
-                다른 추천 보기
+            {items !== null && items.length > 0 && (
+              <Button variant="secondary" size="md" disabled={refreshing} onClick={refresh}>
+                {refreshing ? '찾는 중…' : '다른 추천 보기'}
               </Button>
             )}
           </div>
@@ -245,7 +274,7 @@ export function RecommendEntry() {
             <p role="alert" className="text-body-small text-danger">
               {error}
             </p>
-            <Button variant="secondary" size="md" onClick={retry}>
+            <Button variant="secondary" size="md" onClick={items === null ? retry : refresh}>
               다시 시도
             </Button>
           </div>
@@ -265,9 +294,9 @@ export function RecommendEntry() {
             </Button>
           </div>
         )}
-        {shown !== null && shown.page.length > 0 && (
+        {items !== null && items.length > 0 && (
           <ul className="m-0 grid list-none grid-cols-2 gap-6 p-0 md:grid-cols-4">
-            {shown.page.map((item) => (
+            {items.slice(0, visibleCount).map((item) => (
               <CandidateCard
                 key={item.clothesId}
                 item={item}
@@ -278,6 +307,10 @@ export function RecommendEntry() {
               />
             ))}
           </ul>
+        )}
+        {items !== null && visibleCount < items.length && (
+          // 개수가 바뀔 때만 새로 붙여, 펼친 뒤에도 끝이 보이면 이어서 채운다
+          <LoadMore key={visibleCount} onVisible={showMore} />
         )}
       </section>
     )
@@ -377,4 +410,19 @@ export function RecommendEntry() {
       )}
     </section>
   )
+}
+
+/** 목록 끝 센티널. 화면에 들어오면 다음 8개를 펼친다 (단벌 무한 스크롤) */
+function LoadMore({ onVisible }: { onVisible: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const node = ref.current
+    if (!node) return
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) onVisible()
+    })
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [onVisible])
+  return <div ref={ref} aria-hidden className="h-px" />
 }
