@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { session } from '../../../shared/auth/session'
@@ -205,9 +205,21 @@ describe('단계별 추천', () => {
     expect(screen.queryByRole('button', { name: '다른 추천 보기' })).toBeNull()
   })
 
-  it('단벌 모드 — category=ALL 로 한 번에 받고, 선택 없이 담기 · 셔플만 한다 (#96)', async () => {
+  it('단벌 모드 — category=ALL 로 받아 점수순 8개씩 스크롤로 펼치고, 다른 추천 보기는 다시 받는다 (S15P31A104-157)', async () => {
+    // 센티널이 화면에 들어오는 걸 흉내 낸다
+    let intersect: () => void = () => {}
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(cb: (entries: { isIntersecting: boolean }[]) => void) {
+          intersect = () => cb([{ isIntersecting: true }])
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
     fetchMock.mockResolvedValueOnce(
-      recommendation(Array.from({ length: 9 }, (_, i) => item(i + 1, `옷${i + 1}`))),
+      recommendation(Array.from({ length: 20 }, (_, i) => item(i + 1, `옷${i + 1}`))),
     )
     renderEntry(true, 'single')
 
@@ -221,11 +233,87 @@ describe('단계별 추천', () => {
     // 단벌은 다음 단계가 없다 — 카드 본문이 선택 버튼이 아니다
     expect(screen.queryByRole('button', { name: '옷1 선택' })).toBeNull()
     expect(screen.getAllByRole('button', { name: '담기' })).toHaveLength(8)
+    expect(screen.queryByText('옷9')).toBeNull()
+    // 카드가 그려진 뒤 센티널 effect 까지 흘려보낸다
+    await act(async () => {})
 
-    // 다른 추천 보기는 API 를 다시 부르지 않고 남은 후보를 보여준다 (#96)
-    fireEvent.click(screen.getByRole('button', { name: '다른 추천 보기' }))
-    expect(await screen.findByText('옷9')).toBeTruthy()
+    // 스크롤 끝: 점수순으로 8개 더, 다 펼치면 멈춘다
+    act(intersect)
+    expect(screen.getAllByRole('button', { name: '담기' })).toHaveLength(16)
+    act(intersect)
+    expect(screen.getAllByRole('button', { name: '담기' })).toHaveLength(20)
     expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    // 다른 추천 보기 = 재호출. 새 40개로 바꾸고 처음 8개부터
+    fetchMock.mockResolvedValueOnce(
+      recommendation(Array.from({ length: 9 }, (_, i) => item(100 + i, `새옷${i + 1}`))),
+    )
+    fireEvent.click(screen.getByRole('button', { name: '다른 추천 보기' }))
+    expect(await screen.findByText('새옷1')).toBeTruthy()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(body(1)).toEqual(body(0))
+    expect(screen.queryByText('옷1')).toBeNull()
+    expect(screen.getAllByRole('button', { name: '담기' })).toHaveLength(8)
+    vi.unstubAllGlobals()
+  })
+
+  it('단벌 — 끝이 보이는 채로 좋아요만 눌러도 카드가 늘지 않는다 (스크롤했을 때만 펼침)', async () => {
+    // 실제 IntersectionObserver 처럼 observe() 순간 현재 교차 상태를 한 번 알려준다
+    let visible = false
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        cb: (entries: { isIntersecting: boolean }[]) => void
+        constructor(cb: (entries: { isIntersecting: boolean }[]) => void) {
+          this.cb = cb
+        }
+        observe() {
+          this.cb([{ isIntersecting: visible }])
+        }
+        disconnect() {}
+      },
+    )
+    fetchMock
+      .mockResolvedValueOnce(
+        recommendation(Array.from({ length: 20 }, (_, i) => item(i + 1, `옷${i + 1}`))),
+      )
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+    renderEntry(true, 'single')
+    await screen.findByText('옷1')
+    expect(screen.getAllByRole('button', { name: '담기' })).toHaveLength(8)
+
+    // 목록 끝이 화면에 들어와 있는 상태에서 피드백만 보낸다 (리렌더)
+    visible = true
+    fireEvent.click(screen.getAllByRole('button', { name: '좋아요' })[0])
+    await act(async () => {})
+    expect(screen.getAllByRole('button', { name: '담기' })).toHaveLength(8)
+    vi.unstubAllGlobals()
+  })
+
+  it('단벌 다른 추천 보기가 실패하면 기존 카드를 남기고 다시 시도할 수 있다', async () => {
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    )
+    fetchMock
+      .mockResolvedValueOnce(recommendation([item(1, '옷1')]))
+      .mockRejectedValueOnce(new Error('network'))
+      .mockResolvedValueOnce(recommendation([item(2, '옷2')]))
+    renderEntry(true, 'single')
+    expect(await screen.findByText('옷1')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '다른 추천 보기' }))
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    expect(screen.getByText('옷1')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '다시 시도' }))
+    expect(await screen.findByText('옷2')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    vi.unstubAllGlobals()
   })
 
   it('503 이면 안내 후 다시 시도할 수 있다', async () => {
