@@ -8,15 +8,13 @@ type Props = {
   /** 이미 보낸 피드백. 있으면 버튼 둘 다 잠긴다 (#54) */
   feedback?: Feedback
   isSaved: boolean
-  /** 단계별에서만 있다. 없으면(단벌 추천) 카드 본문은 선택 버튼이 아니다 */
-  onSelect?: () => void
   onFeedback: (feedback: Feedback) => void
   onSave: () => void
 }
 
-// ponytail: -80 ProductCard · Feedback Button 이 shared/ui 에 생기면 이 카드의 표시 부분을 그걸로 교체
-/** 후보 1개. 이미지 · 이름 · 가격 · 구매 링크 · 좋아요/싫어요 · 이 단품만 담기 · (단계별이면) 선택 */
-export function CandidateCard({ item, feedback, isSaved, onSelect, onFeedback, onSave }: Props) {
+// ponytail: 표시 부분을 shared/ui ProductCard 로 교체 (단계별은 StepCandidateCard 가 이미 사용)
+/** 단벌 추천 후보 1개. 이미지 · 이름 · 가격 · 구매 링크 · 좋아요/싫어요 · 이 단품만 담기 */
+export function CandidateCard({ item, feedback, isSaved, onFeedback, onSave }: Props) {
   const disabled = !item.available
   const body = (
     <>
@@ -44,19 +42,7 @@ export function CandidateCard({ item, feedback, isSaved, onSelect, onFeedback, o
         feedback === 'DISLIKE' && 'opacity-60',
       )}
     >
-      {onSelect ? (
-        <button
-          type="button"
-          disabled={disabled}
-          aria-label={`${item.name} 선택`}
-          onClick={onSelect}
-          className="relative block w-full border-0 bg-transparent p-0 text-left enabled:cursor-pointer"
-        >
-          {body}
-        </button>
-      ) : (
-        <div className="relative w-full">{body}</div>
-      )}
+      <div className="relative w-full">{body}</div>
       <div className="flex flex-wrap items-center gap-2">
         <Button
           variant="ghost"

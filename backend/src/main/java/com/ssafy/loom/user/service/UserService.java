@@ -260,12 +260,23 @@ public class UserService {
         if (request.username() != null) {
             user.changeUsername(request.username(), now);
         }
-        if (request.ageGroup() != null || color != null || request.lookIds() != null) {
+        if (request.ageGroup() != null
+                || request.heightCm() != null
+                || request.weightKg() != null
+                || request.personalFit() != null
+                || color != null
+                || request.lookIds() != null) {
             UserInformation info =
                     userInformationRepository
                             .findById(userId)
                             .orElseGet(() -> UserInformation.ofSignup(userId, null, null, now));
-            info.updateProfile(request.ageGroup(), color, now);
+            info.updateProfile(
+                    request.ageGroup(),
+                    request.heightCm(),
+                    request.weightKg(),
+                    request.personalFit(),
+                    color,
+                    now);
             if (request.lookIds() != null) {
                 info.applyLooks(
                         request.lookIds(),

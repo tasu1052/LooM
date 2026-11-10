@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router'
 import { Button } from '../../../shared/ui/Button'
 import { logout } from '../../auth/logout'
 import { getErrorMessage } from '../../../shared/api/errorMessages'
-import { AGE_GROUP_OPTIONS, GENDER_OPTIONS } from '../../../shared/types/userProfile'
+import { GENDER_OPTIONS } from '../../../shared/types/userProfile'
 import { topStyleLabels } from '../../../shared/types/preferences'
 import { changePassword, getProfile, updateProfile, withdraw } from '../api'
 import { PERSONAL_COLORS } from '../options'
@@ -151,27 +151,6 @@ export function MypageEntry({
               <dt>성별</dt>
               <dd className="m-0">{label(info.gender, GENDER_OPTIONS)}</dd>
             </div>
-            <div>
-              <dt>연령대</dt>
-              <dd className="m-0">{label(info.ageGroup, AGE_GROUP_OPTIONS)}</dd>
-            </div>
-            <div>
-              <dt>키 / 몸무게</dt>
-              <dd className="m-0">
-                {info.heightCm == null ? '미입력' : info.heightCm + 'cm'} /{' '}
-                {info.weightKg == null ? '미입력' : info.weightKg + 'kg'}
-              </dd>
-            </div>
-            <div>
-              <dt>선호 핏</dt>
-              <dd className="m-0">
-                {label(info.personalFit, [
-                  { value: 'SLIM', label: '슬림핏' },
-                  { value: 'STANDARD', label: '정핏' },
-                  { value: 'OVER', label: '오버핏' },
-                ])}
-              </dd>
-            </div>
           </dl>
           {profile.provider !== 'EMAIL' ? null : changingPassword ? (
             <PasswordEditor
@@ -192,7 +171,7 @@ export function MypageEntry({
         <section className="border-t border-line-subtle py-6">
           <h2 className="text-title-large text-fg">프로필</h2>
           <p className="mt-1 text-body-small text-fg-muted">
-            닉네임 · 연령대 · 퍼스널 컬러를 바꿀 수 있어요.
+            닉네임 · 연령대 · 키 · 몸무게 · 선호 핏 · 퍼스널 컬러를 바꿀 수 있어요.
           </p>
           <div className="mt-5">
             <ProfileEditor
