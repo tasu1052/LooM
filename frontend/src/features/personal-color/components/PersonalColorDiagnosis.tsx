@@ -211,7 +211,7 @@ export function PersonalColorDiagnosis({
           <p>
             {phase.step === 'submitting'
               ? '사진을 안전하게 올리고 있어요.'
-              : 'AI가 얼굴의 톤을 분석하고 있어요. 보통 금방 끝나요.'}
+              : 'AI가 얼굴의 톤을 분석하고 있어요.'}
           </p>
         </div>
       </Dialog>
