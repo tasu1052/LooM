@@ -89,14 +89,50 @@ describe('마이페이지 조회', () => {
     expect(await screen.findByRole('heading', { name: '민우님' })).toBeTruthy()
   })
 
-  it('계정 정보는 접힘 없이 모두 보인다', async () => {
+  it('계정 정보는 접힘 없이 모두 보이고 키 · 몸무게 · 선호 핏은 프로필 폼으로 옮겨졌다', async () => {
     fetchMock.mockResolvedValueOnce(Response.json({ data: profile }))
     renderEntry()
     await screen.findByRole('heading', { name: '민우님' })
-    expect(screen.getByText('키 / 몸무게')).toBeTruthy()
-    expect(screen.getByText('선호 핏')).toBeTruthy()
+    expect(screen.getByText('성별')).toBeTruthy()
+    // S15P31A104-156: USER-03 허용 키 확장 — 읽기 전용 행 대신 프로필 폼 입력
+    expect(screen.queryByText('키 / 몸무게')).toBeNull()
+    expect(screen.getByLabelText('키')).toBeTruthy()
+    expect(screen.getByLabelText('몸무게')).toBeTruthy()
+    expect(screen.getByLabelText('선호 핏')).toBeTruthy()
     expect(screen.queryByRole('button', { name: '계정 기본 정보' })).toBeNull()
     expect(screen.queryByRole('button', { name: '프로필 수정' })).toBeNull()
+  })
+
+  it('키 · 몸무게 · 선호 핏을 바꾸면 변경된 값만 USER-03 으로 보낸다', async () => {
+    const updated = {
+      ...profile,
+      information: { ...profile.information, heightCm: 172.5, personalFit: 'OVER' },
+    }
+    fetchMock
+      .mockResolvedValueOnce(Response.json({ data: profile }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(Response.json({ data: updated }))
+    renderEntry()
+    await screen.findByRole('heading', { name: '민우님' })
+    fireEvent.change(screen.getByLabelText('키'), { target: { value: '172.5' } })
+    fireEvent.change(screen.getByLabelText('선호 핏'), { target: { value: 'OVER' } })
+    fireEvent.click(screen.getByRole('button', { name: '프로필 저장' }))
+    expect(await screen.findByText('프로필을 저장했어요.')).toBeTruthy()
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/users')
+    expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toEqual({
+      heightCm: 172.5,
+      personalFit: 'OVER',
+    })
+  })
+
+  it('범위 밖 키는 보내지 않고 안내한다', async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ data: profile }))
+    renderEntry()
+    await screen.findByRole('heading', { name: '민우님' })
+    fireEvent.change(screen.getByLabelText('키'), { target: { value: '99' } })
+    fireEvent.click(screen.getByRole('button', { name: '프로필 저장' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('100~250')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
   it('자주 입는 상황은 마이페이지에 보여주지 않는다', async () => {

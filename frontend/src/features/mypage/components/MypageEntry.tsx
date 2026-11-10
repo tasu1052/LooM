@@ -151,28 +151,7 @@ export function MypageEntry({
               <dt>성별</dt>
               <dd className="m-0">{label(info.gender, GENDER_OPTIONS)}</dd>
             </div>
-            <div>
-              <dt>키 / 몸무게</dt>
-              <dd className="m-0">
-                {info.heightCm == null ? '미입력' : info.heightCm + 'cm'} /{' '}
-                {info.weightKg == null ? '미입력' : info.weightKg + 'kg'}
-              </dd>
-            </div>
-            <div>
-              <dt>선호 핏</dt>
-              <dd className="m-0">
-                {label(info.personalFit, [
-                  { value: 'SLIM', label: '슬림핏' },
-                  { value: 'STANDARD', label: '정핏' },
-                  { value: 'OVER', label: '오버핏' },
-                ])}
-              </dd>
-            </div>
           </dl>
-          {/* 키 · 몸무게 · 선호 핏은 USER-03 허용 키 밖 (spec/07 TBD) — BE가 열어주면 프로필 폼으로 옮긴다 */}
-          <p className="mt-3 text-body-caption text-fg-muted">
-            키 · 몸무게 · 선호 핏은 아직 여기서 바꿀 수 없어요.
-          </p>
           {profile.provider !== 'EMAIL' ? null : changingPassword ? (
             <PasswordEditor
               onCancel={() => setChangingPassword(false)}
@@ -192,7 +171,7 @@ export function MypageEntry({
         <section className="border-t border-line-subtle py-6">
           <h2 className="text-title-large text-fg">프로필</h2>
           <p className="mt-1 text-body-small text-fg-muted">
-            닉네임 · 연령대 · 퍼스널 컬러를 바꿀 수 있어요.
+            닉네임 · 연령대 · 키 · 몸무게 · 선호 핏 · 퍼스널 컬러를 바꿀 수 있어요.
           </p>
           <div className="mt-5">
             <ProfileEditor
