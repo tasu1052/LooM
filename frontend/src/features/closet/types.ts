@@ -1,16 +1,14 @@
-/** 슬롯 키 — cody.clothes_list · closet_outfits.clothes_list 와 동일 (#32) */
-export type Slot = 'top' | 'bottom' | 'outer' | 'shoes' | 'hat'
+/** 슬롯 키 — cody.clothes_list · closet_outfits.clothes_list 와 동일 (#32, 신발 · 모자 없음 #103) */
+export type Slot = 'top' | 'bottom' | 'outer'
 
 export const SLOT_LABELS: Record<Slot, string> = {
   top: '상의',
   bottom: '하의',
   outer: '아우터',
-  shoes: '신발',
-  hat: '모자',
 }
 
 /** 세트 카드의 슬롯 표시 순서 (#32) */
-export const SLOT_ORDER: Slot[] = ['top', 'bottom', 'outer', 'shoes', 'hat']
+export const SLOT_ORDER: Slot[] = ['top', 'bottom', 'outer']
 
 export type ClosetType = 'ALL' | 'SINGLE' | 'SET'
 
