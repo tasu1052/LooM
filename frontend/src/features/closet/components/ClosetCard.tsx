@@ -1,114 +1,118 @@
-import { Badge } from '../../../shared/ui/Badge'
-import { Button } from '../../../shared/ui/Button'
+import { OutfitCollage } from '../../../shared/ui/OutfitCollage'
+import { ProductCard } from '../../../shared/ui/ProductCard'
 import { cn } from '../../../shared/utils/cn'
-import { formatPrice } from '../../../shared/utils/formatPrice'
-import { SLOT_LABELS, SLOT_ORDER, type ClosetItem, type ClothesSummary } from '../types'
+import { SLOT_LABELS, SLOT_ORDER, type ClosetItem } from '../types'
 
 type Props = {
   item: ClosetItem
-  /** 카드 본문 클릭 = 오른쪽 내 코디에 담기 (단벌은 슬롯으로, 세트는 그대로) */
+  /** 지금 내 코디 엮기 패널에 담겨 있다 — 인디고 테두리 + IN OUTFIT (Figma 07) */
+  inOutfit: boolean
+  /** 편집 모드 — × 를 보여 주고, 카드를 눌러도 담기지 않는다 */
+  editing: boolean
+  /** 카드 본문 클릭 = 오른쪽 내 코디 엮기에 담기 (단벌은 슬롯으로, 세트는 그대로) */
   onPick: () => void
   onDelete: () => void
 }
 
-function ClothesImage({ clothes }: { clothes: ClothesSummary }) {
-  if (!clothes.imageUrl) return <div aria-hidden className="aspect-4/5 w-full bg-placeholder" />
+/**
+ * 삭제 = 편집 모드에서만 사진 오른쪽 위 × (카드 담기 버튼 밖, 위에 겹쳐 띄운다). 흰 바탕이라 어떤 사진 위에서도 보인다.
+ * 확인 다이얼로그는 ClosetEntry 가 띄운다
+ */
+function DeleteMark({ label, onDelete }: { label: string; onDelete: () => void }) {
   return (
-    <img
-      src={clothes.imageUrl}
-      alt={clothes.name ?? ''}
-      className="aspect-4/5 w-full object-cover"
-    />
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onDelete}
+      className="absolute top-2 right-2 z-10 flex size-7 items-center justify-center border-0 bg-surface/90 p-0 text-base leading-none text-fg-muted hover:text-fg"
+    >
+      ×
+    </button>
   )
 }
 
-/** 옷장 카드 1장. SINGLE 은 단벌 1개, SET 은 슬롯 구성을 보여 준다. 삭제된 의류는 흐리게 (spec/04) */
-export function ClosetCard({ item, onPick, onDelete }: Props) {
+/**
+ * 구매 = 카드 맨 아래 오른쪽 "구매 ↗" 링크 하나 (쇼핑몰 새 창).
+ * 이름 줄 수가 달라도 같은 줄 카드끼리 높이가 맞게 카드 바닥에 붙인다(mt-auto)
+ */
+function PurchaseLink({ url }: { url: string }) {
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noreferrer"
+      className="mt-auto self-end px-1.75 text-body-micro text-fg underline underline-offset-2 hover:text-fg-accent"
+    >
+      구매 ↗
+    </a>
+  )
+}
+
+/** 옷장 카드 1장 (Figma ProductCard · 옷장 변형: 브랜드 숨김, 메타 = 카테고리). 삭제된 의류는 흐리게 (spec/04) */
+export function ClosetCard({ item, inOutfit, editing, onPick, onDelete }: Props) {
+  const pick = editing ? undefined : onPick
   if (item.type === 'SINGLE' && item.clothes) {
     const clothes = item.clothes
+    const name = clothes.name ?? '판매 종료된 단벌'
     return (
-      <li className="flex flex-col gap-3">
+      <li className="relative flex min-w-0 flex-col gap-2">
+        {editing && <DeleteMark label={`${name} 삭제`} onDelete={onDelete} />}
         <button
           type="button"
           disabled={!clothes.available}
-          aria-label={`${clothes.name ?? '판매 종료된 단벌'} 코디에 담기`}
-          onClick={onPick}
+          aria-label={`${name} 코디에 담기`}
+          aria-pressed={inOutfit}
+          onClick={pick}
           className={cn(
-            'block w-full border-0 bg-transparent p-0 text-left enabled:cursor-pointer',
+            'block w-full border-0 bg-transparent p-0 text-left',
+            !editing && 'enabled:cursor-pointer',
             !clothes.available && 'opacity-30',
           )}
         >
-          <ClothesImage clothes={clothes} />
-          <p className="mt-3 text-ui-item-name break-words text-fg">
-            {clothes.name ?? '판매 종료된 단벌'}
-          </p>
-          <p className="mt-1 text-body-small text-fg-secondary">
-            {clothes.available && clothes.price !== null ? formatPrice(clothes.price) : '판매 종료'}
-          </p>
+          <ProductCard
+            src={clothes.imageUrl}
+            alt={name}
+            name={name}
+            meta={clothes.available ? (clothes.category ?? '') : '판매 종료'}
+            showBrand={false}
+            selected={inOutfit}
+            showBadge={inOutfit}
+          />
         </button>
-        <div className="mt-auto flex items-center gap-2">
-          {clothes.available && clothes.purchaseUrl && (
-            <a
-              href={clothes.purchaseUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="text-ui-link text-fg-muted"
-            >
-              구매
-            </a>
-          )}
-          <Button
-            variant="ghost"
-            size="md"
-            aria-label={`${clothes.name ?? '판매 종료된 단벌'} 삭제`}
-            onClick={onDelete}
-            className="ml-auto h-8 px-2 text-body-caption"
-          >
-            삭제
-          </Button>
-        </div>
+        {clothes.available && clothes.purchaseUrl && <PurchaseLink url={clothes.purchaseUrl} />}
       </li>
     )
   }
 
   const slots = SLOT_ORDER.filter((slot) => item.clothesList?.[slot])
   return (
-    <li className="flex flex-col gap-3 border border-line p-4">
-      <div className="flex items-center justify-between">
-        <Badge tone="ink">Set</Badge>
-        <Button
-          variant="ghost"
-          size="md"
-          aria-label={`세트 ${item.closetEntryId} 삭제`}
-          onClick={onDelete}
-          className="h-8 px-2 text-body-caption"
-        >
-          삭제
-        </Button>
-      </div>
+    <li className="relative flex min-w-0 flex-col gap-2">
+      {editing && <DeleteMark label={`세트 ${item.closetEntryId} 삭제`} onDelete={onDelete} />}
       <button
         type="button"
         aria-label={`세트 ${item.closetEntryId} 코디에 담기`}
-        onClick={onPick}
-        className="block w-full cursor-pointer border-0 bg-transparent p-0 text-left"
+        aria-pressed={inOutfit}
+        onClick={pick}
+        className={cn(
+          'block w-full border-0 bg-transparent p-0 text-left',
+          !editing && 'cursor-pointer',
+          inOutfit && 'outline-2 outline-offset-5 outline-accent',
+        )}
       >
-        <div className="grid grid-cols-2 gap-3">
-          {slots.map((slot) => {
-            const clothes = item.clothesList![slot]!
-            return (
-              <figure
-                key={slot}
-                className={cn('m-0 flex flex-col gap-1', !clothes.available && 'opacity-30')}
-              >
-                <ClothesImage clothes={clothes} />
-                {/* 상품명은 빼고 슬롯 라벨만 — 내 코디 패널과 같은 패턴 (S15P31A104-147) */}
-                <figcaption className="text-body-caption text-fg-muted">
-                  {clothes.available ? SLOT_LABELS[slot] : `${SLOT_LABELS[slot]} · 판매 종료`}
-                </figcaption>
-              </figure>
-            )
-          })}
-        </div>
+        {/* 세트 = 구성 옷을 겹친 콜라주 (내 코디 카드와 같은 모양). 2×2 칸은 3벌이면 한 칸이 비어 어수선했다 */}
+        <OutfitCollage pieces={slots.map((slot) => ({ slot, item: item.clothesList![slot]! }))} />
+        <span className="mt-1.5 block px-1.75 font-mono text-label-mono-small text-fg-muted uppercase">
+          Set · {slots.length} pieces
+        </span>
+        {/* 구성 옷 이름 — 콜라주에서 사라진 부위 라벨 대신 */}
+        <span className="mt-1 block truncate px-1.75 text-body-caption text-fg">
+          {slots
+            .map((slot) => {
+              const clothes = item.clothesList![slot]!
+              return clothes.available ? (clothes.name ?? SLOT_LABELS[slot]) : '판매 종료'
+            })
+            .join(' · ')}
+        </span>
       </button>
     </li>
   )
