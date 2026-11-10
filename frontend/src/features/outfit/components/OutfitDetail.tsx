@@ -1,16 +1,22 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { ApiError } from '../../../shared/api/apiError'
 import { getErrorMessage } from '../../../shared/api/errorMessages'
 import { Button } from '../../../shared/ui/Button'
 import { Dialog } from '../../../shared/ui/Dialog'
 import { useToast } from '../../../shared/ui/toastContext'
+import { cn } from '../../../shared/utils/cn'
+import { formatPrice } from '../../../shared/utils/formatPrice'
 import { deleteOutfit, getOutfit } from '../api'
-import { tryOnPath } from '../paths'
-import type { OutfitResponse } from '../types'
-import { ClothesStack } from './ClothesStack'
+import { piecesOf, totalPrice } from '../pieces'
+import type { OutfitResponse, Slot } from '../types'
 
-/** OUTFIT-03 상세 + [입어보기] → 착장 · [삭제] OUTFIT-05. 수정은 삭제 후 재생성 (#63) */
+const DETAIL_ORDER: Slot[] = ['outer', 'top', 'bottom']
+
+/**
+ * OUTFIT-03 상세. 큰 제목(추천 세트 · 직접 조합) 아래 옷마다 큰 사진 · 가격 · 구매 링크(쇼핑몰 새 창),
+ * 맨 아래 합계. [코디 삭제] OUTFIT-05. 입어보기는 내 코디 탭의 실시간 착장 시작에서만. 수정은 삭제 후 재생성 (#63)
+ */
 export function OutfitDetail({ outfitId }: { outfitId: number }) {
   const navigate = useNavigate()
   const showToast = useToast()
@@ -56,14 +62,9 @@ export function OutfitDetail({ outfitId }: { outfitId: number }) {
 
   if (error)
     return (
-      <div className="flex flex-col items-start gap-4">
-        <p role="alert" className="text-body-small text-danger">
-          {error}
-        </p>
-        <Link to="/outfits" className="text-ui-link text-fg">
-          코디 목록으로
-        </Link>
-      </div>
+      <p role="alert" className="text-body-small text-danger">
+        {error}
+      </p>
     )
   if (!outfit)
     return (
@@ -71,36 +72,98 @@ export function OutfitDetail({ outfitId }: { outfitId: number }) {
         코디를 불러오고 있어요.
       </p>
     )
-  const hasUnavailable = Object.values(outfit.clothesList).some((c) => c && !c.available)
+  const pieces = piecesOf(outfit)
+  const hasUnavailable = pieces.some(({ item }) => !item.available)
+  const fromSet = outfit.closetOutfitId !== null
+  const total = totalPrice(pieces.map(({ item }) => item))
+  // 아우터 → 상의 → 하의 순 (시안). 신발 · 모자는 그 뒤
+  const ordered = [
+    ...DETAIL_ORDER.flatMap((slot) => pieces.filter((piece) => piece.slot === slot)),
+    ...pieces.filter((piece) => !DETAIL_ORDER.includes(piece.slot)),
+  ]
   return (
-    <section className="flex flex-col gap-8">
-      <div>
-        <p className="font-mono text-label-mono uppercase text-fg-accent">
-          Outfit {outfit.outfitId}
-          {outfit.closetOutfitId !== null && <span className="ml-2 text-fg-muted">· 세트에서</span>}
-        </p>
-        <p className="mt-2 text-body-small text-fg-muted">
-          {new Date(outfit.createdAt).toLocaleDateString('ko-KR')} 만듦 · 바꾸려면 지우고 다시
-          만들어주세요
-        </p>
-      </div>
-      <ClothesStack clothesList={outfit.clothesList} size="lg" className="max-w-100" />
-      {hasUnavailable && (
-        <p role="status" className="text-body-small text-fg-muted">
-          판매 종료된 단품이 있어요. 입어보기에서 빠질 수 있어요.
-        </p>
-      )}
-      <div className="flex flex-wrap gap-3">
-        <Link to={tryOnPath(outfit.outfitId)} className="no-underline">
-          <Button>입어보기</Button>
-        </Link>
-        <Button variant="secondary" onClick={() => setConfirming(true)}>
-          삭제
-        </Button>
-        <Link to="/outfits" className="self-center text-ui-link text-fg-muted">
-          목록으로
-        </Link>
-      </div>
+    <section className="flex flex-col">
+      {/* 머리: 제목은 원래대로 "코디 상세"(page-frame h1 과 같은 크기), 출처는 목록과 같은 뱃지. 번호 · 날짜 없음 */}
+      <header className="border-0 border-b border-solid border-line-strong pb-6">
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="m-0 text-[36px] font-semibold tracking-[-0.7px]">코디 상세</h1>
+          {/* 코디 삭제는 제목 줄 오른쪽 위 */}
+          <button
+            type="button"
+            onClick={() => setConfirming(true)}
+            className="shrink-0 border-0 bg-transparent p-0 text-ui-link text-fg-muted underline hover:text-danger"
+          >
+            코디 삭제
+          </button>
+        </div>
+        <div className="mt-3 flex items-center gap-3">
+          <span
+            className={cn(
+              'inline-block border border-solid px-1.5 py-0.5 text-body-micro',
+              fromSet ? 'border-accent text-fg-accent' : 'border-line text-fg-muted',
+            )}
+          >
+            {fromSet ? '추천 세트' : '직접 조합'}
+          </span>
+          <span className="font-mono text-label-mono-small text-fg-muted uppercase">
+            {ordered.length} pieces
+          </span>
+        </div>
+      </header>
+      {/* 옷마다 큰 사진 · 부위 · 이름 · 가격 · 구매 링크 */}
+      <ul className="m-0 mt-10 grid list-none grid-cols-1 gap-x-9 gap-y-10 p-0 sm:grid-cols-2 lg:grid-cols-3">
+        {ordered.map(({ slot, label, item }) => (
+          <li key={slot} className="flex min-w-0 flex-col">
+            <div className="relative isolate aspect-[4/5] overflow-hidden bg-sunken">
+              {item.imageUrl && (
+                <img
+                  src={item.imageUrl}
+                  alt={item.available ? (item.name ?? '') : '판매 종료'}
+                  className={cn(
+                    'absolute inset-0 size-full object-contain p-[12%] mix-blend-multiply',
+                    !item.available && 'opacity-40',
+                  )}
+                />
+              )}
+            </div>
+            <p className="m-0 mt-5 font-mono text-label-mono-small text-fg-muted">
+              {slot.toUpperCase()} · {label}
+            </p>
+            <p
+              className={cn(
+                'm-0 mt-1.5 truncate text-ui-item-name',
+                item.available ? 'text-fg' : 'text-fg-disabled',
+              )}
+            >
+              {item.name ?? `#${item.clothesId}`}
+            </p>
+            <div className="mt-2 flex items-baseline justify-between gap-3">
+              <span className="text-title-default text-fg">
+                {item.available ? formatPrice(item.price ?? '') : '판매 종료'}
+              </span>
+              {item.available && item.purchaseUrl && (
+                <a
+                  href={item.purchaseUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${item.name ?? label} 구매 (새 창)`}
+                  className="shrink-0 text-ui-link text-fg"
+                >
+                  구매 ↗
+                </a>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+      {/* 합계 */}
+      <p className="m-0 mt-12 flex flex-wrap items-baseline gap-4 border-0 border-t border-solid border-line-strong pt-8">
+        <span className="text-body-small text-fg-muted">합계</span>
+        <span className="text-heading-card text-fg">{formatPrice(String(total))}</span>
+        {hasUnavailable && (
+          <span className="text-body-caption text-fg-muted">판매 종료된 옷은 빠졌어요</span>
+        )}
+      </p>
       <Dialog
         open={confirming}
         onClose={() => !deleting && setConfirming(false)}

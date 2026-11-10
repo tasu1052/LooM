@@ -57,7 +57,7 @@ Method: `POST` · URI: `{AI_BASE_URL}/recommend` · Progress: `구현` · Timeou
 
 ```json
 {
-  "modelVersion": "rec-v0.3",
+  "modelVersion": "rec-v0.4",
   "category": "BOTTOM",
   "elapsedMs": 41,
   "items": [
@@ -65,7 +65,7 @@ Method: `POST` · URI: `{AI_BASE_URL}/recommend` · Progress: `구현` · Timeou
       "clothesId": 203,
       "score": 0.85,
       "coverage": 1.0,
-      "breakdown": { "style": 1.0, "fit": 1.0, "situation": 1.0, "personalColor": 0.0, "combo": 1.0 }
+      "breakdown": { "style": 1.0, "fit": 1.0, "situation": 1.0, "personalColor": 0.62, "season": 0.8, "combo": 1.0 }
     }
   ]
 }
@@ -76,21 +76,24 @@ Method: `POST` · URI: `{AI_BASE_URL}/recommend` · Progress: `구현` · Timeou
 | `items` | Object[] ≤ 40 | 점수 내림차순, 동점은 clothesId 오름차순 (#96, -21). 필터 후 40개 미만이면 그만큼만 — 조건 완화 없음 (-20). FE 는 8개씩 보여준다 |
 | `items[].score` | 0~1 | 알려진 항목 가중 평균 |
 | `items[].coverage` | 0~1 | 정보 충족률 = 알려진 항목 가중치 합 / 전체 (-21) |
-| `items[].breakdown` | Object | style 은 `Σ 취향[k] × 옷 style.probabilities[k]` (10키 전체, OTHER 포함, 0~1 연속값), situation 은 Jev 점수 0~1 연속값, fit · personalColor · combo 는 1(일치) · 0(불일치), null 은 unknown. `combo` 는 `selectedItems` 있을 때만 |
+| `items[].breakdown` | Object | style 은 `Σ 취향[k] × 옷 style.probabilities[k]` (10키 전체, OTHER 포함, 0~1 연속값), fit · situation · personalColor 도 0~1 연속값(아래 산식), combo 는 1(공유) · 0, null 은 unknown. `season` 은 요청 `season` 이 있고 옷에 계절 확률이 있을 때만 값이 있고 나머지는 null. `combo` 는 `selectedItems` 있을 때만 |
 | `modelVersion` | String | 산식 버전. BE 는 `recommendations.model_version` 에 저장 (#55) |
 
-### 산식 (rec-v0.3)
+### 산식 (rec-v0.4)
 
-- 하드 필터 (점수 전에 제외, 조건 완화 없음): ① 이미 고른 단품 ② 성별 — `clothes.gender` 가 `user.gender` 또는 `UNISEX` 가 아니면 제외 (`user.gender` 가 없으면 필터 없음) ③ 예산 `price >= budget` ④ 요청 `situation` 의 적합도 < 0.5 (점수가 없는 옷은 통과, #99) ⑤ 따뜻한 계절의 두꺼운 아우터 — `main_category = OUTER` 이고 `season.probabilities.WINTER` > 0.5 (#98) ⑥ 요청 `season` 과 의류 `season.choice` 가 다르면 제외 (-140 에서 점수 반영으로 바뀜)
+- 하드 필터 (점수 전에 제외, 조건 완화 없음): ① 이미 고른 단품 ② 성별 — `clothes.gender` 가 `user.gender` 또는 `UNISEX` 가 아니면 제외 (`user.gender` 가 없으면 필터 없음) ③ 예산 `price >= budget` ④ 요청 `situation` 의 적합도 < 0.5 (점수가 없는 옷은 통과, #99) ⑤ 따뜻한 계절의 두꺼운 아우터 — `main_category = OUTER` 이고 `season.probabilities.WINTER` > 0.5 (#98)
+  - 요청 `season` 과 의류 `season.choice` 가 달라도 **제외하지 않는다** (rec-v0.4, 계절은 점수로 반영)
 - 따뜻한 계절 = 요청 `season` 이 있으면 `SUMMER` 일 때만, 없으면 오늘(KST)이 5~9월 (#98)
 - 가중치 style 0.35 · fit 0.25 · situation 0.25 · personalColor 0.15 (-21 초기값) · combo 0.10 (selectedItems 있을 때만)
 - 의류 데이터는 V5 JSONB (#81): style · fit · season 은 Jev `choice`, situation 은 상황별 0~1 점수, 퍼컬은 `signature_color`
 - style = `Σ 취향[k] × 옷 style.probabilities[k]` (10키 전체, OTHER 포함, #92). 옷에 probabilities 가 없거나 `user.styles` 가 null 이면 unknown. 표준 예시: 취향 (미니멀 .5 · 캐주얼 .3 · 클래식 .2) × 옷 (.6 · .2 · .15) = 0.39
-- situation = 대상 상황(요청 situation 또는 user.situations) 중 Jev 점수 최댓값 (0~1 연속)
-- personalColor = `signature_color` 가 사용자 톤 팔레트(톤당 8색, V6 시드) 중 하나와 RGB 거리 ≤ 80 이면 1 (초기값, 미튜닝)
-- unknown(어느 쪽이든 값 없음) 은 분모에서 제외. 전부 unknown 이면 score 0 · coverage 0
+- fit = 일치 1, 불일치 0.35. 옷 fit 이나 `user.personalFit` 이 없으면 unknown
+- situation = 요청 `situation` 이 있으면 그 상황의 Jev 점수, 없으면 옷의 알려진 상황 점수 평균. 옷에 점수가 없으면(요청 상황만 빠진 경우 포함) 0.5. `user.situations` 는 쓰지 않는다
+- personalColor = `1 − (사용자 톤 팔레트(톤당 8색, V6 시드) 중 `signature_color` 와 가장 가까운 색까지의 RGB 거리 ÷ 300)`, 0 아래로 내리지 않음. 퍼스널컬러나 옷 색이 없으면 0.5
+- season = 요청 `season` 이 있을 때만 `clothes.season.probabilities[요청 season]`. 기본 점수(위 가중 평균)에 `최종 = (기본 + 0.25 × season) ÷ 1.25` 로 섞는다. 요청 `season` 이 없거나 옷에 계절 확률이 없으면 섞지 않는다. 좋아요 ×1.1 · 싫어요 ×0.5 는 그 뒤에 곱한다 (#98)
+- style · fit 의 unknown(어느 쪽이든 값 없음) 은 분모에서 제외. situation · personalColor 는 중립값 0.5 로 채워 항상 알려진 값으로 센다. 그래서 coverage 는 style · fit 이 둘 다 없을 때 0.4 까지 내려간다
 - combo = 선택 단품과 스타일 태그(`style.choice`) 공유 또는 같은 season. **TBD** — AI 측 조합 산식 확정 시 교체
-- 결정적 (같은 입력 = 같은 결과). 재요청 시 섞기(#29) 는 허용이지 의무 아님 — 미구현
+- 후보가 40개를 넘으면 점수순 상위 `POOL_N`(120) 안에서 **점수 가중 무작위 비복원 추출**로 40개를 고른다 (#102, -159) — "다른 추천 보기" 재호출마다 조합이 달라진다. 가중치 = `exp(score / 0.2)`, 반환 정렬은 점수 내림차순 유지. 후보 ≤ 40 이면 전부 반환하며 그때만 결정적
 - 응답에 의류 상세(이름 · 가격 · 이미지) 없음. BE 가 `clothes` 로 채움 (RECOM-01 응답)
 
 ### 실패 정책

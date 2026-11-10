@@ -106,7 +106,7 @@ describe('나의 옷장', () => {
     expect(closetCalls()).toEqual(['/api/closet?type=SINGLE&size=12'])
 
     fireEvent.click(screen.getByRole('tab', { name: '세트' }))
-    await screen.findByRole('button', { name: '세트 7 삭제' })
+    await screen.findByRole('button', { name: '세트 7 코디에 담기' })
 
     fireEvent.click(screen.getByRole('tab', { name: '단벌' }))
     await screen.findByRole('group', { name: '카테고리 필터' })
@@ -123,7 +123,7 @@ describe('나의 옷장', () => {
     ])
   })
 
-  it('단벌 삭제 — 확인 다이얼로그를 거쳐 목록에서 뺀다', async () => {
+  it('단벌 삭제 — 편집을 켜야 × 가 보이고, 확인 다이얼로그를 거쳐 목록에서 뺀다', async () => {
     let deleted = false
     stubApi((url, init) => {
       if (url.startsWith('/api/outfits')) return page([])
@@ -137,7 +137,16 @@ describe('나의 옷장', () => {
     })
     renderEntry()
 
-    fireEvent.click(await screen.findByRole('button', { name: '셔츠 삭제' }))
+    await screen.findByRole('button', { name: '셔츠 코디에 담기' })
+    // 평소엔 삭제 × 가 없다
+    expect(screen.queryByRole('button', { name: '셔츠 삭제' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '편집' }))
+    // 편집 중엔 카드를 눌러도 담기지 않는다
+    fireEvent.click(screen.getByRole('button', { name: '셔츠 코디에 담기' }))
+    expect(
+      screen.getByRole('button', { name: '셔츠 코디에 담기' }).getAttribute('aria-pressed'),
+    ).toBe('false')
+    fireEvent.click(screen.getByRole('button', { name: '셔츠 삭제' }))
     expect(screen.getByText('단벌을 삭제할까요?')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '삭제' }))
 
@@ -173,6 +182,7 @@ describe('나의 옷장', () => {
     fireEvent.click(await screen.findByRole('tab', { name: '세트' }))
 
     await screen.findByText(/판매 종료/)
+    fireEvent.click(screen.getByRole('button', { name: '편집' }))
     fireEvent.click(screen.getByRole('button', { name: '세트 7 삭제' }))
     expect(screen.getByText('구성 단벌은 옷장에 남아요.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '삭제' }))
@@ -206,93 +216,87 @@ describe('나의 옷장', () => {
     ).toBe(true)
   })
 
-  it('단벌을 골라 내 코디를 조합하고 생성한다 (OUTFIT-01 슬롯 조합)', async () => {
-    let created = false
+  it('단벌을 고르면 내 코디 엮기 슬롯에 담기고, 저장하면 코디를 만든다 (OUTFIT-01 슬롯 조합)', async () => {
     stubApi((url, init) => {
       if (url === '/api/outfits' && init?.method === 'POST')
         return Response.json({ data: { outfitId: 5 } }, { status: 201 })
-      if (url.startsWith('/api/outfits'))
-        return page(
-          created
-            ? [
-                {
-                  outfitId: 5,
-                  closetOutfitId: null,
-                  createdAt: '2026-11-03T00:00:00Z',
-                  clothesList: {
-                    top: clothes(112, '셔츠'),
-                    bottom: clothes(113, '슬랙스', 'BOTTOM'),
-                  },
-                },
-              ]
-            : [],
-        )
       if (url === '/api/closet?type=SINGLE&size=12')
         return page([single(12, '셔츠'), single(13, '슬랙스', 'BOTTOM')])
       return undefined
     })
     renderEntry()
-    const panel = within(await screen.findByRole('complementary', { name: '내 코디' }))
+    const panel = within(screen.getByRole('complementary', { name: '내 코디 엮기' }))
+    await screen.findByText('셔츠')
 
-    expect(panel.getByRole('button', { name: '코디 생성하기' }).hasAttribute('disabled')).toBe(true)
+    expect(panel.getByRole('button', { name: '내 코디에 저장' }).hasAttribute('disabled')).toBe(
+      true,
+    )
     fireEvent.click(screen.getByRole('button', { name: '셔츠 코디에 담기' }))
-    // 상의 · 하의 중 하나만 있어도 생성할 수 있다
-    expect(panel.getByRole('button', { name: '코디 생성하기' }).hasAttribute('disabled')).toBe(
+    // 상의 · 하의 중 하나만 있어도 저장할 수 있다
+    expect(panel.getByRole('button', { name: '내 코디에 저장' }).hasAttribute('disabled')).toBe(
       false,
     )
     fireEvent.click(screen.getByRole('button', { name: '슬랙스 코디에 담기' }))
-    expect(panel.getByText('상의')).toBeTruthy()
-    expect(panel.getByText('하의')).toBeTruthy()
+    // 담긴 카드는 표시되고, 패널 슬롯에 이름이 보인다
+    expect(
+      screen.getByRole('button', { name: '셔츠 코디에 담기' }).getAttribute('aria-pressed'),
+    ).toBe('true')
+    expect(panel.getByText('셔츠')).toBeTruthy()
+    expect(panel.getByText('슬랙스')).toBeTruthy()
+    expect(panel.getByText('옷장에서 옷을 눌러 담아주세요')).toBeTruthy()
 
-    created = true
-    fireEvent.click(panel.getByRole('button', { name: '코디 생성하기' }))
-    await screen.findByText('코디를 만들었어요')
+    fireEvent.click(panel.getByRole('button', { name: '내 코디에 저장' }))
+    await screen.findByText('내 코디에 저장했어요')
 
     const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')!
     expect(JSON.parse(String(post[1]?.body))).toEqual({ clothesList: { top: 112, bottom: 113 } })
-    await panel.findByText('Outfit 5')
+    // 저장하면 조합을 비운다
+    expect(panel.queryByText('셔츠')).toBeNull()
+    expect(panel.getByText('옷장에서 옷을 눌러 담아주세요')).toBeTruthy()
   })
 
-  it('만든 코디를 확인 다이얼로그를 거쳐 삭제한다 (OUTFIT-05)', async () => {
-    let deleted = false
-    stubApi((url, init) => {
-      if (url === '/api/outfits/5' && init?.method === 'DELETE') {
-        deleted = true
-        return new Response(null, { status: 204 })
-      }
-      if (url.startsWith('/api/outfits'))
-        return page(
-          deleted
-            ? []
-            : [
-                {
-                  outfitId: 5,
-                  closetOutfitId: null,
-                  createdAt: '2026-11-03T00:00:00Z',
-                  clothesList: { top: clothes(112, '셔츠') },
-                },
-              ],
-        )
-      if (url === '/api/closet?type=SINGLE&size=12') return page([])
+  it('담는 순서와 상관없이 패널에는 상의 · 하의 · 아우터 순으로 쌓인다', async () => {
+    stubApi((url) => {
+      if (url === '/api/closet?type=SINGLE&size=12')
+        return page([
+          single(12, '셔츠'),
+          single(13, '슬랙스', 'BOTTOM'),
+          single(14, '코트', 'OUTER'),
+        ])
       return undefined
     })
     renderEntry()
-    const panel = within(await screen.findByRole('complementary', { name: '내 코디' }))
+    const panel = within(screen.getByRole('complementary', { name: '내 코디 엮기' }))
+    fireEvent.click(await screen.findByRole('button', { name: '코트 코디에 담기' }))
+    fireEvent.click(screen.getByRole('button', { name: '슬랙스 코디에 담기' }))
+    fireEvent.click(screen.getByRole('button', { name: '셔츠 코디에 담기' }))
 
-    fireEvent.click(await panel.findByRole('button', { name: '코디 5 삭제' }))
-    expect(screen.getByText('코디를 삭제할까요?')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: '삭제' }))
-
-    await screen.findByText('코디를 삭제했어요')
-    expect(panel.queryByText('Outfit 5')).toBeNull()
-    await panel.findByText('아직 만든 코디가 없어요.')
+    const names = panel.getAllByText(/^(셔츠|슬랙스|코트)$/).map((el) => el.textContent)
+    expect(names).toEqual(['셔츠', '슬랙스', '코트'])
+    // 세 칸이 다 차면 더 담기 칸은 사라진다
+    expect(panel.queryByText('옷장에서 옷을 눌러 담아주세요')).toBeNull()
   })
 
-  it('세트를 그대로 담아 만들면 유래(closetOutfitId)로 생성한다 (#76)', async () => {
+  it('아우터 한 벌만으로도 코디를 저장한다 (#100). 실시간 착장 진입은 내 코디 탭에만 있다', async () => {
+    stubApi((url, init) => {
+      if (url === '/api/outfits' && init?.method === 'POST')
+        return Response.json({ data: { outfitId: 8 } }, { status: 201 })
+      if (url === '/api/closet?type=SINGLE&size=12') return page([single(12, '재킷', 'OUTER')])
+      return undefined
+    })
+    renderEntry()
+    fireEvent.click(await screen.findByRole('button', { name: '재킷 코디에 담기' }))
+    expect(screen.queryByRole('button', { name: '바로 입어보기' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '내 코디에 저장' }))
+    await screen.findByText('내 코디에 저장했어요')
+    const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')!
+    expect(JSON.parse(String(post[1]?.body))).toEqual({ clothesList: { outer: 112 } })
+  })
+
+  it('세트를 그대로 담아 저장하면 유래(closetOutfitId)로 생성한다 (#76)', async () => {
     stubApi((url, init) => {
       if (url === '/api/outfits' && init?.method === 'POST')
         return Response.json({ data: { outfitId: 6 } }, { status: 201 })
-      if (url.startsWith('/api/outfits')) return page([])
       if (url === '/api/closet?type=SINGLE&size=12') return page([])
       if (url === '/api/closet?type=SET&size=12')
         return page([
@@ -304,8 +308,8 @@ describe('나의 옷장', () => {
     fireEvent.click(await screen.findByRole('tab', { name: '세트' }))
 
     fireEvent.click(await screen.findByRole('button', { name: '세트 7 코디에 담기' }))
-    fireEvent.click(screen.getByRole('button', { name: '코디 생성하기' }))
-    await screen.findByText('코디를 만들었어요')
+    fireEvent.click(screen.getByRole('button', { name: '내 코디에 저장' }))
+    await screen.findByText('내 코디에 저장했어요')
 
     const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')!
     expect(JSON.parse(String(post[1]?.body))).toEqual({ closetOutfitId: 7 })

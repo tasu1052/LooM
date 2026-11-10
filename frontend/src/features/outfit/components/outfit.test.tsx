@@ -13,7 +13,7 @@ const clothes = (clothesId: number, name: string, category: string, available = 
   name,
   price: '29000.00',
   imageUrl: null,
-  purchaseUrl: null,
+  purchaseUrl: available ? `https://shop.test/${clothesId}` : null,
   category,
   available,
 })
@@ -130,13 +130,30 @@ describe('코디 만들기', () => {
 })
 
 describe('코디 목록 · 상세', () => {
-  it('목록은 코디 카드를 보여주고 상세 링크를 건다', async () => {
-    fetchMock.mockResolvedValueOnce(page([outfit(5, 7)]))
+  it('목록은 번호 없이 구성 옷 이름을 제목으로, 추천 세트 · 직접 조합을 구분해 보여준다', async () => {
+    fetchMock.mockResolvedValueOnce(page([outfit(5, 7), outfit(4)]))
     renderAt('/outfits')
-    expect(await screen.findByRole('link', { name: '코디 5 상세' })).toBeTruthy()
-    expect(screen.getByText('셔츠')).toBeTruthy()
-    expect(screen.getByText('판매 종료')).toBeTruthy()
+    const rows = await screen.findAllByRole('link', { name: '셔츠 · 판매 종료 상세' })
+    expect(rows.map((row) => row.getAttribute('href'))).toEqual(['/outfits/5', '/outfits/4'])
+    expect(screen.getByText('추천 세트')).toBeTruthy()
+    expect(screen.getByText('직접 조합')).toBeTruthy()
+    expect(screen.queryByText(/코디 0\d/)).toBeNull()
     expect(url(0)).toBe('/api/outfits?page=0&size=100')
+  })
+
+  it('목록의 × 는 확인 후 OUTFIT-05 로 지우고 카드를 뺀다', async () => {
+    fetchMock
+      .mockResolvedValueOnce(page([outfit(6), outfit(5)]))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+    renderAt('/outfits')
+    const [first] = await screen.findAllByRole('button', { name: '셔츠 · 판매 종료 삭제' })
+    fireEvent.click(first)
+    fireEvent.click(screen.getByRole('button', { name: '지우기' }))
+    expect(await screen.findByText('코디를 지웠어요')).toBeTruthy()
+    expect(url(1)).toBe('/api/outfits/6')
+    expect(fetchMock.mock.calls[1][1]?.method).toBe('DELETE')
+    const left = screen.getAllByRole('link', { name: '셔츠 · 판매 종료 상세' })
+    expect(left.map((row) => row.getAttribute('href'))).toEqual(['/outfits/5'])
   })
 
   it('상세에서 삭제를 확인하면 OUTFIT-05 를 부르고 목록으로 간다', async () => {
@@ -154,11 +171,17 @@ describe('코디 목록 · 상세', () => {
         </ToastProvider>
       </MemoryRouter>,
     )
-    const tryOn = await screen.findByRole('link', { name: '입어보기' })
-    expect(tryOn.getAttribute('href')).toBe('/try-on?outfitId=5')
-    fireEvent.click(screen.getByRole('button', { name: '삭제' }))
+    // 옷마다 가격 · 구매 링크, 합계는 판매 중인 옷만. 입어보기는 상세에 없다 (내 코디 탭의 실시간 착장 시작에서만)
+    const buy = await screen.findByRole('link', { name: '셔츠 구매 (새 창)' })
+    expect(buy.getAttribute('href')).toBe('https://shop.test/1')
+    expect(screen.queryByRole('link', { name: '슬랙스 구매 (새 창)' })).toBeNull()
+    expect(screen.getAllByText('29,000원')).toHaveLength(2)
+    expect(screen.queryByRole('link', { name: '입어보기' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '코디 삭제' }))
     fireEvent.click(screen.getByRole('button', { name: '지우기' }))
-    expect(await screen.findByText('아직 코디가 없어요. 첫 코디를 만들어보세요.')).toBeTruthy()
+    expect(
+      await screen.findByText('아직 코디가 없어요. 옷장에서 옷을 담아 첫 코디를 만들어보세요.'),
+    ).toBeTruthy()
     expect(url(1)).toBe('/api/outfits/5')
     expect(fetchMock.mock.calls[1][1]?.method).toBe('DELETE')
   })
