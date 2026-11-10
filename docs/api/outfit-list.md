@@ -50,8 +50,8 @@ Authorization: Bearer {accessToken}
         "closetOutfitId": 7,
         "createdAt": "2026-10-29T03:12:00Z",
         "clothesList": {
-          "top": { "clothesId": 101, "name": "셔츠", "price": "29000.00", "imageUrl": "https://…", "purchaseUrl": "https://…", "category": "TOP", "available": true },
-          "bottom": { "clothesId": 203, "name": null, "price": null, "imageUrl": null, "purchaseUrl": null, "category": null, "available": false }
+          "top": { "clothesId": 101, "name": "셔츠", "price": "29000.00", "imageUrl": "https://…", "purchaseUrl": "https://…", "category": "TOP", "available": true, "signatureColor": "#1A2B3C", "fit": "OVER", "pattern": null, "silhouette": "BOXY", "materialTexture": "KNIT", "visualAttrs": { "type": "top", "length": "regular", "sleeve": "long", "logo": "none", "neck": "crew" } },
+          "bottom": { "clothesId": 203, "name": null, "price": null, "imageUrl": null, "purchaseUrl": null, "category": null, "available": false, "signatureColor": null, "fit": null, "pattern": null, "silhouette": null, "materialTexture": null, "visualAttrs": null }
         }
       }
     ],
