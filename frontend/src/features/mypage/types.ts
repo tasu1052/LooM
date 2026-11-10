@@ -22,8 +22,13 @@ export type UserProfile = {
   createdAt?: string
 }
 
+export type Fit = NonNullable<UserProfile['information']['personalFit']>
+
 export type ProfileUpdate = Partial<Pick<UserProfile, 'username' | 'situations'>> & {
   ageGroup?: AgeGroup
+  heightCm?: number
+  weightKg?: number
+  personalFit?: Fit
   lookIds?: number[]
   personalColor?: PersonalColor
 }
