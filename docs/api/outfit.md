@@ -13,7 +13,7 @@
 
 ## 공통
 
-- 테이블 `cody`. `clothesList` 는 세트(`closet_outfits`) 와 같은 슬롯 키 객체 `{"top":101,"bottom":102}` — 슬롯 `top` `bottom` `outer` `shoes` `hat`, 필수 슬롯 없음 — 1개 이상, 슬롯당 1개 (#100, 구 #32)
+- 테이블 `cody`. `clothesList` 는 세트(`closet_outfits`) 와 같은 슬롯 키 객체 `{"top":101,"bottom":102}` — 슬롯 `top` `bottom` `outer`, 필수 슬롯 없음 — 1개 이상, 슬롯당 1개 (#100, 구 #32)
 - 옷장 검증은 **생성 시점만**. 이후 단벌 · 세트가 지워져도 코디는 남는다 (#60). 세트 유래 `closetOutfitId` 는 세트가 지워지면 `null` (#76)
 - 응답 의류 요약은 CLOSET 의 `ClothesSummary` 그대로 ([closet.md 공통](closet.md#공통)). 삭제된 의류는 `available: false`
 - 타인 소유 · 없음은 모두 `404 RESOURCE_NOT_FOUND` (#62)

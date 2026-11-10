@@ -36,7 +36,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ClosetService {
 
     /** 세트 슬롯 키 (cody.clothes_list 와 동일). */
-    static final Set<String> SLOTS = Set.of("top", "bottom", "outer", "shoes", "hat");
+    static final Set<String> SLOTS = Set.of("top", "bottom", "outer");
 
     private static final Sort LATEST = Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
 

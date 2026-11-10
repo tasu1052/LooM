@@ -68,7 +68,7 @@ Authorization: Bearer {accessToken}
 | `items[].outfitId` | Long | OUTFIT-03/05 키 · TRYON-01 입력 |
 | `items[].closetOutfitId` | Long · null | 세트 유래면 세트 id. 슬롯 조합이거나 세트가 지워졌으면 `null` (#76) |
 | `items[].createdAt` | String | UTC ISO 8601 |
-| `items[].clothesList` | Object<슬롯, `ClothesSummary`> | 키는 `top` `bottom` `outer` `shoes` `hat` 중 담긴 것. 형식은 CLOSET-01 SET 과 동일 |
+| `items[].clothesList` | Object<슬롯, `ClothesSummary`> | 키는 `top` `bottom` `outer` 중 담긴 것. 형식은 CLOSET-01 SET 과 동일 |
 | `page` … `totalPages` | | API.md 1.5 |
 
 ### Exception

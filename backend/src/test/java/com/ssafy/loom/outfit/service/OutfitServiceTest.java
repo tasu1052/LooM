@@ -100,6 +100,26 @@ class OutfitServiceTest {
     }
 
     @Test
+    void 신발_모자_슬롯은_400() {
+        assertThatThrownBy(
+                        () ->
+                                service.create(
+                                        1,
+                                        new CreateOutfitRequest(
+                                                Map.of("top", 1, "shoes", 2), null)))
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.VALIDATION_ERROR);
+        assertThatThrownBy(
+                        () ->
+                                service.create(
+                                        1,
+                                        new CreateOutfitRequest(Map.of("top", 1, "hat", 2), null)))
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.VALIDATION_ERROR);
+        verify(outfitRepository, never()).save(any());
+    }
+
+    @Test
     void 둘_다_주거나_둘_다_없으면_400() {
         assertThatThrownBy(() -> service.create(1, new CreateOutfitRequest(null, null)))
                 .extracting("errorCode")

@@ -39,7 +39,7 @@ Content-Type: application/json
 
 | 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
-| `clothesList` | Object<슬롯, Long> | 둘 중 하나 | 슬롯 키 `top` `bottom` `outer` `shoes` `hat`. **필수 슬롯 없음 — 1개 이상** (#100, 구 #32 top · bottom 필수 폐기). 값은 **내 옷장 단벌**의 `clothesId` |
+| `clothesList` | Object<슬롯, Long> | 둘 중 하나 | 슬롯 키 `top` `bottom` `outer` (신발 · 모자 없음, #103). **필수 슬롯 없음 — 1개 이상** (#100, 구 #32 top · bottom 필수 폐기). 값은 **내 옷장 단벌**의 `clothesId` |
 | `closetOutfitId` | Long | 둘 중 하나 | 내 세트 id (CLOSET-01 의 `closetEntryId`(SET)). 구성 그대로 복사 |
 
 ### 처리 기준
