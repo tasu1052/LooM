@@ -32,7 +32,7 @@ export async function addClosetClothes(clothesId: number) {
   return result.closetClothesId
 }
 
-/** CLOSET-03 세트 담기. 키는 top · bottom · outer · shoes · hat (소문자). 같은 구성이면 409 */
+/** CLOSET-03 세트 담기. 키는 top · bottom · outer (소문자). 같은 구성이면 409 */
 export async function addClosetOutfit(clothesIds: Record<string, number>) {
   const result = await apiRequest<{ closetOutfitId: number }>('/closet/outfits', {
     method: 'POST',
