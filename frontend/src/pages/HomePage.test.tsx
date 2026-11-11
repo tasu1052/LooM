@@ -40,7 +40,7 @@ describe('홈 추천 조건', () => {
   it('상황, 예산, 시즌을 각각 선택하고 변경하거나 해제할 수 있다', () => {
     openHome()
     const situation = within(screen.getByRole('group', { name: '상황' }))
-    const budget = within(screen.getByRole('group', { name: '예산' }))
+    const budget = within(screen.getByRole('group', { name: '예산 (옷 한 벌 기준)' }))
     const season = within(screen.getByRole('group', { name: '시즌' }))
 
     fireEvent.click(season.getByRole('button', { name: '여름' }))
