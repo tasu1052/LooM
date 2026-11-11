@@ -102,6 +102,11 @@ describe('라우트 접근 제어', () => {
     fireEvent.click(await screen.findByRole('link', { name: 'Log in' }))
     expect(await screen.findByRole('heading', { name: '로그인' })).toBeDefined()
   })
+  it.each(['/login', '/signup'])('%s 왼쪽 위 로고는 랜딩으로 이동한다', async (path) => {
+    open(path)
+    fireEvent.click(await screen.findByRole('link', { name: 'Loom 홈' }))
+    expect(await screen.findByRole('heading', { level: 1, name: /Your taste/ })).toBeDefined()
+  })
   it('랜딩의 Start 는 회원가입, 소개 메뉴는 같은 페이지 섹션으로 연결된다', async () => {
     open('/')
     const start = await screen.findByRole('link', { name: 'Start' })
