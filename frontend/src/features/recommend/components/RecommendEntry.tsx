@@ -360,13 +360,11 @@ export function RecommendEntry() {
     // 왼쪽 후보 · 오른쪽 엮는 중인 세트 (Figma 06). 좁은 화면에서는 세트가 후보 아래로 가고, 다음 버튼은 화면 아래에 고정
     <section className="weave-layout mx-auto grid w-full max-w-[1328px] gap-8">
       <div className="weave-main flex min-w-0 flex-col gap-6">
-        <div className="max-w-full overflow-x-auto">
-          <Stepper
-            steps={orderedSteps.map((item) => item.label)}
-            current={index + 1}
-            aria-label="추천 진행"
-          />
-        </div>
+        <Stepper
+          steps={orderedSteps.map((item) => item.label)}
+          current={index + 1}
+          aria-label="추천 진행"
+        />
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="m-0 text-heading-page text-fg max-md:text-heading-panel">
@@ -384,9 +382,11 @@ export function RecommendEntry() {
               </p>
             )}
           </div>
-          <Button variant="ghost" size="md" onClick={goBack}>
-            이전
-          </Button>
+          {items !== null && items.length > PAGE_SIZE && (
+            <Button variant="secondary" size="md" onClick={showOthers}>
+              다른 추천 보기
+            </Button>
+          )}
         </div>
         <div className="border-0 border-t border-solid border-line-strong pt-6">
           {error && (
@@ -456,7 +456,7 @@ export function RecommendEntry() {
           onUnpick={() => setPicked(null)}
           onNext={confirmPick}
           onSkip={current.required ? undefined : () => goNext(index, selected)}
-          onShowOthers={items !== null && items.length > PAGE_SIZE ? showOthers : undefined}
+          onBack={goBack}
         />
       </div>
     </section>
