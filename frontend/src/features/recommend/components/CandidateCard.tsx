@@ -28,7 +28,7 @@ export function CandidateCard({ item, feedback, isSaved, onFeedback, onSave }: P
           Like
         </span>
       )}
-      <p className="mt-3 text-ui-item-name text-fg">{item.name}</p>
+      <p className="mt-3 line-clamp-2 break-words text-ui-item-name text-fg">{item.name}</p>
       <p className="mt-1 text-body-small text-fg-secondary">
         {disabled ? '판매 종료' : formatPrice(item.price)}
       </p>

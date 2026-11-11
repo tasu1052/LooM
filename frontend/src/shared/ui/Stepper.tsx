@@ -21,8 +21,8 @@ const pad = (n: number) => String(n).padStart(2, '0')
  */
 export function Stepper({ steps, current, className, ...props }: StepperProps) {
   return (
-    <div {...props} className={cn('flex items-center gap-3', className)}>
-      <ol className="m-0 flex list-none items-center gap-3 p-0">
+    <div {...props} className={cn('flex flex-wrap items-center gap-3', className)}>
+      <ol className="m-0 flex list-none flex-wrap items-center gap-3 p-0">
         {steps.map((step, index) => {
           const number = index + 1
           const isDone = number < current

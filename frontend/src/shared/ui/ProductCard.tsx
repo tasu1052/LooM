@@ -52,7 +52,7 @@ export function ProductCard({
       </div>
       <div className={cn('flex min-w-0 flex-col gap-0.5', feedback === 'dislike' && 'opacity-40')}>
         {showBrand && brand && <span className="text-ui-brand-name text-fg">{brand}</span>}
-        <span className="text-body-small text-fg-secondary">{name}</span>
+        <span className="line-clamp-2 break-words text-body-small text-fg-secondary">{name}</span>
         {meta && (
           <span className="font-mono text-label-mono-small text-fg-muted uppercase">{meta}</span>
         )}
