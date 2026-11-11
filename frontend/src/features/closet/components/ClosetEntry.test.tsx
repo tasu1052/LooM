@@ -87,6 +87,56 @@ afterEach(() => {
 })
 
 describe('나의 옷장', () => {
+  it('담긴 단벌과 세트를 다시 누르면 코디에서 제거한다', async () => {
+    stubApi((url) => {
+      if (url === '/api/closet?type=SINGLE&size=12')
+        return page([single(12, '셔츠'), single(13, '바지', 'BOTTOM')])
+      if (url === '/api/closet?type=SET&size=12')
+        return page([set(7, { top: clothes(112, '셔츠') })])
+      return undefined
+    })
+    renderEntry()
+    const panel = within(screen.getByRole('complementary', { name: '내 코디 엮기' }))
+    const shirt = await screen.findByRole('button', { name: '셔츠 코디에 담기' })
+    fireEvent.click(shirt)
+    fireEvent.click(screen.getByRole('button', { name: '바지 코디에 담기' }))
+    fireEvent.click(shirt)
+    expect(panel.queryByText('셔츠')).toBeNull()
+    expect(panel.getByText('바지')).toBeTruthy()
+    expect(shirt.getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(screen.getByRole('tab', { name: '세트' }))
+    const outfit = await screen.findByRole('button', { name: '세트 7 코디에 담기' })
+    fireEvent.click(outfit)
+    fireEvent.click(outfit)
+    expect(panel.queryByText('셔츠')).toBeNull()
+    expect(outfit.getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('전체 삭제는 필터와 페이지에 관계없이 탭의 항목을 삭제하고 실패를 알린다', async () => {
+    stubApi((url, init) => {
+      if (url === '/api/closet?type=SINGLE&size=12') return page([single(1, '셔츠')], 0, 2)
+      if (url === '/api/closet?type=SINGLE&page=1&size=12')
+        return page([single(2, '바지', 'BOTTOM')], 1, 2)
+      if (url === '/api/closet?type=SINGLE&category=TOP&size=12') return page([single(1, '셔츠')])
+      if (url === '/api/closet/clothes/1' && init?.method === 'DELETE')
+        return new Response(null, { status: 204 })
+      if (url === '/api/closet/clothes/2' && init?.method === 'DELETE')
+        return new Response(null, { status: 500 })
+      return undefined
+    })
+    renderEntry()
+    await screen.findByText('셔츠')
+    fireEvent.click(screen.getByRole('button', { name: '상의' }))
+    await screen.findByText('셔츠')
+    fireEvent.click(screen.getByRole('button', { name: '편집' }))
+    fireEvent.click(screen.getByRole('button', { name: '전체 삭제' }))
+    expect(screen.getByText(/카테고리와 관계없이 모든 페이지/)).toBeTruthy()
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '전체 삭제' }))
+    await screen.findByText('1개 항목을 삭제하지 못했어요.')
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'DELETE')).toHaveLength(2)
+    expect(closetCalls()).toContain('/api/closet?type=SINGLE&page=1&size=12')
+  })
+
   it('단벌 목록을 기본으로 불러오고 탭 · 카테고리 칩 전환마다 다시 조회한다', async () => {
     stubApi((url) => {
       if (url.startsWith('/api/outfits')) return page([])

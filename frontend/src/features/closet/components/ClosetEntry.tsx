@@ -7,7 +7,7 @@ import { Chip } from '../../../shared/ui/Chip'
 import { Dialog } from '../../../shared/ui/Dialog'
 import { Tab, TabList } from '../../../shared/ui/Tab'
 import { useToast } from '../../../shared/ui/toastContext'
-import { deleteClosetClothes, deleteClosetOutfit } from '../api'
+import { deleteClosetClothes, deleteClosetOutfit, getClosetItems } from '../api'
 import { useCloset } from '../hooks/useCloset'
 import {
   CATEGORY_CHIPS,
@@ -34,6 +34,7 @@ export function ClosetEntry() {
     useCloset()
   const [draft, setDraft] = useState<CodyDraft>(EMPTY_DRAFT)
   const [pendingDelete, setPendingDelete] = useState<ClosetItem | null>(null)
+  const [confirmAll, setConfirmAll] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   /** 편집 모드 — 카드마다 삭제 × 를 보여 준다 */
   const [editing, setEditing] = useState(false)
@@ -45,12 +46,21 @@ export function ClosetEntry() {
       showToast({ message: '코디 슬롯을 알 수 없는 옷이에요.' })
       return
     }
-    setDraft((prev) => ({ slots: { ...prev.slots, [slot]: clothes }, fromSetId: null }))
+    setDraft((prev) => {
+      const slots = { ...prev.slots }
+      if (slots[slot]?.clothesId === clothes.clothesId) delete slots[slot]
+      else slots[slot] = clothes
+      return { slots, fromSetId: null }
+    })
   }
 
   /** 세트 클릭 → 구성 그대로 담고 유래를 기억한다 (#76) */
   function pickSet(item: ClosetItem) {
-    setDraft({ slots: { ...item.clothesList }, fromSetId: item.closetEntryId })
+    setDraft((prev) =>
+      prev.fromSetId === item.closetEntryId
+        ? EMPTY_DRAFT
+        : { slots: { ...item.clothesList }, fromSetId: item.closetEntryId },
+    )
   }
 
   function removeSlot(slot: Slot) {
@@ -79,6 +89,34 @@ export function ClosetEntry() {
     showToast({ message: '옷장에서 삭제했어요' })
     setIsDeleting(false)
     setPendingDelete(null)
+  }
+
+  async function handleDeleteAll() {
+    setIsDeleting(true)
+    try {
+      const first = await getClosetItems({ type: filter.type, page: 0 })
+      const allItems = [...first.items]
+      for (let index = 1; index < first.totalPages; index++) {
+        const result = await getClosetItems({ type: filter.type, page: index })
+        allItems.push(...result.items)
+      }
+      let failed = 0
+      for (const item of allItems) {
+        try {
+          if (item.type === 'SINGLE') await deleteClosetClothes(item.closetEntryId)
+          else await deleteClosetOutfit(item.closetEntryId)
+        } catch (err) {
+          if (!(err instanceof ApiError && err.status === 404)) failed++
+        }
+      }
+      showToast({ message: failed ? `${failed}개 항목을 삭제하지 못했어요.` : '전체 삭제했어요' })
+    } catch (err) {
+      showToast({ message: getErrorMessage(err, '삭제할 목록을 불러오지 못했어요.') })
+    } finally {
+      refetch()
+      setIsDeleting(false)
+      setConfirmAll(false)
+    }
   }
 
   const isFirstLoading = items === null && !error
@@ -126,7 +164,18 @@ export function ClosetEntry() {
                 <span aria-hidden className="h-5 w-px bg-line" />
               </>
             )}
-            {/* 편집 모드: 평소엔 삭제 × 를 숨긴다. 켜면 잉크로 채워진 "완료", 편집 중엔 카드를 눌러도 담기지 않는다 */}
+            {editing && (
+              <Button
+                variant="secondary"
+                size="md"
+                className="h-8 px-4 text-body-caption"
+                disabled={isFetching || isDeleting}
+                onClick={() => setConfirmAll(true)}
+              >
+                전체 삭제
+              </Button>
+            )}
+            {/* 편집 중엔 카드를 눌러도 담기지 않는다 */}
             <Chip selected={editing} onClick={() => setEditing((on) => !on)}>
               {editing ? '완료' : '편집'}
             </Chip>
@@ -216,6 +265,30 @@ export function ClosetEntry() {
       <div className="weave-panel closet-panel">
         <CodyPanel draft={draft} onRemoveSlot={removeSlot} onReset={() => setDraft(EMPTY_DRAFT)} />
       </div>
+      <Dialog
+        open={confirmAll}
+        onClose={() => !isDeleting && setConfirmAll(false)}
+        title={`${filter.type === 'SET' ? '세트' : '단벌'}을 전체 삭제할까요?`}
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              size="md"
+              disabled={isDeleting}
+              onClick={() => setConfirmAll(false)}
+            >
+              취소
+            </Button>
+            <Button size="md" disabled={isDeleting} onClick={handleDeleteAll}>
+              전체 삭제
+            </Button>
+          </>
+        }
+      >
+        {filter.type === 'SET'
+          ? '모든 페이지의 세트를 삭제해요. 구성 단벌과 코디는 남아요.'
+          : '카테고리와 관계없이 모든 페이지의 단벌을 삭제해요. 세트와 코디는 남아요.'}
+      </Dialog>
       <Dialog
         open={pendingDelete !== null}
         onClose={() => {
