@@ -32,7 +32,12 @@ export async function addClosetClothes(clothesId: number) {
   return result.closetClothesId
 }
 
-/** CLOSET-03 세트 담기. 키는 top · bottom · outer · shoes · hat (소문자). 같은 구성이면 409 */
+/** CLOSET-04 단품 빼기 — 단벌 추천에서 [✓ 담음] 을 다시 누를 때. 이미 없으면 404 */
+export async function removeClosetClothes(closetClothesId: number) {
+  await apiRequest(`/closet/clothes/${closetClothesId}`, { method: 'DELETE' })
+}
+
+/** CLOSET-03 세트 담기. 키는 top · bottom · outer (소문자). 같은 구성이면 409 */
 export async function addClosetOutfit(clothesIds: Record<string, number>) {
   const result = await apiRequest<{ closetOutfitId: number }>('/closet/outfits', {
     method: 'POST',

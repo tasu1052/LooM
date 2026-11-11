@@ -6,7 +6,7 @@ export type CollagePiece = {
   item: { imageUrl: string | null; name: string | null; available: boolean }
 }
 
-/** 겹침 순서(뒤 → 앞). 신발 · 모자는 콜라주에 넣지 않는다 */
+/** 겹침 순서(뒤 → 앞) */
 const COLLAGE_ORDER = ['outer', 'top', 'bottom']
 /** 3벌: 아우터 왼쪽 위 · 상의 오른쪽 가운데 · 하의 아래 가운데 (시안) */
 const POSITION_THREE: Record<string, string> = {

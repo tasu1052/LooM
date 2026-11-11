@@ -26,7 +26,7 @@ API: CLOSET-01, CLOSET-04 ~ 05, OUTFIT-01 ~ 03, 05 · 상세 명세 `api/closet.
 ## 코디 생성 (OUTFIT-01) (#32)
 
 ```
-옷장 → [코디 만들기] → 슬롯별 단벌 선택 (top · bottom 필수 / outer · shoes · hat 선택, 슬롯당 1개) → [저장]
+옷장 → [코디 만들기] → 슬롯별 단벌 선택 (상의 · 하의 · 아우터 중 1개 이상, 슬롯당 1개 · 신발 · 모자 없음 #103) → [저장]
 ```
 
 - `cody.clothes_list` 는 카테고리 키 객체 `{"top":101,"bottom":102,"outer":103}`

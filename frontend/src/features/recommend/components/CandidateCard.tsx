@@ -1,87 +1,78 @@
-import { Button } from '../../../shared/ui/Button'
 import { cn } from '../../../shared/utils/cn'
 import { formatPrice } from '../../../shared/utils/formatPrice'
 import type { Feedback, RecommendItem } from '../types'
 
 type Props = {
   item: RecommendItem
-  /** 이미 보낸 피드백. 있으면 버튼 둘 다 잠긴다 (#54) */
+  /** 이미 보낸 피드백. 있으면 사진 왼쪽 위에 뱃지 */
   feedback?: Feedback
   isSaved: boolean
-  onFeedback: (feedback: Feedback) => void
-  onSave: () => void
+  /** 카드 본문 클릭 → 오른쪽 상세 패널 (피드백 · 구매는 거기서) */
+  onOpen: () => void
+  /** 가격 줄 오른쪽 [담기] / [✓ 담음] — 다시 누르면 해제 */
+  onToggleSave: () => void
 }
 
-// ponytail: 표시 부분을 shared/ui ProductCard 로 교체 (단계별은 StepCandidateCard 가 이미 사용)
-/** 단벌 추천 후보 1개. 이미지 · 이름 · 가격 · 구매 링크 · 좋아요/싫어요 · 이 단품만 담기 */
-export function CandidateCard({ item, feedback, isSaved, onFeedback, onSave }: Props) {
+/**
+ * 단벌 추천 후보 1개 (오늘의 단벌 시안). 카드는 사진 · 이름 · 가격 · 담기, 피드백 · 구매는 상세 패널로.
+ * 담기는 가격 줄 오른쪽에 늘 보인다
+ */
+export function CandidateCard({ item, feedback, isSaved, onOpen, onToggleSave }: Props) {
   const disabled = !item.available
-  const body = (
-    <>
-      {item.imageUrl ? (
-        <img src={item.imageUrl} alt={item.name} className="aspect-4/5 w-full object-cover" />
-      ) : (
-        <div aria-hidden className="aspect-4/5 w-full bg-placeholder" />
-      )}
-      {feedback === 'LIKE' && (
-        <span className="absolute top-2 right-2 bg-page px-2 font-mono text-label-mono-small uppercase text-fg-accent">
-          Like
-        </span>
-      )}
-      <p className="mt-3 text-ui-item-name text-fg">{item.name}</p>
-      <p className="mt-1 text-body-small text-fg-secondary">
-        {disabled ? '판매 종료' : formatPrice(item.price)}
-      </p>
-    </>
-  )
   return (
-    <li
-      className={cn(
-        'flex flex-col gap-3',
-        disabled && 'opacity-30',
-        feedback === 'DISLIKE' && 'opacity-60',
-      )}
-    >
-      <div className="relative w-full">{body}</div>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          variant="ghost"
-          size="md"
-          aria-pressed={feedback === 'LIKE'}
-          disabled={disabled || feedback !== undefined}
-          onClick={() => onFeedback('LIKE')}
-          className={cn('h-8 px-2 text-body-caption', feedback === 'LIKE' && 'text-fg-accent')}
+    <li className={cn('flex min-w-0 flex-col', disabled && 'opacity-30')}>
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={`${item.name} 자세히 보기`}
+        className="flex w-full cursor-pointer flex-col border-0 bg-transparent p-0 text-left"
+      >
+        <span className="relative block aspect-4/5 w-full overflow-hidden bg-placeholder">
+          {item.imageUrl && (
+            <img
+              src={item.imageUrl}
+              alt=""
+              className="absolute inset-0 size-full object-contain mix-blend-multiply"
+            />
+          )}
+          {feedback && (
+            <span
+              className={cn(
+                'absolute top-3 left-3 bg-surface px-2 py-1 font-mono text-[10px] leading-none font-medium tracking-[0.1em]',
+                feedback === 'LIKE' ? 'text-fg-accent' : 'text-fg-muted',
+              )}
+            >
+              {feedback === 'LIKE' ? '좋아요' : '별로예요'}
+            </span>
+          )}
+        </span>
+        {/* 쇼핑몰 상품명은 품번까지 붙어 길다 → 두 줄까지만, 넘치면 … (전체는 title 툴팁).
+            한 줄짜리도 두 줄 높이를 잡아 같은 줄 카드끼리 가격 높이가 맞는다 */}
+        <span
+          title={item.name}
+          className="mt-3 line-clamp-2 min-h-[2lh] text-body-small [overflow-wrap:anywhere] text-fg-secondary"
         >
-          좋아요
-        </Button>
-        <Button
-          variant="ghost"
-          size="md"
-          aria-pressed={feedback === 'DISLIKE'}
-          disabled={disabled || feedback !== undefined}
-          onClick={() => onFeedback('DISLIKE')}
-          className="h-8 px-2 text-body-caption"
-        >
-          별로예요
-        </Button>
-        <Button
-          variant="secondary"
-          size="md"
-          disabled={disabled || isSaved}
-          onClick={onSave}
-          className="ml-auto h-8 px-3 text-body-caption"
-        >
-          {isSaved ? '담김' : '담기'}
-        </Button>
-        {item.purchaseUrl && (
-          <a
-            href={item.purchaseUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="text-ui-link text-fg-muted"
+          {item.name}
+        </span>
+      </button>
+      {/* 가격 왼쪽 · 담기 오른쪽 한 줄. 담기는 카드 버튼 밖이라 눌러도 상세가 열리지 않는다 */}
+      <div className="mt-1 flex items-center justify-between gap-2">
+        <span className="text-body-small text-fg-secondary">
+          {disabled ? '판매 종료' : formatPrice(item.price)}
+        </span>
+        {!disabled && (
+          <button
+            type="button"
+            aria-pressed={isSaved}
+            aria-label={isSaved ? `${item.name} 담기 해제` : `${item.name} 옷장에 담기`}
+            onClick={onToggleSave}
+            className={cn(
+              'h-8 shrink-0 cursor-pointer border border-solid border-line-strong px-3 text-body-caption font-semibold',
+              isSaved ? 'bg-inverse text-fg-inverse' : 'bg-surface text-fg hover:bg-sunken',
+            )}
           >
-            구매
-          </a>
+            {isSaved ? '✓ 담음' : '담기'}
+          </button>
         )}
       </div>
     </li>

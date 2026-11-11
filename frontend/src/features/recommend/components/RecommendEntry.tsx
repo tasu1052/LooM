@@ -5,7 +5,13 @@ import { getErrorMessage } from '../../../shared/api/errorMessages'
 import { Button } from '../../../shared/ui/Button'
 import { Stepper } from '../../../shared/ui/Stepper'
 import { useToast } from '../../../shared/ui/toastContext'
-import { addClosetClothes, addClosetOutfit, createRecommendation, sendFeedback } from '../api'
+import {
+  addClosetClothes,
+  addClosetOutfit,
+  createRecommendation,
+  removeClosetClothes,
+  sendFeedback,
+} from '../api'
 import { firstPage, nextPage, PAGE_SIZE, type CandidatePage } from '../candidatePages'
 import { INITIAL_ORDER } from '../order'
 import {
@@ -18,6 +24,8 @@ import {
   type StepCategory,
 } from '../types'
 import { CandidateCard } from './CandidateCard'
+import { CandidateDetail } from './CandidateDetail'
+import { RecommendPending } from './RecommendPending'
 import { StepCandidateCard } from './StepCandidateCard'
 import { CompleteView } from './CompleteView'
 import { OrderSelection } from './OrderSelection'
@@ -35,9 +43,9 @@ export type RecommendMode = 'single' | 'steps'
 
 /**
  * 추천 흐름. 단계별은 순서 선택 → 상의와 하의, 선택한 경우 아우터 → 완성.
- * 단벌은 category=ALL 한 번, 선택 없이 담기 · 피드백만 — 홈 카드가 mode 를 state 로 넘긴다 (spec/03).
+ * 단벌은 category=ALL 한 번. 카드는 담기만, 카드를 누르면 오른쪽 상세 패널에서 피드백 · 구매 — 홈 카드가 mode 를 state 로 넘긴다 (spec/03).
  * 단계별은 뒷 단계 요청에 앞 단계 선택을 selectedItems 로 누적한다 (#46).
- * 한 단계 후보는 최대 40개를 받아 8개씩 보여준다. "다른 추천 보기" 는 API 를 다시 부르지 않는다 (#96).
+ * 한 단계 후보는 최대 40개를 받아 8개씩 보여준다. 단계별 "다른 추천 보기" 는 API 를 다시 부르지 않는다 (#96). 단벌은 다시 부른다 (S15P31A104-157).
  */
 export function RecommendEntry() {
   const navigate = useNavigate()
@@ -76,7 +84,15 @@ export function RecommendEntry() {
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [feedbacks, setFeedbacks] = useState<Record<number, Feedback>>({})
-  const [savedIds, setSavedIds] = useState<number[]>([])
+  /**
+   * 담은 옷: clothesId → 옷장 단품 id. 다시 누르면 이 id 로 뺀다.
+   * 이미 옷장에 있던 옷(409)은 id 를 모르므로 null — 빼기는 옷장에서 한다
+   */
+  const [savedClothes, setSavedClothes] = useState<Record<number, number | null>>({})
+  /** 담기 · 빼기 요청 중인 옷 (연타 막기) */
+  const savingRef = useRef(new Set<number>())
+  /** 단벌 상세 패널에 연 옷 */
+  const [detail, setDetail] = useState<RecommendItem | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   // 추천에 쓰인 내 프로필 (응답 context). 완성 화면 "추천 기준" 칩
   const [profile, setProfile] = useState<RecommendProfile | null>(null)
@@ -204,9 +220,22 @@ export function RecommendEntry() {
     }
   }
 
-  async function handleSaveClothes(clothesId: number) {
+  /** 단벌 [담기] / [✓ 담음] 토글. 담기 = CLOSET-02, 빼기 = CLOSET-04 */
+  async function handleToggleSave(clothesId: number) {
+    if (savingRef.current.has(clothesId)) return
+    savingRef.current.add(clothesId)
     try {
-      await addClosetClothes(clothesId)
+      if (clothesId in savedClothes) await unsave(clothesId)
+      else await save(clothesId)
+    } finally {
+      savingRef.current.delete(clothesId)
+    }
+  }
+
+  async function save(clothesId: number) {
+    let closetClothesId: number | null = null
+    try {
+      closetClothesId = await addClosetClothes(clothesId)
       showToast({
         message: '옷장에 담았어요',
         action: { label: '옷장 보기', onClick: () => navigate('/closet') },
@@ -217,7 +246,33 @@ export function RecommendEntry() {
         return
       }
     }
-    setSavedIds((prev) => [...prev, clothesId])
+    setSavedClothes((prev) => ({ ...prev, [clothesId]: closetClothesId }))
+  }
+
+  async function unsave(clothesId: number) {
+    const closetClothesId = savedClothes[clothesId]
+    if (closetClothesId === null) {
+      showToast({
+        message: '원래 옷장에 있던 옷이에요. 빼려면 옷장에서 지워주세요',
+        action: { label: '옷장 보기', onClick: () => navigate('/closet') },
+      })
+      return
+    }
+    try {
+      await removeClosetClothes(closetClothesId)
+    } catch (err) {
+      // 404 = 이미 옷장에서 지워짐 → 뺀 것으로 본다
+      if (!(err instanceof ApiError && err.status === 404)) {
+        showToast({ message: getErrorMessage(err, '옷장에서 빼지 못했어요.') })
+        return
+      }
+    }
+    setSavedClothes((prev) => {
+      const rest = { ...prev }
+      delete rest[clothesId]
+      return rest
+    })
+    showToast({ message: '옷장에서 뺐어요' })
   }
 
   /** CLOSET-03 · OUTFIT-01 의 슬롯 키 (top · bottom · outer) */
@@ -266,6 +321,9 @@ export function RecommendEntry() {
       />
     )
 
+  // 단벌 첫 요청 대기: 로고 애니메이션 + 한 줄만 (Pending 시안). "다른 추천 보기" 재호출은 카드를 남겨 둔다
+  if (phase.name === 'single' && !error && items === null) return <RecommendPending />
+
   if (phase.name === 'single')
     return (
       <section
@@ -276,7 +334,7 @@ export function RecommendEntry() {
           <div>
             <h2 className="text-heading-section text-fg">오늘의 단벌</h2>
             <p className="m-0 mt-1 text-body-small text-fg-muted">
-              마음에 들면 담고, 피드백을 남겨주세요
+              옷을 눌러 자세히 보고, 피드백을 남겨 주세요
             </p>
           </div>
           <div className="flex gap-2">
@@ -300,31 +358,21 @@ export function RecommendEntry() {
             </Button>
           </div>
         )}
-        {!error && items === null && (
+        {items !== null && items.length === 0 && (
           <p role="status" className="text-body-small text-fg-muted">
-            어울리는 옷을 찾고 있어요.
+            조건에 맞는 옷이 없어요. 홈에서 조건을 바꿔 다시 시도해보세요.
           </p>
         )}
-        {items !== null && items.length === 0 && (
-          <div className="flex flex-col items-start gap-4">
-            <p role="status" className="text-body-small text-fg-muted">
-              조건에 맞는 옷이 없어요. 조건을 바꿔 다시 시도해보세요.
-            </p>
-            <Button variant="ghost" size="md" onClick={() => navigate('/home')}>
-              홈에서 조건 바꾸기
-            </Button>
-          </div>
-        )}
         {items !== null && items.length > 0 && (
-          <ul className="m-0 grid list-none grid-cols-2 gap-6 p-0 md:grid-cols-4">
+          <ul className="m-0 grid list-none grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4 md:gap-x-7 md:gap-y-12 p-0">
             {items.slice(0, visibleCount).map((item) => (
               <CandidateCard
                 key={item.clothesId}
                 item={item}
                 feedback={feedbacks[item.clothesId]}
-                isSaved={savedIds.includes(item.clothesId)}
-                onFeedback={(feedback) => handleFeedback(item.clothesId, feedback)}
-                onSave={() => handleSaveClothes(item.clothesId)}
+                isSaved={item.clothesId in savedClothes}
+                onOpen={() => setDetail(item)}
+                onToggleSave={() => handleToggleSave(item.clothesId)}
               />
             ))}
           </ul>
@@ -333,6 +381,14 @@ export function RecommendEntry() {
           // 개수가 바뀔 때만 새로 붙여, 펼친 뒤에도 끝이 보이면 이어서 채운다
           <LoadMore key={visibleCount} onVisible={showMore} />
         )}
+        <CandidateDetail
+          item={detail}
+          feedback={detail ? feedbacks[detail.clothesId] : undefined}
+          isSaved={detail !== null && detail.clothesId in savedClothes}
+          onClose={() => setDetail(null)}
+          onFeedback={(feedback) => detail && handleFeedback(detail.clothesId, feedback)}
+          onToggleSave={() => detail && handleToggleSave(detail.clothesId)}
+        />
       </section>
     )
 
@@ -360,13 +416,11 @@ export function RecommendEntry() {
     // 왼쪽 후보 · 오른쪽 엮는 중인 세트 (Figma 06). 좁은 화면에서는 세트가 후보 아래로 가고, 다음 버튼은 화면 아래에 고정
     <section className="weave-layout mx-auto grid w-full max-w-[1328px] gap-8">
       <div className="weave-main flex min-w-0 flex-col gap-6">
-        <div className="max-w-full overflow-x-auto">
-          <Stepper
-            steps={orderedSteps.map((item) => item.label)}
-            current={index + 1}
-            aria-label="추천 진행"
-          />
-        </div>
+        <Stepper
+          steps={orderedSteps.map((item) => item.label)}
+          current={index + 1}
+          aria-label="추천 진행"
+        />
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="m-0 text-heading-page text-fg max-md:text-heading-panel">
@@ -384,9 +438,11 @@ export function RecommendEntry() {
               </p>
             )}
           </div>
-          <Button variant="ghost" size="md" onClick={goBack}>
-            이전
-          </Button>
+          {items !== null && items.length > PAGE_SIZE && (
+            <Button variant="secondary" size="md" onClick={showOthers}>
+              다른 추천 보기
+            </Button>
+          )}
         </div>
         <div className="border-0 border-t border-solid border-line-strong pt-6">
           {error && (
@@ -456,7 +512,7 @@ export function RecommendEntry() {
           onUnpick={() => setPicked(null)}
           onNext={confirmPick}
           onSkip={current.required ? undefined : () => goNext(index, selected)}
-          onShowOthers={items !== null && items.length > PAGE_SIZE ? showOthers : undefined}
+          onBack={goBack}
         />
       </div>
     </section>

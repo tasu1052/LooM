@@ -76,11 +76,8 @@ export function OutfitDetail({ outfitId }: { outfitId: number }) {
   const hasUnavailable = pieces.some(({ item }) => !item.available)
   const fromSet = outfit.closetOutfitId !== null
   const total = totalPrice(pieces.map(({ item }) => item))
-  // 아우터 → 상의 → 하의 순 (시안). 신발 · 모자는 그 뒤
-  const ordered = [
-    ...DETAIL_ORDER.flatMap((slot) => pieces.filter((piece) => piece.slot === slot)),
-    ...pieces.filter((piece) => !DETAIL_ORDER.includes(piece.slot)),
-  ]
+  // 아우터 → 상의 → 하의 순 (시안)
+  const ordered = DETAIL_ORDER.flatMap((slot) => pieces.filter((piece) => piece.slot === slot))
   return (
     <section className="flex flex-col">
       {/* 머리: 제목은 원래대로 "코디 상세"(page-frame h1 과 같은 크기), 출처는 목록과 같은 뱃지. 번호 · 날짜 없음 */}

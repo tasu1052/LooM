@@ -18,7 +18,7 @@ export function AuthLayout() {
       <aside className="auth-brand-panel" aria-label="Loom 소개">
         {/* 밧줄 그림(.auth-rope) 위에 올린다 */}
         <div className="relative z-1 self-start">
-          <Brand tone="inverse" />
+          <Brand tone="inverse" to="/" />
         </div>
         <div className="auth-rope" aria-hidden="true">
           <img src={isSignup ? signupRope : loginRope} alt="" />

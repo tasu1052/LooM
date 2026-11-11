@@ -45,7 +45,7 @@ export function OutfitSlot({
           >
             {category}
           </span>
-          <span className="text-ui-item-name">
+          <span className="line-clamp-2 break-words text-ui-item-name">
             {item ?? (state === 'next' ? '다음 단계' : '고르는 중')}
           </span>
         </div>

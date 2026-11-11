@@ -153,7 +153,7 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 
 | Enum | 값 | 비고 |
 |---|---|---|
-| `Category` | `TOP` `BOTTOM` `OUTER` `SHOES` `HAT` | RECOM-01 요청의 category 는 `ALL` 추가 허용. DB `main_category` 는 TOP·BOTTOM 만 |
+| `Category` | `TOP` `BOTTOM` `OUTER` | RECOM-01 요청의 category 는 `ALL` 추가 허용. 신발 · 모자는 제공하지 않는다 (#103) |
 | `StyleKey` | `CASUAL_BASIC` `MINIMAL_MODERN` `CLASSIC_FORMAL` `STREET_HIPHOP` `AMEKAJI_WORKWEAR` `GORPCORE_OUTDOOR` `SPORTY_ATHLEISURE` `PREPPY_COLLEGIATE` `ROMANTIC_FEMININE` `OTHER` | 취향 벡터 · 의류 스타일 확률의 **키** (#92). 요청 타입이 아니라 응답 `styles` 객체의 키 10개이며 `OTHER` 를 뺄 수 없다. 구 `Style` enum 은 삭제 |
 | `Situation` | `DAILY` `WORK` `FORMAL` `DATE` `EXERCISE` `TRAVEL` | 다중 선택 · 추천 조건 |
 | `AgeGroup` | `UNDER_20` `EARLY_TWENTIES` `LATE_TWENTIES` `THIRTIES_PLUS` | 10대 · 20대 초반 · 20대 후반 · 30대 이상, 4구간 (#68) |

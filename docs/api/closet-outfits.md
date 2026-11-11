@@ -34,7 +34,7 @@ Content-Type: application/json
 
 | 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
-| `clothesIds` | Object<슬롯, Long> | Y | 슬롯 키 `top` `bottom` `outer` `shoes` `hat`. 필수 슬롯 없음 — 1개 이상 (#100), 슬롯당 1개 |
+| `clothesIds` | Object<슬롯, Long> | Y | 슬롯 키 `top` `bottom` `outer`. 필수 슬롯 없음 — 1개 이상 (#100), 슬롯당 1개 |
 
 ### 처리 기준
 

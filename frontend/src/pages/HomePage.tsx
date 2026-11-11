@@ -25,6 +25,8 @@ type OptionRowProps<T extends string | number> = {
   options: { label: string; value: T }[]
   value: T | null
   onChange: (value: T | null) => void
+  /** 라벨 아래 작은 안내 (예: 예산은 세트 합계가 아니라 옷 한 벌 기준) */
+  note?: string
 }
 
 /** 조건 한 줄 (Figma 04b): 왼쪽 모노 라벨 · 선택지(고르면 인디고 점 + 굵게) · 오른쪽 지우기 또는 안내 */
@@ -34,16 +36,21 @@ function OptionRow<T extends string | number>({
   options,
   value,
   onChange,
+  note,
 }: OptionRowProps<T>) {
   return (
     // 모바일: 1줄 = 라벨 + 지우기, 2줄 = 선택지. 데스크톱: 라벨 · 선택지 · 지우기/안내 한 줄
     <fieldset className="m-0 flex flex-wrap items-center gap-x-6 gap-y-3 border-0 border-b border-solid border-line-subtle px-0 py-[18px]">
-      <legend className="sr-only">{legend}</legend>
-      <span
-        aria-hidden
-        className="w-[110px] shrink-0 font-mono text-label-mono uppercase text-fg-muted max-md:w-auto max-md:flex-1"
-      >
-        {label}
+      <legend className="sr-only">{note ? `${legend} (${note})` : legend}</legend>
+      <span className="flex w-[110px] shrink-0 flex-col gap-1 max-md:w-auto max-md:flex-1 max-md:flex-row max-md:items-baseline max-md:gap-2">
+        <span aria-hidden className="font-mono text-label-mono uppercase text-fg-muted">
+          {label}
+        </span>
+        {note && (
+          <span aria-hidden className="text-body-micro text-fg-muted">
+            {note}
+          </span>
+        )}
       </span>
       <span className="flex flex-1 flex-wrap items-center gap-x-12 gap-y-2 max-md:order-2 max-md:basis-full max-md:gap-x-5">
         {options.map((option) => (
@@ -146,6 +153,8 @@ export default function HomePage({ preview = false }: { preview?: boolean }) {
           <OptionRow
             label="Budget"
             legend="예산"
+            // 예산은 RECOM-01 에서 옷 한 벌 가격 상한이다. 단계별 세트의 합계로 오해하지 않게 적어 둔다
+            note="옷 한 벌 기준"
             options={BUDGET_OPTIONS}
             value={conditions.budget}
             onChange={(budget) => setConditions({ ...conditions, budget })}
