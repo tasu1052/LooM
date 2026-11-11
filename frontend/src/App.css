@@ -274,3 +274,29 @@
     padding: 32px var(--main-gutter);
   }
 }
+
+/* 단벌 추천 대기 — 로고 가닥이 그려졌다(0→.45) 잠시 머물고(.7) 풀린다(1). 3.2s 반복 (RecommendPending).
+   선 끝이 둥글어 길이 0 인 대시도 점으로 찍힌다 → 대시 100 · 틈 112, 오프셋 ±106 으로 숨을 때 대시(헤일로의 둥근 끝 포함)를 선 밖으로 완전히 민다 */
+.rec-pending-strand {
+  stroke-dasharray: 100 112;
+  stroke-dashoffset: 106;
+  animation: rec-pending-draw 3.2s cubic-bezier(0.6, 0, 0.2, 1) infinite both;
+}
+@keyframes rec-pending-draw {
+  0% {
+    stroke-dashoffset: 106;
+  }
+  45%,
+  70% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -106;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rec-pending-strand {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}

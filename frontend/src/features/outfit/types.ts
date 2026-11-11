@@ -1,12 +1,10 @@
-/** 슬롯 키 — cody.clothes_list · closet_outfits.clothes_list 와 동일 (#32) */
-export type Slot = 'top' | 'bottom' | 'outer' | 'shoes' | 'hat'
+/** 슬롯 키 — cody.clothes_list · closet_outfits.clothes_list 와 동일 (#32, 신발 · 모자 없음 #103) */
+export type Slot = 'top' | 'bottom' | 'outer'
 
 export const SLOTS: { slot: Slot; label: string; category: string; required: boolean }[] = [
   { slot: 'top', label: '상의', category: 'TOP', required: true },
   { slot: 'bottom', label: '하의', category: 'BOTTOM', required: true },
   { slot: 'outer', label: '아우터', category: 'OUTER', required: false },
-  { slot: 'shoes', label: '신발', category: 'SHOES', required: false },
-  { slot: 'hat', label: '모자', category: 'HAT', required: false },
 ]
 
 /** CLOSET · OUTFIT 공통 의류 요약 (closet.md 공통). 삭제된 의류는 clothesId 만 + available=false */

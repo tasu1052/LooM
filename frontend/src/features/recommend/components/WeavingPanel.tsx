@@ -17,7 +17,8 @@ type Props = {
   /** 선택 단계(아우터 등)만 */
   onSkip?: () => void
   /** 받아 둔 후보가 8개보다 많을 때만 (#96) */
-  onShowOthers?: () => void
+  /** 앞 단계로. 패널 맨 아래 ghost (S15P31A104-166) */
+  onBack: () => void
 }
 
 /**
@@ -32,7 +33,7 @@ export function WeavingPanel({
   onUnpick,
   onNext,
   onSkip,
-  onShowOthers,
+  onBack,
 }: Props) {
   const current = steps[index]
   const last = index === steps.length - 1
@@ -106,11 +107,9 @@ export function WeavingPanel({
           건너뛰기
         </Button>
       )}
-      {onShowOthers && (
-        <Button variant="ghost" size="md" className="mt-2 self-center" onClick={onShowOthers}>
-          다른 추천 보기
-        </Button>
-      )}
+      <Button variant="ghost" size="md" className="mt-2 self-center" onClick={onBack}>
+        이전
+      </Button>
     </aside>
   )
 }

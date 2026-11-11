@@ -366,4 +366,17 @@ describe('TryOnPage', () => {
     compose.mockRestore()
     vi.unstubAllGlobals()
   })
+
+  it('코디가 없으면 옷장으로 보낸다 (S15P31A104-164)', async () => {
+    fetchMock.mockResolvedValueOnce(
+      Response.json({ data: { items: [], page: 0, size: 100, totalElements: 0, totalPages: 0 } }),
+    )
+    render(
+      <MemoryRouter initialEntries={['/try-on']}>
+        <TryOnPage />
+      </MemoryRouter>,
+    )
+    await screen.findByText(/아직 코디가 없어요/)
+    expect(screen.getByRole('link', { name: '코디 만들기' }).getAttribute('href')).toBe('/closet')
+  })
 })

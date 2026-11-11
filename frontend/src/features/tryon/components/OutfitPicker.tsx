@@ -66,7 +66,8 @@ export function OutfitPicker({ selectedId, onSelect, onLoaded, canApply, onApply
         <p className="text-body-small text-fg-muted">
           아직 코디가 없어요. 코디를 만들어야 입어볼 수 있어요.
         </p>
-        <Link to="/outfits/new" className="no-underline">
+        {/* 코디는 옷장 탭 "내 코디 엮기" 에서 만든다 (S15P31A104-164) */}
+        <Link to="/closet" className="no-underline">
           <Button size="md">코디 만들기</Button>
         </Link>
       </div>

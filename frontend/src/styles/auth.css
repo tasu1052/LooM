@@ -73,29 +73,6 @@
   width: var(--signup-form-width);
   gap: 28px;
 }
-html:has(.signup-submit-bar) {
-  --signup-submit-padding: var(--space-2);
-  --signup-submit-reserve: calc(
-    var(--spacing) * 13 + 3 * var(--signup-submit-padding) + 1px + env(safe-area-inset-bottom, 0px)
-  );
-  scroll-padding-block-end: var(--signup-submit-reserve);
-}
-.auth-shell--signup .auth-content:has(.signup-submit-bar) {
-  padding-block-end: var(--signup-submit-reserve);
-}
-.signup-submit-bar {
-  position: fixed;
-  z-index: 2;
-  inset-inline: 50% 0;
-  inset-block-end: 0;
-  display: grid;
-  grid-template-columns: minmax(0, var(--signup-form-width));
-  justify-content: center;
-  padding: var(--signup-submit-padding) var(--space-8)
-    calc(var(--signup-submit-padding) + env(safe-area-inset-bottom, 0px));
-  border-top: 1px solid var(--border-subtle);
-  background: var(--bg-page);
-}
 .auth-verification-fields {
   display: flex;
   flex-direction: column;
@@ -253,9 +230,6 @@ html:has(.signup-submit-bar) {
   .auth-content {
     padding-inline: 32px;
   }
-  .signup-submit-bar {
-    padding-inline: var(--space-7);
-  }
   .auth-divider {
     gap: 8px;
   }
@@ -320,9 +294,5 @@ html:has(.signup-submit-bar) {
   .auth-shell--login .auth-form,
   .auth-shell--signup .auth-form {
     gap: 16px;
-  }
-  .signup-submit-bar {
-    inset-inline: 0;
-    padding-inline: var(--space-6);
   }
 }

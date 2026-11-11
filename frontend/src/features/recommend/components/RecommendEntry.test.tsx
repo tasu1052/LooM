@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { session } from '../../../shared/auth/session'
 import { ToastProvider } from '../../../shared/ui/Toast'
 import { RecommendEntry } from './RecommendEntry'
@@ -47,6 +47,22 @@ function renderEntry(withConditions = true, mode?: 'single' | 'steps') {
     </MemoryRouter>,
   )
 }
+
+// jsdom 은 <dialog> 의 showModal · close 를 구현하지 않는다 (단벌 상세 패널)
+beforeAll(() => {
+  const proto = HTMLDialogElement.prototype
+  if (!proto.showModal) {
+    proto.showModal = function (this: HTMLDialogElement) {
+      this.setAttribute('open', '')
+    }
+    proto.close = function (this: HTMLDialogElement) {
+      this.removeAttribute('open')
+    }
+  }
+})
+
+/** 단벌 카드의 [담기] 버튼들 (이름: "○○ 옷장에 담기") */
+const saveButtons = () => screen.getAllByRole('button', { name: / 옷장에 담기$/ })
 
 beforeEach(() => {
   fetchMock.mockReset()
@@ -265,25 +281,58 @@ describe('단계별 추천', () => {
     expect(screen.queryByRole('link', { name: '구매' })).toBeNull()
   })
 
-  it('단벌 추천 — 피드백은 한 번만 보내고 잠근다, 담기는 409 도 담김으로 표시', async () => {
+  it('단벌 추천 — 카드를 누르면 상세 패널, 피드백은 한 번만 보내고 잠그며 카드에 뱃지가 붙는다', async () => {
     fetchMock
       .mockResolvedValueOnce(recommendation([item(1, '셔츠')]))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+    renderEntry(true, 'single')
+    // 카드에는 피드백 · 구매가 없다 — 상세 패널에서만
+    fireEvent.click(await screen.findByRole('button', { name: '셔츠 자세히 보기' }))
+    expect(screen.queryAllByRole('button', { name: '좋아요' })).toHaveLength(1)
+    const panel = screen.getByRole('dialog', { name: '셔츠 상세' })
+    expect(within(panel).getByRole('link', { name: '구매 ↗' }).getAttribute('href')).toBe(
+      'https://shop.test/1',
+    )
+
+    fireEvent.click(within(panel).getByRole('button', { name: '좋아요' }))
+    expect(within(panel).getByRole('button', { name: '좋아요' }).hasAttribute('disabled')).toBe(
+      true,
+    )
+    expect(within(panel).getByRole('button', { name: '별로예요' }).hasAttribute('disabled')).toBe(
+      true,
+    )
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/clothes/1/like')
+
+    fireEvent.click(within(panel).getByRole('button', { name: '닫기' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByText('좋아요')).toBeTruthy()
+  })
+
+  it('단벌 담기 — 다시 누르면 CLOSET-04 로 빼고, 이미 옷장에 있던 옷(409)은 옷장에서 빼도록 안내한다', async () => {
+    fetchMock
+      .mockResolvedValueOnce(recommendation([item(1, '셔츠'), item(2, '니트')]))
+      .mockResolvedValueOnce(Response.json({ data: { closetClothesId: 55 } }, { status: 201 }))
       .mockResolvedValueOnce(new Response(null, { status: 204 }))
       .mockResolvedValueOnce(
         Response.json({ error: { code: 'ALREADY_SAVED', message: '이미' } }, { status: 409 }),
       )
     renderEntry(true, 'single')
-    await screen.findByText('셔츠')
 
-    fireEvent.click(screen.getByRole('button', { name: '좋아요' }))
-    expect(screen.getByRole('button', { name: '좋아요' }).hasAttribute('disabled')).toBe(true)
-    expect(screen.getByRole('button', { name: '별로예요' }).hasAttribute('disabled')).toBe(true)
-    expect(fetchMock.mock.calls[1][0]).toBe('/api/clothes/1/like')
+    fireEvent.click(await screen.findByRole('button', { name: '셔츠 옷장에 담기' }))
+    const undo = await screen.findByRole('button', { name: '셔츠 담기 해제' })
+    expect(undo.textContent).toBe('✓ 담음')
+    expect(body(1)).toEqual({ clothesId: 1 })
+    fireEvent.click(undo)
+    expect(await screen.findByRole('button', { name: '셔츠 옷장에 담기' })).toBeTruthy()
+    expect(fetchMock.mock.calls[2][0]).toBe('/api/closet/clothes/55')
+    expect(fetchMock.mock.calls[2][1]?.method).toBe('DELETE')
 
-    fireEvent.click(screen.getByRole('button', { name: '담기' }))
-    expect(await screen.findByRole('button', { name: '담김' })).toBeTruthy()
-    expect(fetchMock.mock.calls[2][0]).toBe('/api/closet/clothes')
-    expect(body(2)).toEqual({ clothesId: 1 })
+    fireEvent.click(screen.getByRole('button', { name: '니트 옷장에 담기' }))
+    fireEvent.click(await screen.findByRole('button', { name: '니트 담기 해제' }))
+    expect(
+      await screen.findByText('원래 옷장에 있던 옷이에요. 빼려면 옷장에서 지워주세요'),
+    ).toBeTruthy()
+    expect(fetchMock).toHaveBeenCalledTimes(4)
   })
 
   it('40개를 받아 8개씩 보여주고, 다른 추천 보기는 API 를 다시 부르지 않는다 (#96)', async () => {
@@ -337,6 +386,8 @@ describe('단계별 추천', () => {
     )
     renderEntry(true, 'single')
 
+    // 첫 요청 대기 = 로고 애니메이션 + 한 줄 (Pending 시안)
+    expect(screen.getByText(/옷을 찾는 중$/)).toBeTruthy()
     expect(await screen.findByRole('heading', { name: /오늘의 단벌/ })).toBeTruthy()
     expect(body(0)).toEqual({
       category: 'ALL',
@@ -346,16 +397,16 @@ describe('단계별 추천', () => {
     })
     // 단벌은 다음 단계가 없다 — 카드 본문이 선택 버튼이 아니다
     expect(screen.queryByRole('button', { name: '옷1 선택' })).toBeNull()
-    expect(screen.getAllByRole('button', { name: '담기' })).toHaveLength(8)
+    expect(saveButtons()).toHaveLength(8)
     expect(screen.queryByText('옷9')).toBeNull()
     // 카드가 그려진 뒤 센티널 effect 까지 흘려보낸다
     await act(async () => {})
 
     // 스크롤 끝: 점수순으로 8개 더, 다 펼치면 멈춘다
     act(intersect)
-    expect(screen.getAllByRole('button', { name: '담기' })).toHaveLength(16)
+    expect(saveButtons()).toHaveLength(16)
     act(intersect)
-    expect(screen.getAllByRole('button', { name: '담기' })).toHaveLength(20)
+    expect(saveButtons()).toHaveLength(20)
     expect(fetchMock).toHaveBeenCalledTimes(1)
 
     // 다른 추천 보기 = 재호출. 새 40개로 바꾸고 처음 8개부터
@@ -367,7 +418,7 @@ describe('단계별 추천', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(body(1)).toEqual(body(0))
     expect(screen.queryByText('옷1')).toBeNull()
-    expect(screen.getAllByRole('button', { name: '담기' })).toHaveLength(8)
+    expect(saveButtons()).toHaveLength(8)
     vi.unstubAllGlobals()
   })
 
@@ -394,13 +445,14 @@ describe('단계별 추천', () => {
       .mockResolvedValueOnce(new Response(null, { status: 204 }))
     renderEntry(true, 'single')
     await screen.findByText('옷1')
-    expect(screen.getAllByRole('button', { name: '담기' })).toHaveLength(8)
+    expect(saveButtons()).toHaveLength(8)
 
     // 목록 끝이 화면에 들어와 있는 상태에서 피드백만 보낸다 (리렌더)
     visible = true
-    fireEvent.click(screen.getAllByRole('button', { name: '좋아요' })[0])
+    fireEvent.click(screen.getByRole('button', { name: '옷1 자세히 보기' }))
+    fireEvent.click(screen.getByRole('button', { name: '좋아요' }))
     await act(async () => {})
-    expect(screen.getAllByRole('button', { name: '담기' })).toHaveLength(8)
+    expect(saveButtons()).toHaveLength(8)
     vi.unstubAllGlobals()
   })
 

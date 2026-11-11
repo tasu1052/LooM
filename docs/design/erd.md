@@ -52,7 +52,7 @@ ERDCloud 가 복합 UNIQUE 를 지원하지 않아 UNIQUE 제약은 비고에 �
 |---|---|---|
 | `closet_clothes` | closet_clothes_id PK · user_id FK · clothes_id FK · created_at | 단벌. UNIQUE(user_id, clothes_id) — 중복 저장 409 |
 | `closet_outfits` | closet_outfit_id PK · user_id FK · clothes_list JSON · created_at | 세트(추천 결과 묶음, CLOSET-03). 수정 불가 (#31) |
-| `cody` | cody_id PK · user_id FK · clothes_list JSON · closet_outfit_id FK NULL (ON DELETE SET NULL, #76) · created_at | 코디(착장 프리셋, OUTFIT). clothes_list 는 카테고리 키 객체 `{"top":101,"bottom":102,"outer":103}` — top·bottom 필수, outer·shoes·hat 선택 (#32) |
+| `cody` | cody_id PK · user_id FK · clothes_list JSON · closet_outfit_id FK NULL (ON DELETE SET NULL, #76) · created_at | 코디(착장 프리셋, OUTFIT). clothes_list 는 카테고리 키 객체 `{"top":101,"bottom":102,"outer":103}` — 슬롯 `top` `bottom` `outer` 중 1개 이상 (#100, 신발 · 모자 없음 #103) |
 
 ## 관계 (요약)
 

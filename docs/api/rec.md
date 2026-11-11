@@ -46,7 +46,7 @@ Method: `POST` · URI: `{AI_BASE_URL}/recommend` · Progress: `구현` · Timeou
 | `user.situations` | `Situation[]` | N | 다중 선택 (#49) |
 | `user.personalFit` | `Fit` | N | |
 | `user.personalColor` | `PersonalColor` | N | 12톤 코드 |
-| `category` | `Category` + `ALL` | Y | `ALL` 은 main_category 필터 없음. OUTER·SHOES·HAT 은 DB 에 행이 없어 빈 결과 |
+| `category` | `Category` + `ALL` | Y | `ALL` 은 main_category 필터 없음. TOP · BOTTOM · OUTER (신발 · 모자는 없음, #103) |
 | `selectedItems` | Long[] | N | 앞 단계에서 고른 clothesId 누적 (#46). 결과에서 제외 + 조합 점수 |
 | `situation` | `Situation` | N | 있으면 `user.situations` 보다 우선 (#28). 그 상황의 적합도가 0.5 미만인 옷은 제외 (#99) |
 | `season` | `Season` | N | 하드 필터 (season 이 NULL 인 의류는 통과) |
