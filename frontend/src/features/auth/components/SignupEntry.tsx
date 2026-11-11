@@ -219,11 +219,9 @@ export function SignupEntry() {
           {error}
         </p>
       )}
-      <div className="signup-submit-bar">
-        <Button type="submit" disabled={!verification.isVerified || verification.pending || busy}>
-          {busy ? '가입 중…' : '가입하고 취향 엮기 시작'}
-        </Button>
-      </div>
+      <Button type="submit" disabled={!verification.isVerified || verification.pending || busy}>
+        {busy ? '가입 중…' : '가입하고 취향 엮기 시작'}
+      </Button>
     </form>
   )
 }
