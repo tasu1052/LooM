@@ -24,6 +24,7 @@ import {
   type StepCategory,
 } from '../types'
 import { CandidateCard } from './CandidateCard'
+import { ScrollTopButton } from './ScrollTopButton'
 import { CandidateDetail } from './CandidateDetail'
 import { RecommendPending } from './RecommendPending'
 import { StepCandidateCard } from './StepCandidateCard'
@@ -389,6 +390,7 @@ export function RecommendEntry() {
           onFeedback={(feedback) => detail && handleFeedback(detail.clothesId, feedback)}
           onToggleSave={() => detail && handleToggleSave(detail.clothesId)}
         />
+        <ScrollTopButton />
       </section>
     )
 
