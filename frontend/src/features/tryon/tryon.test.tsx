@@ -82,7 +82,7 @@ describe('TryOnSession (TRYON-01 시그널링)', () => {
       createSocket: (url) => new FakeSocket(url) as unknown as WebSocket,
       createRoom: () => room as never,
     })
-    if (image) tryOn.setImage(image)
+    if (image) tryOn.setImage(image, 'PROMPT-A')
     tryOn.start()
     return { tryOn, events, room, media, socket: FakeSocket.instances[0] }
   }
@@ -95,7 +95,7 @@ describe('TryOnSession (TRYON-01 시그널링)', () => {
     socket.push({ type: 'ready' })
     expect(socket.sent.slice(1)).toEqual([
       { type: 'livekit_join' },
-      { type: 'set_image', image_data: 'AAAA' },
+      { type: 'set_image', image_data: 'AAAA', prompt: 'PROMPT-A', enhance_prompt: false },
     ])
     expect(events).toContainEqual({ type: 'status', status: 'waiting' })
 
@@ -118,11 +118,12 @@ describe('TryOnSession (TRYON-01 시그널링)', () => {
     const { tryOn, socket } = startSession()
     socket.open()
     socket.push({ type: 'ready' })
-    tryOn.setImage('BBBB')
-    tryOn.setImage('CCCC')
+    tryOn.setImage('BBBB', 'PROMPT-B')
+    tryOn.setImage('CCCC', 'PROMPT-C')
+    // 코디를 바꿀 때마다 이미지와 프롬프트가 같은 메시지로 같이 나간다
     expect(socket.sent.filter((m) => m.type === 'set_image')).toEqual([
-      { type: 'set_image', image_data: 'BBBB' },
-      { type: 'set_image', image_data: 'CCCC' },
+      { type: 'set_image', image_data: 'BBBB', prompt: 'PROMPT-B', enhance_prompt: false },
+      { type: 'set_image', image_data: 'CCCC', prompt: 'PROMPT-C', enhance_prompt: false },
     ])
   })
 

@@ -2,6 +2,22 @@ import { SLOTS, type ClothesSummary, type Slot } from '../outfit/types'
 
 const WIDTH = 512
 
+/** 사진상 원피스 · 액세서리는 상의 · 하의 · 아우터 합성에 맞지 않아 착장 대상에서 뺀다 (S15P31A104-163) */
+const EXCLUDED_TYPES = ['dress', 'accessory']
+
+/**
+ * 착장에 쓸 단품을 슬롯 순서(상의 → 하의 → 아우터)로 고른다. 합성 이미지와 프롬프트가 같은 목록을 써야
+ * 이미지에 없는 옷이 프롬프트에 들어가지 않는다. 판매 종료 · 이미지 없음 · 원피스 · 액세서리는 뺀다.
+ */
+export function tryOnItems(clothesList: Partial<Record<Slot, ClothesSummary>>) {
+  return SLOTS.flatMap(({ slot }) => {
+    const item = clothesList[slot]
+    const usable =
+      !!item?.imageUrl && item.available && !EXCLUDED_TYPES.includes(item.visualAttrs?.type ?? '')
+    return usable ? [{ slot, item }] : []
+  })
+}
+
 function loadImage(src: string) {
   return new Promise<HTMLImageElement>((resolve, reject) => {
     const image = new Image()
@@ -19,9 +35,7 @@ function loadImage(src: string) {
  * 판매 종료 · 이미지 없는 단품은 건너뛴다. 그릴 게 없으면 throw
  */
 export async function composeOutfitImage(clothesList: Partial<Record<Slot, ClothesSummary>>) {
-  const urls = SLOTS.map(({ slot }) => clothesList[slot])
-    .filter((item): item is ClothesSummary => !!item?.imageUrl && item.available)
-    .map((item) => item.imageUrl as string)
+  const urls = tryOnItems(clothesList).map(({ item }) => item.imageUrl as string)
   if (urls.length === 0) throw new Error('이미지가 있는 단품이 없어요.')
 
   const images = await Promise.all(urls.map(loadImage))
