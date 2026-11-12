@@ -2,6 +2,22 @@ import liveDot from '../../assets/figma/landing-live-dot.svg'
 import connector from '../../assets/figma/landing-set-connector.svg'
 import connectorSoft from '../../assets/figma/landing-set-connector-soft.svg'
 import shutter from '../../assets/figma/landing-shutter.svg'
+import closetCableKnit from '../../assets/landing/closet-cable-knit.png'
+import closetCargoSkirt from '../../assets/landing/closet-cargo-skirt.png'
+import closetStripeCardigan from '../../assets/landing/closet-stripe-cardigan.webp'
+import closetHoodie from '../../assets/landing/closet-hoodie.png'
+import closetLeatherJacket from '../../assets/landing/closet-leather-jacket.png'
+import closetShirt from '../../assets/landing/closet-shirt.png'
+import closetWideJeans from '../../assets/landing/closet-wide-jeans.png'
+import closetWideSlacks from '../../assets/landing/closet-wide-slacks.png'
+import recOvershirt from '../../assets/landing/rec-overshirt.webp'
+import recWideSlacks from '../../assets/landing/rec-wide-slacks.webp'
+import styleCasual from '../../assets/landing/style-casual.webp'
+import styleClassic from '../../assets/landing/style-classic.webp'
+import styleModern from '../../assets/landing/style-modern.webp'
+import styleRomantic from '../../assets/landing/style-romantic.webp'
+import styleSporty from '../../assets/landing/style-sporty.webp'
+import styleStreet from '../../assets/landing/style-street.webp'
 import { cn } from '../../shared/utils/cn'
 
 /*
@@ -9,30 +25,33 @@ import { cn } from '../../shared/utils/cn'
  * 실제 카드 컴포넌트(S15P31A104-79)가 나오면 그걸로 바꿀 수 있다.
  */
 
+// 온보딩 코디 사진처럼 3장 이상 고른 모습
 const STYLE_CARDS = [
-  { label: '캐주얼', selected: false },
-  { label: '스트릿', selected: false },
-  { label: '미니멀', selected: true },
-  { label: '클래식', selected: true },
-  { label: '스포티', selected: false },
-  { label: '모던', selected: true },
+  { label: '클래식', image: styleClassic, selected: true },
+  { label: '모던', image: styleModern, selected: true },
+  { label: '스포티', image: styleSporty, selected: false },
+  { label: '스트릿', image: styleStreet, selected: false },
+  { label: '로맨틱', image: styleRomantic, selected: false },
+  { label: '캐주얼', image: styleCasual, selected: true },
 ]
 
 /** 01 취향 수집 — 스타일 카드 3×2 */
 export function StyleCardsPreview() {
   return (
-    <div aria-hidden className="grid w-full grid-cols-3 gap-1">
+    <div aria-hidden className="mx-auto grid w-full max-w-200 grid-cols-3 gap-1">
       {STYLE_CARDS.map((card) => (
         <div
           key={card.label}
           className={cn('p-1.75', card.selected && 'border-2 border-accent p-1.25')}
         >
-          <div className="relative aspect-[282/290] bg-placeholder">
-            {card.selected && (
-              <span className="absolute top-4 right-4 font-mono text-label-mono-small text-fg-accent uppercase max-sm:hidden">
-                Selected
-              </span>
-            )}
+          <div className="relative aspect-3/4 overflow-hidden bg-placeholder">
+            {/* Figma StyleCard 사진 칸은 약 218×290 — 세로 3:4. 보내준 사진도 3:4 라 거의 안 잘린다 */}
+            <img
+              src={card.image}
+              alt=""
+              loading="lazy"
+              className="absolute inset-0 size-full object-cover"
+            />
             <span className="absolute bottom-4 left-4 bg-surface px-3 py-1 text-ui-tag text-fg max-sm:bottom-2 max-sm:left-2 max-sm:px-2">
               {card.label}
             </span>
@@ -49,10 +68,12 @@ function OutfitSlotPreview({
   state,
   category,
   item,
+  image,
 }: {
   state: SlotState
   category: string
   item: string
+  image?: string
 }) {
   return (
     <div
@@ -63,7 +84,16 @@ function OutfitSlotPreview({
         state === 'next' && 'border border-dashed border-line text-fg-muted',
       )}
     >
-      <div className={cn('h-18 w-14 shrink-0', state !== 'next' && 'bg-placeholder')} />
+      <div className={cn('h-18 w-14 shrink-0', state !== 'next' && 'bg-placeholder')}>
+        {image && (
+          <img
+            src={image}
+            alt=""
+            loading="lazy"
+            className="size-full object-cover mix-blend-multiply"
+          />
+        )}
+      </div>
       <div className="flex min-w-0 flex-col gap-1">
         <span
           className={cn(
@@ -104,7 +134,15 @@ export function SetFlowPreview() {
     >
       <div className="flex w-full max-w-100 flex-col gap-1.5">
         <div className="border-2 border-accent p-1.75">
-          <div className="aspect-[282/356] bg-placeholder" />
+          <div className="aspect-[282/356] overflow-hidden bg-placeholder">
+            {/* 흰 배경 상품 사진 — multiply 로 회색 칸에 배경을 녹인다 (추천 카드와 같은 방식) */}
+            <img
+              src={recWideSlacks}
+              alt=""
+              loading="lazy"
+              className="size-full object-cover mix-blend-multiply"
+            />
+          </div>
         </div>
         <div className="flex flex-col gap-0.5 px-1.75">
           <span className="text-body-small text-fg-secondary">STUDIO N · 와이드 울 슬랙스</span>
@@ -114,9 +152,19 @@ export function SetFlowPreview() {
         </div>
       </div>
       <div className="flex w-full shrink-0 flex-col sm:w-75">
-        <OutfitSlotPreview state="filled" category="Top" item="울 블렌드 오버셔츠" />
+        <OutfitSlotPreview
+          state="filled"
+          category="Top"
+          item="울 블렌드 오버셔츠"
+          image={recOvershirt}
+        />
         <SlotConnector />
-        <OutfitSlotPreview state="current" category="Bottom · 선택 중" item="와이드 울 슬랙스" />
+        <OutfitSlotPreview
+          state="current"
+          category="Bottom · 선택 중"
+          item="와이드 울 슬랙스"
+          image={recWideSlacks}
+        />
         <SlotConnector soft />
         <OutfitSlotPreview state="next" category="Outer" item="다음 단계" />
       </div>
@@ -124,7 +172,36 @@ export function SetFlowPreview() {
   )
 }
 
+// 옷장 8칸. 0 · 3 번(셔츠 · 와이드 슬랙스)을 골라 오른쪽 "내 코디 엮기" 에 올린 모습
+const WARDROBE_ITEMS = [
+  closetShirt,
+  closetCargoSkirt,
+  closetHoodie,
+  closetWideSlacks,
+  closetWideJeans,
+  closetStripeCardigan,
+  closetLeatherJacket,
+  closetCableKnit,
+]
 const WARDROBE_SELECTED = new Set([0, 3])
+const BUILDER_ITEMS = [
+  { name: '셔츠', image: closetShirt },
+  { name: '와이드 슬랙스', image: closetWideSlacks },
+]
+
+/**
+ * 옷장 사진. 사진 배경(#F3F2F2 안팎)을 칸 배경과 같게 두고 그대로 얹는다 — multiply 로 섞으면 사진 쪽이 더 어두워져 경계가 보인다.
+ * 사진 가장자리에 흰 테두리(최대 9px / 433px)가 있어 정사각 틀에서 6% 키워 잘라낸다
+ */
+function ClosetImage({ src }: { src: string }) {
+  return (
+    <div className="flex size-full items-center">
+      <div className="aspect-square w-full overflow-hidden">
+        <img src={src} alt="" loading="lazy" className="size-full scale-[1.06] object-cover" />
+      </div>
+    </div>
+  )
+}
 
 /** 03 옷장 · 코디 — 옷장 그리드 + 코디 작업대 */
 export function WardrobePreview() {
@@ -141,27 +218,32 @@ export function WardrobePreview() {
           </span>
         </div>
         <div className="grid grid-cols-4 gap-2">
-          {Array.from({ length: 8 }, (_, index) => (
+          {WARDROBE_ITEMS.map((image, index) => (
             <div
-              key={index}
+              key={image}
               className={cn(
                 'p-0.75',
                 WARDROBE_SELECTED.has(index) && 'border-2 border-accent p-px',
               )}
             >
-              <div className="h-30 bg-placeholder max-sm:h-20" />
+              {/* Figma 옷장 칸 사진은 약 94×120 — 높이 고정 대신 비율로 둬야 넓은 화면에서 옆으로 퍼지지 않는다 */}
+              <div className="aspect-[94/120] bg-[#F3F2F2]">
+                <ClosetImage src={image} />
+              </div>
             </div>
           ))}
         </div>
       </div>
       <div className="flex shrink-0 flex-col gap-2 border-line-strong px-4.5 py-5 max-md:border-t md:w-60 md:border-l">
         <span className="text-title-small text-fg">내 코디 엮기</span>
-        {['오버셔츠', '와이드 슬랙스'].map((name) => (
+        {BUILDER_ITEMS.map(({ name, image }) => (
           <div
             key={name}
             className="flex h-14.5 items-center gap-2.5 border border-line-strong p-1.5"
           >
-            <div className="h-11 w-8 bg-placeholder" />
+            <div className="h-11 w-8 shrink-0 bg-[#F3F2F2]">
+              <ClosetImage src={image} />
+            </div>
             <span className="text-body-caption text-fg">{name}</span>
           </div>
         ))}

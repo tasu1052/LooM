@@ -259,11 +259,13 @@ function FeatureSection({
   const inverse = tone === 'inverse'
   const titleId = `landing-${id}-title`
   return (
+    // 넓은 화면에서도 내용 폭은 글 520 + 간격 96 + 미리보기 최대 960 = 1576px 로 두고 가운데 정렬 (배경은 끝까지).
+    // 미리보기가 왼쪽인 섹션은 남는 폭을 바깥쪽으로 보내 글과 96px 간격을 지킨다 (Figma 01 랜딩)
     <section
       id={id}
       aria-labelledby={titleId}
       className={cn(
-        'flex scroll-mt-4 flex-col gap-12 px-5 py-20 lg:flex-row lg:items-center lg:gap-24 lg:px-14 lg:py-35',
+        'flex scroll-mt-4 flex-col gap-12 px-5 py-20 lg:flex-row lg:items-center lg:gap-24 lg:px-[max(56px,calc((100%-1576px)/2))] lg:py-35',
         tone === 'sunken' && 'bg-sunken',
         inverse && 'bg-inverse text-fg-inverse',
       )}
@@ -307,7 +309,9 @@ function FeatureSection({
         </p>
         {children && <div className="mt-7">{children}</div>}
       </div>
-      <div className={cn('flex min-w-0 flex-1', previewFirst && 'lg:order-first')}>{preview}</div>
+      <div className={cn('flex min-w-0 flex-1', previewFirst && 'lg:order-first lg:justify-end')}>
+        {preview}
+      </div>
     </section>
   )
 }

@@ -183,7 +183,7 @@ export function SignupEntry() {
         maxLength={64}
         value={password}
         onChange={(event) => setPassword(event.currentTarget.value)}
-        disabled={!verification.isVerified || verification.pending || busy}
+        disabled={busy}
         required
       />
       <Input
@@ -194,14 +194,10 @@ export function SignupEntry() {
         maxLength={64}
         value={passwordConfirmation}
         onChange={(event) => setPasswordConfirmation(event.currentTarget.value)}
-        disabled={!verification.isVerified || verification.pending || busy}
+        disabled={busy}
         required
       />
-      <SignupProfileFields
-        values={profile}
-        onChange={updateProfile}
-        disabled={!verification.isVerified || verification.pending || busy}
-      />
+      <SignupProfileFields values={profile} onChange={updateProfile} disabled={busy} />
       <p className="auth-prompt">
         이미 계정이 있나요? <Link to="/login">로그인</Link>
       </p>
@@ -218,6 +214,10 @@ export function SignupEntry() {
         >
           {error}
         </p>
+      )}
+      {/* 아래 칸은 인증 전에도 미리 채울 수 있다. 가입 버튼만 인증을 마쳐야 눌린다 */}
+      {!verification.isVerified && (
+        <p className="auth-caption">이메일 인증을 마치면 가입할 수 있어요.</p>
       )}
       <Button type="submit" disabled={!verification.isVerified || verification.pending || busy}>
         {busy ? '가입 중…' : '가입하고 취향 엮기 시작'}
