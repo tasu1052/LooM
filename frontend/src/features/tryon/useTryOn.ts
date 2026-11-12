@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { session } from '../../shared/auth/session'
 import type { OutfitResponse } from '../outfit/types'
 import { composeOutfitImage } from './garmentImage'
+import { buildOutfitPrompt } from './tryOnPrompt'
 import { TryOnSession, type TryOnEvent } from './signaling'
 
 export type TryOnPhase =
@@ -136,9 +137,10 @@ export function useTryOn() {
     setState((prev) => ({ ...prev, applying: true }))
     try {
       const image = await composeOutfitImage(outfit.clothesList)
+      const prompt = buildOutfitPrompt(outfit.clothesList)
       // 합성하는 동안 세션이 끝났거나 다른 코디를 골랐으면 버린다
       if (sessionRef.current === current && outfitRef.current === outfit) {
-        current.setImage(image)
+        current.setImage(image, prompt)
         setState((prev) => ({ ...prev, appliedId: outfit.outfitId, applying: false }))
       }
     } catch {
