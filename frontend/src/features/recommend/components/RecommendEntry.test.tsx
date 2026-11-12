@@ -422,6 +422,43 @@ describe('단계별 추천', () => {
     vi.unstubAllGlobals()
   })
 
+  it('단벌 — 한 화면 이상 내려가면 [맨 위로] 가 보이고 누르면 맨 위로 간다 (S15P31A104-170)', async () => {
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    )
+    const scrollTo = vi.fn()
+    vi.stubGlobal('scrollTo', scrollTo)
+    fetchMock.mockResolvedValueOnce(recommendation([item(1, '옷1')]))
+    renderEntry(true, 'single')
+    await screen.findByText('옷1')
+    expect(screen.queryByRole('button', { name: '맨 위로' })).toBeNull()
+
+    Object.defineProperty(window, 'scrollY', { value: window.innerHeight + 1, configurable: true })
+    act(() => void window.dispatchEvent(new Event('scroll')))
+    fireEvent.click(screen.getByRole('button', { name: '맨 위로' }))
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
+
+    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true })
+    act(() => void window.dispatchEvent(new Event('scroll')))
+    expect(screen.queryByRole('button', { name: '맨 위로' })).toBeNull()
+    vi.unstubAllGlobals()
+  })
+
+  it('단계별 모드엔 [맨 위로] 가 없다 (S15P31A104-170)', async () => {
+    fetchMock.mockResolvedValueOnce(recommendation([item(1, '옷1')]))
+    renderEntry(true, 'steps')
+    fireEvent.click(await screen.findByRole('button', { name: '이 순서로 추천 시작 →' }))
+    await screen.findByText('옷1')
+    Object.defineProperty(window, 'scrollY', { value: window.innerHeight + 1, configurable: true })
+    act(() => void window.dispatchEvent(new Event('scroll')))
+    expect(screen.queryByRole('button', { name: '맨 위로' })).toBeNull()
+    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true })
+  })
+
   it('단벌 — 끝이 보이는 채로 좋아요만 눌러도 카드가 늘지 않는다 (스크롤했을 때만 펼침)', async () => {
     // 실제 IntersectionObserver 처럼 observe() 순간 현재 교차 상태를 한 번 알려준다
     let visible = false
