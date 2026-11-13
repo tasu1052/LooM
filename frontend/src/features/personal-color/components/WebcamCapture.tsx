@@ -1,21 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
+import { Button } from '../../../shared/ui/Button'
 
 type WebcamCaptureProps = {
   onCapture: (image: Blob) => void
 }
 
-type CameraState = { status: 'starting' | 'ready' } | { status: 'unavailable'; message: string }
+type CameraState =
+  { status: 'starting' | 'ready' } | { status: 'unavailable'; message: string; retryable: boolean }
 
+// 한 번 거부한 권한은 브라우저가 프롬프트를 다시 띄우지 않으므로(COL-TC-07),
+// 재허용하는 방법과 새로고침 없는 "다시 시도" 경로를 함께 안내한다.
 function cameraErrorMessage(error: unknown) {
   if (error instanceof DOMException) {
     if (error.name === 'NotAllowedError' || error.name === 'SecurityError') {
-      return '카메라 권한이 꺼져 있어요. 브라우저 권한을 허용하거나 사진 업로드로 진행해주세요.'
+      return '카메라 권한이 꺼져 있어요. 주소창의 사이트 설정에서 카메라를 허용한 뒤 다시 시도하거나, 사진 업로드로 진행해주세요.'
     }
     if (error.name === 'NotFoundError' || error.name === 'OverconstrainedError') {
-      return '사용할 수 있는 카메라를 찾지 못했어요. 사진 업로드로 진행해주세요.'
+      return '사용할 수 있는 카메라를 찾지 못했어요. 카메라를 연결한 뒤 다시 시도하거나, 사진 업로드로 진행해주세요.'
     }
   }
-  return '카메라를 켜지 못했어요. 사진 업로드로 진행해주세요.'
+  return '카메라를 켜지 못했어요. 다시 시도하거나 사진 업로드로 진행해주세요.'
 }
 
 export function WebcamCapture({ onCapture }: WebcamCaptureProps) {
@@ -26,9 +30,11 @@ export function WebcamCapture({ onCapture }: WebcamCaptureProps) {
       : {
           status: 'unavailable',
           message: '이 브라우저에서는 웹캠을 쓸 수 없어요. 사진 업로드로 진행해주세요.',
+          retryable: false,
         },
   )
   const [captureNotice, setCaptureNotice] = useState('')
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     const media = navigator.mediaDevices
@@ -51,14 +57,20 @@ export function WebcamCapture({ onCapture }: WebcamCaptureProps) {
         setCamera({ status: 'ready' })
       })
       .catch((error: unknown) => {
-        if (!cancelled) setCamera({ status: 'unavailable', message: cameraErrorMessage(error) })
+        if (!cancelled)
+          setCamera({ status: 'unavailable', message: cameraErrorMessage(error), retryable: true })
       })
 
     return () => {
       cancelled = true
       stream?.getTracks().forEach((track) => track.stop())
     }
-  }, [])
+  }, [attempt])
+
+  function handleRetry() {
+    setCamera({ status: 'starting' })
+    setAttempt((count) => count + 1)
+  }
 
   function handleCapture() {
     const video = videoRef.current
@@ -90,8 +102,15 @@ export function WebcamCapture({ onCapture }: WebcamCaptureProps) {
 
   if (camera.status === 'unavailable') {
     return (
-      <div className="border border-line bg-sunken p-6" role="status">
-        <p className="text-body-default text-fg">{camera.message}</p>
+      <div className="grid gap-4 border border-line bg-sunken p-6" role="status">
+        <p className="break-keep text-body-default text-fg">{camera.message}</p>
+        {camera.retryable && (
+          <div>
+            <Button variant="secondary" size="md" onClick={handleRetry}>
+              다시 시도
+            </Button>
+          </div>
+        )}
       </div>
     )
   }
