@@ -41,11 +41,13 @@ function toMeasure(value: string) {
 function measureError(heightCm: string, weightKg: string) {
   const height = toMeasure(heightCm)
   const weight = toMeasure(weightKg)
+  const errors = []
   if (heightCm.trim() && (height === null || height < 100 || height > 250))
-    return '키는 100~250cm 로 입력해주세요.'
+    errors.push('키는 100~250cm 로 입력해주세요.')
   if (weightKg.trim() && (weight === null || weight < 30 || weight > 200))
-    return '몸무게는 30~200kg 로 입력해주세요.'
-  return ''
+    errors.push('몸무게는 30~200kg 로 입력해주세요.')
+  // 둘 다 틀리면 둘 다 보여준다 — 키를 고쳐야 몸무게 안내가 나오던 문제 (USER-TC-08, -175)
+  return errors.join(' ')
 }
 
 export function OnboardingEntry({ renderPersonalColorStep }: OnboardingEntryProps) {

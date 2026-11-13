@@ -136,6 +136,19 @@ describe('마이페이지 조회', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
+  it('키 · 몸무게가 둘 다 범위 밖이면 두 안내가 한 번에 나온다 (USER-TC-08)', async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ data: profile }))
+    renderEntry()
+    await screen.findByRole('heading', { name: '민우님' })
+    fireEvent.change(screen.getByLabelText('키'), { target: { value: '99' } })
+    fireEvent.change(screen.getByLabelText('몸무게'), { target: { value: '20' } })
+    fireEvent.click(screen.getByRole('button', { name: '프로필 저장' }))
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toContain('100~250')
+    expect(alert.textContent).toContain('30~200')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
   it('자주 입는 상황은 마이페이지에 보여주지 않는다', async () => {
     fetchMock.mockResolvedValueOnce(Response.json({ data: profile }))
     renderEntry()
