@@ -13,11 +13,20 @@ type Props = {
   onLoaded?: (outfits: OutfitResponse[]) => void
   /** 세션 중이고 보는 코디가 아직 적용 전일 때만 */
   canApply: boolean
+  /** 판매 종료 단품이 있어 입어볼 수 없는 코디 (S15P31A104-179) */
+  unavailable: boolean
   onApply: () => void
 }
 
 /** 오른쪽 코디 한 장 + ‹ › 넘김 (OUTFIT-02). 넘김은 미리보기, [코디 입기] 를 눌러야 적용 (S15P31A104-153) */
-export function OutfitPicker({ selectedId, onSelect, onLoaded, canApply, onApply }: Props) {
+export function OutfitPicker({
+  selectedId,
+  onSelect,
+  onLoaded,
+  canApply,
+  unavailable,
+  onApply,
+}: Props) {
   const [outfits, setOutfits] = useState<OutfitResponse[] | null>(null)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
@@ -113,6 +122,11 @@ export function OutfitPicker({ selectedId, onSelect, onLoaded, canApply, onApply
         </Button>
       </div>
       <ClothesStack clothesList={outfit.clothesList} className="mt-2" />
+      {unavailable && (
+        <p role="alert" className="m-0 mt-3 text-body-small text-fg-muted">
+          판매 종료된 옷이 있어 입어볼 수 없어요.
+        </p>
+      )}
     </section>
   )
 }

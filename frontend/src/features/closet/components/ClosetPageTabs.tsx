@@ -10,6 +10,7 @@ export function ClosetPageTabs({ title, action }: { title: string; action?: Reac
   return (
     <div className="closet-page-tabs flex items-end justify-between gap-4 border-0 border-b border-solid border-line-subtle">
       <h1 className="sr-only">{title}</h1>
+      {/* 768px 미만은 글자 · 간격을 줄인다 — App.css .closet-page-tabs (S15P31A104-179, CLO-TC-08) */}
       <nav aria-label="옷장 메뉴" className="flex items-end gap-10">
         <NavLink
           to="/closet"

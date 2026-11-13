@@ -27,13 +27,14 @@ export function Toast({ message, action, className, ...props }: ToastProps) {
     <div
       {...props}
       className={cn(
-        'flex animate-fade-up items-center gap-5 bg-inverse py-3 pr-4 pl-4.5 shadow-overlay',
+        // 좁은 화면에선 문구를 줄바꿈 — 화면 밖으로 넘치지 않게 (S15P31A104-179)
+        'flex max-w-[calc(100vw-32px)] animate-fade-up items-center gap-5 bg-inverse py-3 pr-4 pl-4.5 shadow-overlay',
         className,
       )}
     >
       <span className="flex items-center gap-2.5">
         <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-accent-on-dark" />
-        <span className="whitespace-nowrap text-body-small text-fg-inverse">{message}</span>
+        <span className="text-body-small text-fg-inverse">{message}</span>
       </span>
       {action && (
         <button

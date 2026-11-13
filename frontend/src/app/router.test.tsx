@@ -155,6 +155,19 @@ describe('라우트 접근 제어', () => {
     expect(screen.queryByRole('button', { name: '상단 로그아웃' })).toBeNull()
     expect(screen.queryByRole('link', { name: '옷장' })).toBeNull()
   })
+  it('/outfits/new 는 내 코디로 보낸다 (S15P31A104-179)', async () => {
+    login(true)
+    vi.mocked(fetch).mockImplementation(async (input) =>
+      Response.json({
+        data: String(input).startsWith('/api/outfits')
+          ? { items: [], page: 0, size: 100, totalElements: 0, totalPages: 0 }
+          : { onboardingCompleted: true },
+      }),
+    )
+    open('/outfits/new')
+    expect(await screen.findByRole('link', { name: '실시간 착장 시작' })).toBeDefined()
+  })
+
   it('서버의 온보딩 미완료 판정을 반영해 보호 화면을 벗어난다', async () => {
     login(true)
     open('/')
