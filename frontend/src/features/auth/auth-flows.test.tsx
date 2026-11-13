@@ -193,9 +193,10 @@ describe('인증 화면 API 흐름', () => {
     fireEvent.change(screen.getByLabelText('비밀번호'), { target: { value: 'incorrect1' } })
     fireEvent.click(screen.getByRole('button', { name: '로그인' }))
 
-    expect((await screen.findByRole('alert')).textContent).toContain(
-      '이메일 또는 비밀번호를 확인해주세요.',
-    )
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toContain('이메일 또는 비밀번호를 확인해주세요.')
+    // 소셜 가입 회원도 같은 401 이라 간편 로그인을 안내한다 (가입 방식은 알려주지 않음)
+    expect(alert.textContent).toContain('간편 로그인을 이용해주세요.')
     expect(session.getSnapshot().status).toBe('anonymous')
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
@@ -214,7 +215,11 @@ describe('인증 화면 API 흐름', () => {
     await screen.findByText('이메일 인증을 완료했어요.')
 
     fireEvent.change(email, { target: { value: 'second@example.com' } })
-    expect(screen.getByLabelText('비밀번호').hasAttribute('disabled')).toBe(true)
+    // 입력칸은 인증 전에도 열려 있고, 가입 버튼만 다시 잠긴다
+    expect(screen.getByLabelText('비밀번호').hasAttribute('disabled')).toBe(false)
+    expect(
+      screen.getByRole('button', { name: '가입하고 취향 엮기 시작' }).hasAttribute('disabled'),
+    ).toBe(true)
     expect(screen.getByRole('button', { name: '인증번호 받기' })).toBeDefined()
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })

@@ -21,7 +21,7 @@ const REST_SPLIT = 0.4
 
 // 색은 토큰에서 읽는다 (Figma Strands: ink-900 · thread-500 · grey-400, 2.8px). 라벨 색은 Figma 01 랜딩 기준
 const STRANDS = [
-  { name: '미니멀', line: '--ink-900', label: '--text-secondary' },
+  { name: '캐주얼', line: '--ink-900', label: '--text-secondary' },
   { name: '클래식', line: '--thread-500', label: '--text-accent' },
   { name: '모던', line: '--grey-400', label: '--text-secondary' },
 ]

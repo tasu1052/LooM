@@ -16,6 +16,22 @@ export type ClothesSummary = {
   purchaseUrl: string | null
   category: string | null
   available: boolean
+  // 착장 프롬프트용 속성 (closet.md, S15P31A104-161). 값이 없으면 null
+  signatureColor?: string | null
+  fit?: string | null
+  pattern?: string | null
+  silhouette?: string | null
+  materialTexture?: string | null
+  visualAttrs?: VisualAttrs | null
+}
+
+/** 사진에서 본 의류 속성 (erd.md visual_attrs). 하의의 sleeve · neck 은 null */
+export type VisualAttrs = {
+  type?: string | null
+  length?: string | null
+  sleeve?: string | null
+  logo?: string | null
+  neck?: string | null
 }
 
 /** OUTFIT-02 · 03 (outfit-list.md) */

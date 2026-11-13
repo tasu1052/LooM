@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { Button } from '../../../shared/ui/Button'
 import { Input } from '../../../shared/ui/Input'
 import { Checkbox } from '../../../shared/ui/Checkbox'
+import { ApiError } from '../../../shared/api/apiError'
 import { getErrorMessage } from '../../../shared/api/errorMessages'
 import { session } from '../../../shared/auth/session'
 import divider from '../../../assets/figma/divider.svg'
@@ -41,7 +42,13 @@ export function LoginEntry() {
       session.signIn(result)
       navigate(result.onboardingCompleted ? '/home' : '/onboarding', { replace: true })
     } catch (loginError) {
-      setError(getErrorMessage(loginError, '로그인하지 못했어요. 잠시 후 다시 시도해주세요.'))
+      const message = getErrorMessage(loginError, '로그인하지 못했어요. 잠시 후 다시 시도해주세요.')
+      // 소셜 가입 회원도 여기선 같은 401 이다 (#86) — 가입 방식은 숨기고 소셜 로그인을 떠올리게만 한다
+      setError(
+        loginError instanceof ApiError && loginError.code === 'UNAUTHORIZED'
+          ? `${message}\n네이버 · 카카오 · 구글로 가입하셨다면 간편 로그인을 이용해주세요.`
+          : message,
+      )
     } finally {
       setBusy(false)
     }
@@ -142,7 +149,10 @@ export function LoginEntry() {
         처음이신가요? <Link to="/signup">회원가입</Link>
       </p>
       {error && (
-        <p className="auth-inline-message auth-inline-message--error" role="alert">
+        <p
+          className="auth-inline-message auth-inline-message--error whitespace-pre-line"
+          role="alert"
+        >
           {error}
         </p>
       )}
