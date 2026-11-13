@@ -22,6 +22,7 @@ export function useEmailVerification(purpose: VerificationPurpose) {
   const [now, setNow] = useState(() => Date.now())
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
+  const [errorSource, setErrorSource] = useState<'email' | 'code'>('email')
   const [notice, setNotice] = useState('')
   const operationId = useRef(0)
 
@@ -68,6 +69,7 @@ export function useEmailVerification(purpose: VerificationPurpose) {
   }
 
   async function requestCode() {
+    setErrorSource('email')
     const normalizedEmail = email.trim()
     if (!emailPattern.test(normalizedEmail)) {
       setError('이메일 주소를 확인해주세요.')
@@ -102,6 +104,7 @@ export function useEmailVerification(purpose: VerificationPurpose) {
   }
 
   async function verifyCode() {
+    setErrorSource('code')
     const normalizedEmail = email.trim()
     if (!/^[0-9]{6}$/.test(code)) {
       setError('인증번호 6자리를 입력해주세요.')
@@ -147,6 +150,7 @@ export function useEmailVerification(purpose: VerificationPurpose) {
     isVerificationCurrent,
     pending,
     error,
+    errorSource,
     notice: verificationToken && !isVerified ? '' : notice,
     secondsUntilExpiry,
     secondsUntilResend,

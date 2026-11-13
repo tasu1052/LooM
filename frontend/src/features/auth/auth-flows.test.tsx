@@ -276,6 +276,37 @@ describe('인증 화면 API 흐름', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
+  it('인증번호 확인 오류를 인증번호 입력란 아래에 표시한다', async () => {
+    fetchMock
+      .mockResolvedValueOnce(response({ expiresIn: 300 }, 202))
+      .mockResolvedValueOnce(
+        Response.json({ error: { code: 'VERIFICATION_FAILED' } }, { status: 400 }),
+      )
+    open('/signup')
+    fireEvent.change(await screen.findByLabelText('아이디 (이메일)'), {
+      target: { value: 'test@example.com' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: '인증번호 받기' }))
+    fireEvent.change(await screen.findByLabelText('인증번호'), { target: { value: '123456' } })
+    fireEvent.click(screen.getByRole('button', { name: '인증 확인' }))
+    const alert = await screen.findByRole('alert')
+    expect(alert.closest('.auth-verification-fields')).not.toBeNull()
+    expect(
+      screen.getByLabelText('인증번호').compareDocumentPosition(alert) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+  })
+
+  it('회원가입에서 약관을 새 창으로 확인할 수 있다', async () => {
+    open('/signup')
+    const terms = await screen.findByRole('link', { name: '이용약관 보기' })
+    const privacy = screen.getByRole('link', { name: '개인정보 처리방침 보기' })
+    expect(terms.getAttribute('href')).toBe('/terms')
+    expect(privacy.getAttribute('href')).toBe('/privacy')
+    expect(terms.getAttribute('target')).toBe('_blank')
+    expect(privacy.getAttribute('target')).toBe('_blank')
+  })
+
   it('API의 RATE_LIMITED를 한글로 안내한다', async () => {
     fetchMock.mockResolvedValueOnce(
       Response.json(

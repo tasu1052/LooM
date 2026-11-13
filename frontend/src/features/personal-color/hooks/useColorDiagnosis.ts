@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { ApiError } from '../../../shared/api/apiError'
 import { getErrorMessage } from '../../../shared/api/errorMessages'
 import type { PersonalColor } from '../../../shared/types/personalColor'
 import { getDiagnosis, requestDiagnosis } from '../api'
@@ -19,6 +20,8 @@ export type DiagnosisPhase =
 
 const FAILURE_FALLBACK = '사진에서 얼굴을 분석하지 못했어요. 가이드에 맞춰 다시 촬영해주세요.'
 const ERROR_FALLBACK = '진단 요청에 실패했어요. 잠시 후 다시 시도해주세요.'
+// COLOR-01 의 400 은 사진 형식·크기 위반(color.md) — 범용 "입력한 내용" 문구로는 원인을 알 수 없다.
+const INVALID_IMAGE_MESSAGE = '사진을 받지 못했어요. JPEG · PNG, 10MB 이하 사진인지 확인해주세요.'
 const TIMEOUT_MESSAGE = '진단이 평소보다 오래 걸리고 있어요. 다시 촬영해서 시도해주세요.'
 
 export function useColorDiagnosis() {
@@ -52,7 +55,11 @@ export function useColorDiagnosis() {
         diagnosisId = await requestDiagnosis(image, controller.signal)
       } catch (error) {
         if (runRef.current !== run) return
-        setPhase({ step: 'error', message: getErrorMessage(error, ERROR_FALLBACK) })
+        const message =
+          error instanceof ApiError && error.code === 'VALIDATION_ERROR'
+            ? INVALID_IMAGE_MESSAGE
+            : getErrorMessage(error, ERROR_FALLBACK)
+        setPhase({ step: 'error', message })
         return
       }
       if (runRef.current !== run) return

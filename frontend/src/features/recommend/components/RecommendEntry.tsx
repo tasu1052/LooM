@@ -331,19 +331,32 @@ export function RecommendEntry() {
         ref={singleTopRef}
         className="mx-auto flex w-full max-w-[1120px] scroll-mt-6 flex-col gap-8"
       >
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
+        {/* 제목 왼쪽 · 버튼 오른쪽. 모바일은 제목 아래에 두 버튼을 반반 꽉 채운다
+            (조건 바꾸기 = 테두리, 다른 추천 보기 = 검은 버튼) (QA) */}
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
             <h2 className="text-heading-section text-fg">오늘의 단벌</h2>
             <p className="m-0 mt-1 text-body-small text-fg-muted">
               옷을 눌러 자세히 보고, 피드백을 남겨 주세요
             </p>
           </div>
-          <div className="flex gap-2">
-            <Button variant="ghost" size="md" onClick={() => navigate('/home')}>
+          <div className="flex shrink-0 gap-2 *:flex-1 sm:*:flex-none">
+            <Button
+              variant="ghost"
+              size="md"
+              className="max-sm:border-line-strong max-sm:px-3"
+              onClick={() => navigate('/home')}
+            >
               홈에서 조건 바꾸기
             </Button>
             {items !== null && items.length > 0 && (
-              <Button variant="secondary" size="md" disabled={refreshing} onClick={refresh}>
+              <Button
+                variant="secondary"
+                size="md"
+                className="max-sm:border-transparent max-sm:bg-inverse max-sm:px-3 max-sm:text-fg-inverse max-sm:not-disabled:hover:bg-primary-hover"
+                disabled={refreshing}
+                onClick={refresh}
+              >
                 {refreshing ? '찾는 중…' : '다른 추천 보기'}
               </Button>
             )}

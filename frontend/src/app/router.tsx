@@ -90,6 +90,8 @@ export function AppRouter() {
               <Route path="/recommend" element={<RecommendPage />} />
               <Route path="/closet" element={<ClosetPage />} />
               <Route path="/outfits" element={<OutfitsPage />} />
+              {/* 코디 만들기는 옷장 탭으로 합쳐짐(-164). 옛 주소는 내 코디로 (S15P31A104-179) */}
+              <Route path="/outfits/new" element={<Navigate to="/outfits" replace />} />
               <Route path="/outfits/:outfitId" element={<OutfitDetailPage />} />
               <Route path="/mypage" element={<MypagePage />} />
               <Route path="/try-on" element={<TryOnPage />} />

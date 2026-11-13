@@ -18,6 +18,10 @@ import styleModern from '../../assets/landing/style-modern.webp'
 import styleRomantic from '../../assets/landing/style-romantic.webp'
 import styleSporty from '../../assets/landing/style-sporty.webp'
 import styleStreet from '../../assets/landing/style-street.webp'
+import tryonCamera from '../../assets/landing/tryon-camera.webp'
+import tryonOutfit01 from '../../assets/landing/tryon-outfit-01.png'
+import tryonOutfit02 from '../../assets/landing/tryon-outfit-02.png'
+import tryonOutfit03 from '../../assets/landing/tryon-outfit-03.png'
 import { cn } from '../../shared/utils/cn'
 
 /*
@@ -262,16 +266,17 @@ export function WardrobePreview() {
 export function TryOnPreview() {
   return (
     <div aria-hidden className="flex w-full border border-inverse-raised max-md:flex-col">
-      <div className="relative h-125 min-w-0 flex-1 bg-inverse-raised max-sm:h-80">
+      {/* max-md 세로 배치에서는 flex-1(basis 0)이 높이를 접어버려 basis-auto 로 되돌린다 */}
+      <div className="relative h-125 min-w-0 flex-1 bg-inverse-raised max-md:basis-auto max-sm:h-80">
+        <img src={tryonCamera} alt="" className="absolute inset-0 size-full object-cover" />
+        {/* 밝은 사진 위에서 LIVE 표시가 묻히지 않도록 상단만 살짝 어둡게 */}
+        <div className="absolute inset-x-0 top-0 h-20 bg-linear-to-b from-inverse/45 to-transparent" />
         <div className="absolute top-4.5 left-4.5 flex items-center gap-2">
           <img src={liveDot} alt="" width={7} height={7} />
           <span className="font-mono text-label-mono text-fg-inverse uppercase">
-            Live · 코디 01
+            Live · 코디 03
           </span>
         </div>
-        <span className="absolute top-1/2 left-1/2 -translate-1/2 font-mono text-label-mono text-fg-muted uppercase">
-          Camera feed
-        </span>
         <img
           src={shutter}
           alt=""
@@ -284,19 +289,23 @@ export function TryOnPreview() {
         <span className="font-mono text-label-mono-small text-fg-inverse-muted uppercase">
           My outfits
         </span>
-        {['코디 01', '코디 02', '코디 03'].map((name, index) => (
+        {[
+          { name: '코디 01', image: tryonOutfit01 },
+          { name: '코디 02', image: tryonOutfit02 },
+          { name: '코디 03', image: tryonOutfit03 },
+        ].map(({ name, image }, index) => (
           <div
             key={name}
             className={cn(
               'flex items-center gap-2.5 p-2',
-              index === 0 ? 'border-[1.5px] border-accent-on-dark' : 'border border-inverse-raised',
+              index === 2 ? 'border-[1.5px] border-accent-on-dark' : 'border border-inverse-raised',
             )}
           >
-            <div className="h-11 w-9 bg-inverse-raised" />
+            <img src={image} alt="" className="h-11 w-9 bg-inverse-raised object-cover" />
             <span
               className={cn(
                 'text-body-caption',
-                index === 0 ? 'text-fg-inverse' : 'text-fg-inverse-muted',
+                index === 2 ? 'text-fg-inverse' : 'text-fg-inverse-muted',
               )}
             >
               {name}

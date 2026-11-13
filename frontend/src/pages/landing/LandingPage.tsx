@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import heroLine from '../../assets/figma/landing-hero-line.svg'
 import { buttonVariants } from '../../shared/ui/buttonVariants'
 import { Logo } from '../../shared/ui/Logo'
 import { cn } from '../../shared/utils/cn'
@@ -151,12 +150,8 @@ function Hero() {
       className="grid border-b border-line-strong lg:grid-cols-[minmax(0,640fr)_minmax(0,800fr)]"
     >
       <div className="flex flex-col justify-center gap-7 px-5 py-14 lg:py-18 lg:pr-0 lg:pl-14">
-        <p className="m-0 flex items-center gap-3.5">
-          <span className="font-mono text-label-mono text-fg-accent uppercase">
-            ● AI Personal Stylist
-          </span>
-          <img src={heroLine} alt="" width={48} height={1} />
-          <span className="font-mono text-label-mono text-fg-muted uppercase">N° 001</span>
+        <p className="m-0 font-mono text-label-mono text-fg-accent uppercase">
+          ● AI Personal Stylist
         </p>
         <h1
           id="landing-hero-title"
@@ -188,12 +183,6 @@ function Hero() {
       >
         {/* 모바일(768 미만)에서는 밧줄을 숨긴다. 안 보이면 IntersectionObserver 가 그리기도 멈춘다 */}
         <RopeCanvas />
-        <span className="pointer-events-none absolute bottom-5 left-6 font-mono text-label-mono-small text-fg-muted uppercase">
-          ↕ Hover · Click to weave
-        </span>
-        <span className="pointer-events-none absolute right-8 bottom-5 font-mono text-label-mono-small text-fg-accent uppercase">
-          One style ↓
-        </span>
       </div>
     </section>
   )
@@ -258,6 +247,8 @@ function FeatureSection({
 }: FeatureSectionProps) {
   const inverse = tone === 'inverse'
   const titleId = `landing-${id}-title`
+  // 한글은 IBM Plex Mono 에 글리프가 없어 폴백 글꼴 + 0.12em 자간으로 렌더돼 영문과 어긋난다 (-171)
+  const [labelEn, labelKo] = label.split(' — ')
   return (
     // 넓은 화면에서도 내용 폭은 글 520 + 간격 96 + 미리보기 최대 960 = 1576px 로 두고 가운데 정렬 (배경은 끝까지).
     // 미리보기가 왼쪽인 섹션은 남는 폭을 바깥쪽으로 보내 글과 96px 간격을 지킨다 (Figma 01 랜딩)
@@ -282,11 +273,12 @@ function FeatureSection({
         </span>
         <span
           className={cn(
-            'mt-4 font-mono text-label-mono uppercase',
+            'mt-4 text-label-mono',
             inverse ? 'text-fg-accent-on-dark' : 'text-fg-accent',
           )}
         >
-          {label}
+          <span className="font-mono uppercase">{labelEn}</span>
+          {labelKo && <span className="font-sans tracking-normal"> — {labelKo}</span>}
         </span>
         <h2
           id={titleId}
