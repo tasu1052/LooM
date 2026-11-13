@@ -64,7 +64,7 @@ export class TryOnSession {
   private room: Room | null = null
   private ready = false
   private closed = false
-  private pendingImage: string | null = null
+  private pendingImage: { image: string; prompt: string } | null = null
   private readonly options: TryOnSessionOptions
 
   constructor(options: TryOnSessionOptions) {
@@ -96,9 +96,13 @@ export class TryOnSession {
     }
   }
 
-  /** 코디 참조 이미지(base64 JPEG, data: 접두사 없음). ready 전이면 보관했다가 보낸다. 세션 중 교체 가능 */
-  setImage(base64: string) {
-    this.pendingImage = base64
+  /**
+   * 코디 참조 이미지(base64 JPEG, data: 접두사 없음)와 착장 프롬프트. ready 전이면 보관했다가 보낸다.
+   * 세션 중 교체 가능 — 둘은 항상 한 메시지로 같이 보낸다 (S15P31A104-163). enhance_prompt 는 끄고
+   * 우리가 쓴 문장이 그대로 쓰이게 한다.
+   */
+  setImage(base64: string, prompt: string) {
+    this.pendingImage = { image: base64, prompt }
     if (this.ready) this.flushImage()
   }
 
@@ -173,7 +177,12 @@ export class TryOnSession {
 
   private flushImage() {
     if (this.pendingImage === null) return
-    this.send({ type: 'set_image', image_data: this.pendingImage })
+    this.send({
+      type: 'set_image',
+      image_data: this.pendingImage.image,
+      prompt: this.pendingImage.prompt,
+      enhance_prompt: false,
+    })
     this.pendingImage = null
   }
 

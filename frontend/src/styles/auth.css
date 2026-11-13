@@ -1,10 +1,9 @@
 .auth-shell {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  min-height: max(900px, 100svh);
-}
-.auth-shell--signup {
-  min-height: 100svh;
+  /* PC: 화면 높이에 고정. 왼쪽 소개 패널은 그대로 두고 오른쪽 폼만 넘칠 때 스크롤한다 */
+  height: 100svh;
+  overflow: hidden;
 }
 .auth-brand-panel {
   position: relative;
@@ -56,9 +55,11 @@
 .auth-content {
   min-width: 0;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: 48px 40px;
+  /* 위 여백을 화면마다 같게 둔다 — 가운데 정렬이면 폼 길이에 따라 로그인 | 회원가입 탭 위치가 달라진다 */
+  padding: clamp(48px, 12svh, 128px) 40px 80px;
+  overflow-y: auto;
 }
 .auth-form {
   position: relative;
@@ -204,9 +205,6 @@
   margin-bottom: 12px;
 }
 @media (min-width: 701px) and (max-height: 1000px) {
-  .auth-shell--signup .auth-content {
-    padding-block: 20px;
-  }
   .auth-form--signup {
     gap: 22px;
   }
@@ -238,10 +236,13 @@
   body:has(.auth-shell--login, .auth-shell--signup) {
     min-width: 0;
   }
+  /* 모바일은 소개가 위로 접히므로 페이지 전체가 스크롤된다 */
   .auth-shell {
     display: flex;
     flex-direction: column;
+    height: auto;
     min-height: 100svh;
+    overflow: visible;
   }
   .auth-brand-panel {
     min-height: 280px;
@@ -263,6 +264,7 @@
   .auth-content {
     flex: 1;
     padding: 40px 24px 56px;
+    overflow-y: visible;
   }
   .auth-email-row > button {
     padding-inline: 14px;
