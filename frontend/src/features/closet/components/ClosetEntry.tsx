@@ -39,7 +39,10 @@ export function ClosetEntry() {
   /** 편집 모드 — 카드마다 삭제 × 를 보여 준다 */
   const [editing, setEditing] = useState(false)
 
-  /** 단벌 클릭 → 카테고리에 맞는 슬롯에 담는다 (슬롯당 1개, #32). 직접 고치면 세트 유래가 아니다 */
+  /**
+   * 단벌 클릭 → 카테고리에 맞는 슬롯에 담는다 (슬롯당 1개, #32).
+   * 세트를 담은 동안은 무시 — 세트 구성 옷은 옷장 단벌이 아니라 일부만 남기면 저장이 400 (S15P31A104-181)
+   */
   function pickClothes(clothes: ClothesSummary) {
     const slot = slotOfCategory(clothes.category)
     if (!slot) {
@@ -47,6 +50,7 @@ export function ClosetEntry() {
       return
     }
     setDraft((prev) => {
+      if (prev.fromSetId !== null) return prev
       const slots = { ...prev.slots }
       if (slots[slot]?.clothesId === clothes.clothesId) delete slots[slot]
       else slots[slot] = clothes
