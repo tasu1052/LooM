@@ -1,3 +1,4 @@
+import { HangerIcon } from '../../../shared/ui/HangerIcon'
 import { ProductImage } from '../../../shared/ui/ProductImage'
 import { cn } from '../../../shared/utils/cn'
 import { formatPrice } from '../../../shared/utils/formatPrice'
@@ -10,7 +11,7 @@ type Props = {
   isSaved: boolean
   /** 카드 본문 클릭 → 오른쪽 상세 패널 (피드백 · 구매는 거기서) */
   onOpen: () => void
-  /** 가격 줄 오른쪽 [담기] / [✓ 담음] — 다시 누르면 해제 */
+  /** 가격 줄 오른쪽 [옷걸이 담기] / [✓ 담음] — 다시 누르면 해제 (아이콘: S15P31A104-182) */
   onToggleSave: () => void
 }
 
@@ -66,11 +67,18 @@ export function CandidateCard({ item, feedback, isSaved, onOpen, onToggleSave }:
             aria-label={isSaved ? `${item.name} 담기 해제` : `${item.name} 옷장에 담기`}
             onClick={onToggleSave}
             className={cn(
-              'h-8 shrink-0 cursor-pointer border border-solid border-line-strong px-3 text-body-caption font-semibold',
+              'inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 border border-solid border-line-strong px-3 text-body-caption font-semibold',
               isSaved ? 'bg-inverse text-fg-inverse' : 'bg-surface text-fg hover:bg-sunken',
             )}
           >
-            {isSaved ? '✓ 담음' : '담기'}
+            {isSaved ? (
+              '✓ 담음'
+            ) : (
+              <>
+                <HangerIcon className="size-4" />
+                담기
+              </>
+            )}
           </button>
         )}
       </div>
