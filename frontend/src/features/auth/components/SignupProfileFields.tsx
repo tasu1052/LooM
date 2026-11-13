@@ -2,6 +2,7 @@ import { Checkbox } from '../../../shared/ui/Checkbox'
 import { Input } from '../../../shared/ui/Input'
 import { AGE_GROUP_OPTIONS, GENDER_OPTIONS } from '../../../shared/types/userProfile'
 import type { AgeGroup, Gender } from '../../../shared/types/userProfile'
+import { Link } from 'react-router'
 
 export type SignupProfileValues = {
   username: string
@@ -81,24 +82,46 @@ export function SignupProfileFields({
       </fieldset>
 
       <div className="mt-2 flex flex-col gap-2">
-        <Checkbox
-          label="이용약관에 동의합니다 (필수)"
-          name="termsAgreed"
-          checked={values.termsAgreed}
-          onChange={(event) => onChange({ termsAgreed: event.currentTarget.checked })}
-          disabled={disabled}
-          required
-          className="text-body-small"
-        />
-        <Checkbox
-          label="개인정보 수집 · 이용에 동의합니다 (필수)"
-          name="privacyAgreed"
-          checked={values.privacyAgreed}
-          onChange={(event) => onChange({ privacyAgreed: event.currentTarget.checked })}
-          disabled={disabled}
-          required
-          className="text-body-small"
-        />
+        <div className="flex flex-wrap items-center gap-x-2">
+          <Checkbox
+            label="이용약관에 동의합니다 (필수)"
+            name="termsAgreed"
+            checked={values.termsAgreed}
+            onChange={(event) => onChange({ termsAgreed: event.currentTarget.checked })}
+            disabled={disabled}
+            required
+            className="text-body-small"
+          />
+          <Link
+            to="/terms"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="이용약관 보기"
+            className="text-body-small text-fg underline"
+          >
+            보기
+          </Link>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-2">
+          <Checkbox
+            label="개인정보 수집 · 이용에 동의합니다 (필수)"
+            name="privacyAgreed"
+            checked={values.privacyAgreed}
+            onChange={(event) => onChange({ privacyAgreed: event.currentTarget.checked })}
+            disabled={disabled}
+            required
+            className="text-body-small"
+          />
+          <Link
+            to="/privacy"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="개인정보 처리방침 보기"
+            className="text-body-small text-fg underline"
+          >
+            보기
+          </Link>
+        </div>
       </div>
     </>
   )
