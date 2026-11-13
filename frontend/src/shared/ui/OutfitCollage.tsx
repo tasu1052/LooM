@@ -1,4 +1,5 @@
 import { cn } from '../utils/cn'
+import { ProductImage } from './ProductImage'
 
 /** 콜라주 한 칸. slot 은 cody · closet_outfits 슬롯 키 (#32) */
 export type CollagePiece = {
@@ -51,16 +52,14 @@ export function OutfitCollage({
     >
       {collage.map(({ slot, item }, index) => (
         <div key={slot} className={cn('absolute', positionOf(slot, index, collage.length))}>
-          {item.imageUrl && (
-            <img
-              src={item.imageUrl}
-              alt={item.available ? (item.name ?? '') : '판매 종료'}
-              className={cn(
-                'size-full object-contain mix-blend-multiply',
-                !item.available && 'opacity-40',
-              )}
-            />
-          )}
+          <ProductImage
+            src={item.imageUrl}
+            alt={item.available ? (item.name ?? '') : '판매 종료'}
+            className={cn(
+              'size-full object-contain mix-blend-multiply',
+              !item.available && 'opacity-40',
+            )}
+          />
         </div>
       ))}
     </div>

@@ -1,3 +1,4 @@
+import { ProductImage } from '../../../shared/ui/ProductImage'
 import { cn } from '../../../shared/utils/cn'
 import { formatPrice } from '../../../shared/utils/formatPrice'
 import type { Feedback, RecommendItem } from '../types'
@@ -28,13 +29,11 @@ export function CandidateCard({ item, feedback, isSaved, onOpen, onToggleSave }:
         className="flex w-full cursor-pointer flex-col border-0 bg-transparent p-0 text-left"
       >
         <span className="relative block aspect-4/5 w-full overflow-hidden bg-placeholder">
-          {item.imageUrl && (
-            <img
-              src={item.imageUrl}
-              alt=""
-              className="absolute inset-0 size-full object-contain mix-blend-multiply"
-            />
-          )}
+          <ProductImage
+            src={item.imageUrl}
+            alt=""
+            className="absolute inset-0 size-full object-contain mix-blend-multiply"
+          />
           {feedback && (
             <span
               className={cn(
