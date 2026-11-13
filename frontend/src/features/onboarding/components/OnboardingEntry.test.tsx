@@ -175,6 +175,13 @@ describe('온보딩 기본 정보', () => {
     fireEvent.click(screen.getByRole('button', { name: '다음' }))
     expect(screen.getByRole('status').textContent).toContain('100~250cm')
     expect(readOnboardingDraft().step).toBe(1)
+
+    // 둘 다 범위 밖이면 두 안내가 한 번에 나온다 (USER-TC-08, -175)
+    fireEvent.change(screen.getByLabelText('몸무게'), { target: { value: '20' } })
+    fireEvent.click(screen.getByRole('button', { name: '다음' }))
+    expect(screen.getByRole('status').textContent).toContain('100~250cm')
+    expect(screen.getByRole('status').textContent).toContain('30~200kg')
+    expect(readOnboardingDraft().step).toBe(1)
   })
 
   it('온보딩 중에 로그아웃할 수 있다', async () => {

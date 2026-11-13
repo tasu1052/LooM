@@ -180,6 +180,28 @@ describe('useTryOn', () => {
     session.signOut()
   })
 
+  it.each([
+    ['NotAllowedError', '카메라 권한이 꺼져 있어요.'],
+    ['NotReadableError', '카메라를 켜지 못했어요.'],
+  ])('카메라 %s 오류를 안내하고 연결하지 않는다', async (name, message) => {
+    vi.stubGlobal('isSecureContext', true)
+    vi.stubGlobal('WebSocket', FakeSocket)
+    vi.stubGlobal('navigator', {
+      mediaDevices: {
+        getUserMedia: async () => {
+          throw new DOMException('camera error', name)
+        },
+      },
+    })
+    session.signIn({ accessToken: 'jwt', expiresIn: 1800, onboardingCompleted: true })
+    FakeSocket.instances = []
+    const { result } = renderHook(() => useTryOn())
+    await act(() => result.current.start(null))
+    expect(result.current.state.phase).toBe('camera-denied')
+    expect(result.current.state.message).toContain(message)
+    expect(FakeSocket.instances).toHaveLength(0)
+  })
+
   it('카메라 권한 대기 중 화면을 떠나면 웹캠을 끄고 연결하지 않는다', async () => {
     let grant!: (s: MediaStream) => void
     vi.stubGlobal('isSecureContext', true)
@@ -303,6 +325,43 @@ describe('TryOnPage', () => {
     expect(String(fetchMock.mock.calls[0][0])).toContain('/outfits?page=0&size=100')
   })
 
+  it('이미지를 합칠 수 없는 코디는 다른 코디를 고르도록 안내한다', async () => {
+    vi.stubGlobal('isSecureContext', true)
+    vi.stubGlobal('WebSocket', FakeSocket)
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: async () => stream() } })
+    FakeSocket.instances = []
+    const validOutfit = {
+      ...outfitOf(3),
+      clothesList: {
+        top: { ...outfitOf(3).clothesList.top, imageUrl: 'https://example.test/shirt.jpg' },
+      },
+    }
+    fetchMock.mockResolvedValueOnce(
+      Response.json({
+        data: {
+          items: [outfitOf(5), validOutfit],
+          page: 0,
+          size: 100,
+          totalElements: 2,
+          totalPages: 1,
+        },
+      }),
+    )
+    render(
+      <MemoryRouter initialEntries={['/try-on?outfitId=5']}>
+        <TryOnPage />
+      </MemoryRouter>,
+    )
+    await screen.findByText(/코디 #5/)
+    fireEvent.click(screen.getByRole('button', { name: '착장 시작' }))
+    expect(
+      await screen.findByText('코디 이미지를 불러오지 못했어요. 다른 코디를 골라주세요.'),
+    ).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '다음 코디' }))
+    expect(screen.getByText(/코디 #3/)).toBeTruthy()
+    vi.unstubAllGlobals()
+  })
+
   it('‹ › 버튼과 ← → 키로 한 장씩 넘기고, 끝에서는 버튼이 꺼진다', async () => {
     render(
       <MemoryRouter initialEntries={['/try-on?outfitId=5']}>
@@ -366,6 +425,29 @@ describe('TryOnPage', () => {
     expect(apply.disabled).toBe(false)
     compose.mockRestore()
     vi.unstubAllGlobals()
+  })
+
+  it('판매 종료 단품이 든 코디는 시작 · 코디 입기를 막고 안내한다 (S15P31A104-179)', async () => {
+    const sold = outfitOf(9)
+    sold.clothesList.top = { ...sold.clothesList.top, available: false }
+    fetchMock.mockResolvedValueOnce(
+      Response.json({
+        data: { items: [sold], page: 0, size: 100, totalElements: 1, totalPages: 1 },
+      }),
+    )
+    render(
+      <MemoryRouter initialEntries={['/try-on']}>
+        <TryOnPage />
+      </MemoryRouter>,
+    )
+    await screen.findByText(/코디 #9/)
+    expect(screen.getByRole('alert').textContent).toContain('판매 종료된 옷이 있어')
+    expect((screen.getByRole('button', { name: '착장 시작' }) as HTMLButtonElement).disabled).toBe(
+      true,
+    )
+    expect((screen.getByRole('button', { name: '코디 입기' }) as HTMLButtonElement).disabled).toBe(
+      true,
+    )
   })
 
   it('코디가 없으면 옷장으로 보낸다 (S15P31A104-164)', async () => {

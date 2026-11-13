@@ -42,4 +42,13 @@ describe('상품 공통 컴포넌트', () => {
     fireEvent.click(screen.getByRole('button', { name: '좋아요' }))
     expect(onClick).toHaveBeenCalledTimes(1)
   })
+
+  it('이미지를 불러오지 못하면 깨진 아이콘 대신 빈 칸으로 둔다 (REC-TC-10)', () => {
+    const { container } = render(
+      <ProductCard src="https://example.invalid/broken.jpg" alt="깨진 사진" name="깨진 셔츠" />,
+    )
+    fireEvent.error(container.querySelector('img')!)
+    expect(container.querySelector('img')).toBeNull()
+    expect(container.textContent).toContain('깨진 셔츠')
+  })
 })

@@ -1,5 +1,6 @@
 import { Badge } from './Badge'
 import { LikeMark } from './LikeMark'
+import { ProductImage } from './ProductImage'
 import { cn } from '../utils/cn'
 
 type ProductCardProps = {
@@ -37,7 +38,7 @@ export function ProductCard({
           selected && 'outline-2 outline-offset-5 outline-accent',
         )}
       >
-        {src && <img src={src} alt={alt} className="absolute inset-0 size-full object-cover" />}
+        <ProductImage src={src} alt={alt} className="absolute inset-0 size-full object-cover" />
         {showBadge && (
           <Badge tone="thread" className="absolute top-2.5 left-2.5">
             IN OUTFIT

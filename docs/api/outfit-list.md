@@ -81,7 +81,7 @@ Authorization: Bearer {accessToken}
 ### 프론트 처리
 
 ```text
-카드 키 outfitId. available=false 단벌이 있는 코디는 흐리게 표시 (착장 가능 여부는 TRYON 에서 TBD)
+카드 키 outfitId. available=false 단벌이 있는 코디는 흐리게 표시, 실시간 착장에서 착장 시작 · 코디 입기 비활성 + 안내 (S15P31A104-179)
 무한 스크롤: page 증가, items 비면 끝
 ```
 

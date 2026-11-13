@@ -10,7 +10,10 @@ export default function OutfitsPage() {
       <ClosetPageTabs
         title="나의 코디"
         action={
-          <Link to="/try-on" className={`${buttonVariants({ size: 'md' })} gap-2 no-underline`}>
+          <Link
+            to="/try-on"
+            className={`${buttonVariants({ size: 'md' })} gap-2 no-underline max-md:h-9 max-md:px-4`}
+          >
             <span aria-hidden className="size-1.5 rounded-full bg-accent-on-dark" />
             실시간 착장 시작
           </Link>

@@ -184,6 +184,15 @@
   max-width: 1328px;
   margin-inline: auto;
 }
+/* 768px 미만: 탭 글자 · 간격을 줄여 "실시간 착장 시작" 과 한 줄에 둔다 (S15P31A104-179, CLO-TC-08) */
+@media (max-width: 767px) {
+  .closet-page-tabs nav {
+    gap: 24px;
+  }
+  .closet-page-tabs nav a {
+    font-size: 18px;
+  }
+}
 /* 탭 줄과 본문 사이 간격. 내 코디 본문(mt-8 = 32px)과 같게, 화면 폭과 상관없이 둔다 */
 .closet-page-tabs + .weave-layout > .weave-main {
   padding-top: var(--space-7);
