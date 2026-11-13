@@ -127,6 +127,11 @@ export function SignupEntry() {
             : '인증번호 받기'}
         </Button>
       </div>
+      {verification.error && verification.errorSource === 'email' && (
+        <p className="auth-inline-message auth-inline-message--error" role="alert">
+          {verification.error}
+        </p>
+      )}
       {verification.hasRequested && (
         <div className="auth-verification-fields">
           <div className="auth-email-row">
@@ -158,6 +163,11 @@ export function SignupEntry() {
               {verification.isVerified ? '인증 완료' : '인증 확인'}
             </Button>
           </div>
+          {verification.error && verification.errorSource === 'code' && (
+            <p className="auth-inline-message auth-inline-message--error" role="alert">
+              {verification.error}
+            </p>
+          )}
           <p className="auth-caption" aria-live="polite">
             {verification.isVerified
               ? verification.notice
@@ -201,11 +211,6 @@ export function SignupEntry() {
       <p className="auth-prompt">
         이미 계정이 있나요? <Link to="/login">로그인</Link>
       </p>
-      {verification.error && (
-        <p className="auth-inline-message auth-inline-message--error" role="alert">
-          {verification.error}
-        </p>
-      )}
       {error && (
         <p
           ref={errorMessage}
