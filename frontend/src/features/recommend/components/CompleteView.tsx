@@ -1,6 +1,7 @@
 import { FIT_OPTIONS } from '../../onboarding/model/options'
 import { SITUATION_OPTIONS, topStyleLabels } from '../../../shared/types/preferences'
 import { Button } from '../../../shared/ui/Button'
+import { ProductImage } from '../../../shared/ui/ProductImage'
 import { formatPrice } from '../../../shared/utils/formatPrice'
 import {
   BUDGET_OPTIONS,
@@ -79,15 +80,12 @@ export function CompleteView({
             const item = selected[step.category]!
             return (
               <li key={step.category} className="flex min-w-0 flex-col gap-3">
-                {item.imageUrl ? (
-                  <img
-                    src={item.imageUrl}
-                    alt={item.name}
-                    className="aspect-4/5 w-full object-cover"
-                  />
-                ) : (
-                  <div aria-hidden className="aspect-4/5 w-full bg-placeholder" />
-                )}
+                <ProductImage
+                  src={item.imageUrl}
+                  alt={item.name}
+                  className="aspect-4/5 w-full object-cover"
+                  fallback={<div aria-hidden className="aspect-4/5 w-full bg-placeholder" />}
+                />
                 <div className="min-w-0">
                   <p className="m-0 font-mono text-label-mono-small uppercase text-fg-muted">
                     {String(index + 1).padStart(2, '0')} · {step.category} · {step.label}

@@ -422,7 +422,7 @@ describe('단계별 추천', () => {
     vi.unstubAllGlobals()
   })
 
-  it('단벌 — 한 화면 이상 내려가면 [맨 위로] 가 보이고 누르면 맨 위로 간다 (S15P31A104-170)', async () => {
+  it('단벌 — 한 화면 이상 내려간 채로 위로 스크롤하면 [맨 위로] 가 보이고 누르면 맨 위로 간다 (S15P31A104-170)', async () => {
     vi.stubGlobal(
       'IntersectionObserver',
       class {
@@ -437,6 +437,12 @@ describe('단계별 추천', () => {
     await screen.findByText('옷1')
     expect(screen.queryByRole('button', { name: '맨 위로' })).toBeNull()
 
+    // 내려가는 동안엔 숨는다 (모바일에서 [담기] 를 가리지 않게, REC-TC-04)
+    Object.defineProperty(window, 'scrollY', { value: window.innerHeight * 2, configurable: true })
+    act(() => void window.dispatchEvent(new Event('scroll')))
+    expect(screen.queryByRole('button', { name: '맨 위로' })).toBeNull()
+
+    // 한 화면 이상 내려간 채로 위로 올리면 보인다
     Object.defineProperty(window, 'scrollY', { value: window.innerHeight + 1, configurable: true })
     act(() => void window.dispatchEvent(new Event('scroll')))
     fireEvent.click(screen.getByRole('button', { name: '맨 위로' }))

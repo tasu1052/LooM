@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { ProductImage } from '../../../shared/ui/ProductImage'
 import { cn } from '../../../shared/utils/cn'
 import { formatPrice } from '../../../shared/utils/formatPrice'
 import type { Feedback, RecommendItem } from '../types'
@@ -54,13 +55,11 @@ export function CandidateDetail({
         // 아주 낮은 화면에서만 사진이 최소 높이까지 줄어든 뒤 스크롤된다
         <div className="flex min-h-full flex-col">
           <div className="relative min-h-55 flex-1 bg-placeholder">
-            {item.imageUrl && (
-              <img
-                src={item.imageUrl}
-                alt={item.name}
-                className="absolute inset-0 size-full object-contain mix-blend-multiply"
-              />
-            )}
+            <ProductImage
+              src={item.imageUrl}
+              alt={item.name}
+              className="absolute inset-0 size-full object-contain mix-blend-multiply"
+            />
             <button
               type="button"
               aria-label="닫기"
