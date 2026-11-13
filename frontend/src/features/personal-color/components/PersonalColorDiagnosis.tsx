@@ -22,6 +22,10 @@ type CaptureView =
   | { name: 'camera' }
   | { name: 'preview'; image: Blob; source: 'camera' | 'upload' }
 
+// COLOR-01 계약(color.md): JPEG · PNG, 10MB 이하. 어기면 서버가 400 VALIDATION_ERROR 로 거부한다.
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png']
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024
+
 export function PersonalColorDiagnosis({
   onBack,
   onConfirm,
@@ -42,8 +46,14 @@ export function PersonalColorDiagnosis({
     const file = event.currentTarget.files?.[0]
     event.currentTarget.value = ''
     if (!file) return
-    if (!file.type.startsWith('image/')) {
-      setFileNotice('이미지 파일만 올릴 수 있어요.')
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      setFileNotice('JPEG · PNG 사진만 올릴 수 있어요. 다른 형식이면 변환해서 올려주세요.')
+      return
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      setFileNotice(
+        `사진이 너무 커요 (${(file.size / 1024 / 1024).toFixed(1)}MB). 10MB 이하 사진으로 올려주세요.`,
+      )
       return
     }
     setFileNotice('')
@@ -182,7 +192,7 @@ export function PersonalColorDiagnosis({
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/*"
+          accept="image/jpeg,image/png"
           className="sr-only"
           aria-label="진단용 사진 업로드"
           onChange={handleFileChange}
