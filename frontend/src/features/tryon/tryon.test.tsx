@@ -368,6 +368,29 @@ describe('TryOnPage', () => {
     vi.unstubAllGlobals()
   })
 
+  it('판매 종료 단품이 든 코디는 시작 · 코디 입기를 막고 안내한다 (S15P31A104-179)', async () => {
+    const sold = outfitOf(9)
+    sold.clothesList.top = { ...sold.clothesList.top, available: false }
+    fetchMock.mockResolvedValueOnce(
+      Response.json({
+        data: { items: [sold], page: 0, size: 100, totalElements: 1, totalPages: 1 },
+      }),
+    )
+    render(
+      <MemoryRouter initialEntries={['/try-on']}>
+        <TryOnPage />
+      </MemoryRouter>,
+    )
+    await screen.findByText(/코디 #9/)
+    expect(screen.getByRole('alert').textContent).toContain('판매 종료된 옷이 있어')
+    expect((screen.getByRole('button', { name: '착장 시작' }) as HTMLButtonElement).disabled).toBe(
+      true,
+    )
+    expect((screen.getByRole('button', { name: '코디 입기' }) as HTMLButtonElement).disabled).toBe(
+      true,
+    )
+  })
+
   it('코디가 없으면 옷장으로 보낸다 (S15P31A104-164)', async () => {
     fetchMock.mockResolvedValueOnce(
       Response.json({ data: { items: [], page: 0, size: 100, totalElements: 0, totalPages: 0 } }),

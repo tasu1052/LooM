@@ -23,8 +23,15 @@ export default function TryOnPage() {
   )
   const inSession =
     state.phase === 'connecting' || state.phase === 'waiting' || state.phase === 'live'
+  // 판매 종료 단품이 든 코디는 입히지 않는다 (S15P31A104-179, OUT-TC-09)
+  const unavailable =
+    outfit !== null && Object.values(outfit.clothesList).some((item) => !item.available)
   const canApply =
-    outfit !== null && inSession && !state.applying && state.appliedId !== outfit.outfitId
+    outfit !== null &&
+    !unavailable &&
+    inSession &&
+    !state.applying &&
+    state.appliedId !== outfit.outfitId
   const onLoaded = useCallback(
     (outfits: OutfitResponse[]) => {
       const initial = outfits.find((o) => o.outfitId === wanted) ?? outfits[0]
@@ -38,7 +45,7 @@ export default function TryOnPage() {
       <div className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
         <TryOnStage
           state={state}
-          canStart={outfit !== null}
+          canStart={outfit !== null && !unavailable}
           onStart={() => void start(outfit)}
           onStop={stop}
         />
@@ -49,6 +56,7 @@ export default function TryOnPage() {
             onSelect={select}
             onLoaded={onLoaded}
             canApply={canApply}
+            unavailable={unavailable}
             onApply={() => outfit && void sendOutfit(outfit)}
           />
         </aside>

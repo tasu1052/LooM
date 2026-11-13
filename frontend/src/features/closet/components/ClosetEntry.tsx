@@ -71,6 +71,20 @@ export function ClosetEntry() {
     })
   }
 
+  /** 옷장에서 지운 것은 내 코디 엮기에서도 뺀다 (S15P31A104-179, CLO-TC-05/06) */
+  function dropFromDraft(item: ClosetItem) {
+    setDraft((prev) => {
+      if (item.type === 'SET') return prev.fromSetId === item.closetEntryId ? EMPTY_DRAFT : prev
+      const slots = { ...prev.slots }
+      const hit = (Object.keys(slots) as Slot[]).filter(
+        (slot) => slots[slot]?.clothesId === item.clothes?.clothesId,
+      )
+      if (hit.length === 0) return prev
+      for (const slot of hit) delete slots[slot]
+      return { slots, fromSetId: null }
+    })
+  }
+
   async function handleDelete() {
     if (!pendingDelete) return
     setIsDeleting(true)
@@ -85,6 +99,7 @@ export function ClosetEntry() {
         return
       }
     }
+    dropFromDraft(pendingDelete)
     refetch()
     showToast({ message: '옷장에서 삭제했어요' })
     setIsDeleting(false)
@@ -106,8 +121,12 @@ export function ClosetEntry() {
           if (item.type === 'SINGLE') await deleteClosetClothes(item.closetEntryId)
           else await deleteClosetOutfit(item.closetEntryId)
         } catch (err) {
-          if (!(err instanceof ApiError && err.status === 404)) failed++
+          if (!(err instanceof ApiError && err.status === 404)) {
+            failed++
+            continue
+          }
         }
+        dropFromDraft(item)
       }
       showToast({ message: failed ? `${failed}개 항목을 삭제하지 못했어요.` : '전체 삭제했어요' })
     } catch (err) {
@@ -132,7 +151,7 @@ export function ClosetEntry() {
     // 왼쪽 목록 · 오른쪽 380px 패널 (단계별 추천과 같은 weave 배치, Figma 07)
     <section className="weave-layout mx-auto grid w-full max-w-[1328px] gap-10">
       <div className="weave-main flex min-w-0 flex-col gap-6">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex items-end justify-between gap-4">
           <TabList aria-label="옷장 보기">
             {CLOSET_TABS.map((tab) => (
               <Tab
@@ -146,24 +165,8 @@ export function ClosetEntry() {
               </Tab>
             ))}
           </TabList>
-          <div className="flex flex-wrap items-center gap-3">
-            {filter.type === 'SINGLE' && (
-              <>
-                <div role="group" aria-label="카테고리 필터" className="flex flex-wrap gap-2">
-                  {CATEGORY_CHIPS.map((chip) => (
-                    <Chip
-                      key={chip.label}
-                      selected={filter.category === chip.value}
-                      onClick={() => changeFilter({ ...filter, category: chip.value })}
-                    >
-                      {chip.label}
-                    </Chip>
-                  ))}
-                </div>
-                {/* 필터와 편집을 나누는 세로선 */}
-                <span aria-hidden className="h-5 w-px bg-line" />
-              </>
-            )}
+          {/* 편집은 탭 줄 오른쪽, 카테고리 칩은 아래 줄 — 좁은 화면에서 칩 줄이 꺾이지 않게 (S15P31A104-179) */}
+          <div className="flex items-center gap-3">
             {editing && (
               <Button
                 variant="secondary"
@@ -181,6 +184,19 @@ export function ClosetEntry() {
             </Chip>
           </div>
         </div>
+        {filter.type === 'SINGLE' && (
+          <div role="group" aria-label="카테고리 필터" className="-mt-2 flex flex-wrap gap-2">
+            {CATEGORY_CHIPS.map((chip) => (
+              <Chip
+                key={chip.label}
+                selected={filter.category === chip.value}
+                onClick={() => changeFilter({ ...filter, category: chip.value })}
+              >
+                {chip.label}
+              </Chip>
+            ))}
+          </div>
+        )}
         <div id="closet-items" role="tabpanel" className="flex flex-col gap-6">
           {error && (
             <div className="flex flex-col items-start gap-4">

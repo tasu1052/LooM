@@ -242,6 +242,99 @@ describe('나의 옷장', () => {
     expect(screen.queryByText('상의 · 셔츠')).toBeNull()
   })
 
+  it('담아둔 단벌 · 세트를 삭제하면 내 코디 엮기에서도 빠진다 (S15P31A104-179)', async () => {
+    const gone = new Set<string>()
+    stubApi((url, init) => {
+      if (url.startsWith('/api/outfits')) return page([])
+      if (url === '/api/closet?type=SINGLE&size=12')
+        return page(
+          [single(12, '셔츠'), single(13, '바지', 'BOTTOM')].filter(
+            (i) => !gone.has(`S${i.closetEntryId}`),
+          ),
+        )
+      if (url === '/api/closet?type=SET&size=12')
+        return page(
+          [set(7, { top: clothes(112, '셔츠') })].filter((i) => !gone.has(`T${i.closetEntryId}`)),
+        )
+      if (init?.method === 'DELETE') {
+        gone.add(`${url.includes('/clothes/') ? 'S' : 'T'}${url.split('/').pop()}`)
+        return new Response(null, { status: 204 })
+      }
+      return undefined
+    })
+    renderEntry()
+    const panel = within(screen.getByRole('complementary', { name: '내 코디 엮기' }))
+    fireEvent.click(await screen.findByRole('button', { name: '셔츠 코디에 담기' }))
+    fireEvent.click(screen.getByRole('button', { name: '바지 코디에 담기' }))
+    expect(panel.getByText('셔츠')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '편집' }))
+    fireEvent.click(screen.getByRole('button', { name: '셔츠 삭제' }))
+    fireEvent.click(screen.getByRole('button', { name: '삭제' }))
+    await screen.findByText('옷장에서 삭제했어요')
+    // 지운 단벌만 빠지고 나머지는 남는다
+    expect(panel.queryByText('셔츠')).toBeNull()
+    expect(panel.getByText('바지')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '완료' }))
+    fireEvent.click(screen.getByRole('tab', { name: '세트' }))
+    fireEvent.click(await screen.findByRole('button', { name: '세트 7 코디에 담기' }))
+    expect(panel.getByText('셔츠')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '편집' }))
+    fireEvent.click(screen.getByRole('button', { name: '세트 7 삭제' }))
+    fireEvent.click(screen.getByRole('button', { name: '삭제' }))
+    await screen.findByText('옷장에서 삭제했어요')
+    expect(panel.queryByText('셔츠')).toBeNull()
+    expect(panel.getByText('옷장에서 옷을 눌러 담아주세요')).toBeTruthy()
+  })
+
+  it('패널과 무관한 단벌을 지워도 담아둔 세트의 유래(IN OUTFIT)는 남는다', async () => {
+    stubApi((url, init) => {
+      if (url.startsWith('/api/outfits')) return page([])
+      if (url === '/api/closet?type=SINGLE&size=12') return page([single(13, '바지', 'BOTTOM')])
+      if (url === '/api/closet?type=SET&size=12')
+        return page([set(7, { top: clothes(112, '셔츠') })])
+      if (init?.method === 'DELETE') return new Response(null, { status: 204 })
+      return undefined
+    })
+    renderEntry()
+    fireEvent.click(await screen.findByRole('tab', { name: '세트' }))
+    fireEvent.click(await screen.findByRole('button', { name: '세트 7 코디에 담기' }))
+    fireEvent.click(screen.getByRole('tab', { name: '단벌' }))
+    await screen.findByRole('button', { name: '바지 코디에 담기' })
+    fireEvent.click(screen.getByRole('button', { name: '편집' }))
+    fireEvent.click(screen.getByRole('button', { name: '바지 삭제' }))
+    fireEvent.click(screen.getByRole('button', { name: '삭제' }))
+    await screen.findByText('옷장에서 삭제했어요')
+    fireEvent.click(screen.getByRole('button', { name: '완료' }))
+    fireEvent.click(screen.getByRole('tab', { name: '세트' }))
+    const outfit = await screen.findByRole('button', { name: '세트 7 코디에 담기' })
+    expect(outfit.getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('전체 삭제에서 실패한 항목은 내 코디 엮기에 남는다', async () => {
+    stubApi((url, init) => {
+      if (url.startsWith('/api/outfits')) return page([])
+      if (url === '/api/closet?type=SINGLE&size=12')
+        return page([single(12, '셔츠'), single(13, '바지', 'BOTTOM')])
+      if (url === '/api/closet/clothes/12' && init?.method === 'DELETE')
+        return new Response(null, { status: 204 })
+      if (url === '/api/closet/clothes/13' && init?.method === 'DELETE')
+        return new Response(null, { status: 500 })
+      return undefined
+    })
+    renderEntry()
+    const panel = within(screen.getByRole('complementary', { name: '내 코디 엮기' }))
+    fireEvent.click(await screen.findByRole('button', { name: '셔츠 코디에 담기' }))
+    fireEvent.click(screen.getByRole('button', { name: '바지 코디에 담기' }))
+    fireEvent.click(screen.getByRole('button', { name: '편집' }))
+    fireEvent.click(screen.getByRole('button', { name: '전체 삭제' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '전체 삭제' }))
+    await screen.findByText('1개 항목을 삭제하지 못했어요.')
+    expect(panel.queryByText('셔츠')).toBeNull()
+    expect(panel.getByText('바지')).toBeTruthy()
+  })
+
   it('페이지네이션 — 다음 페이지로 가면 현재 페이지 것만 보여준다', async () => {
     stubApi((url) => {
       if (url.startsWith('/api/outfits')) return page([])
