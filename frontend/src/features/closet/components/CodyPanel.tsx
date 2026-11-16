@@ -83,7 +83,8 @@ export function CodyPanel({ draft, onRemoveSlot, onReset }: Props) {
                 item={clothes.available ? (clothes.name ?? '') : '판매 종료'}
                 src={clothes.imageUrl}
                 alt={clothes.name ?? ''}
-                onClear={() => onRemoveSlot(slot)}
+                // 세트를 담은 동안은 빼기 없음 — 세트는 통째로만 저장한다 (S15P31A104-181)
+                onClear={draft.fromSetId === null ? () => onRemoveSlot(slot) : undefined}
               />
             </li>
           )
