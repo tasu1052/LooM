@@ -436,6 +436,29 @@ describe('나의 옷장', () => {
     expect(JSON.parse(String(post[1]?.body))).toEqual({ clothesList: { outer: 112 } })
   })
 
+  it('세트를 담은 동안은 슬롯 빼기가 없고 단벌 클릭도 무시한다 (S15P31A104-181)', async () => {
+    stubApi((url) => {
+      if (url.startsWith('/api/outfits')) return page([])
+      if (url === '/api/closet?type=SINGLE&size=12') return page([single(13, '바지', 'BOTTOM')])
+      if (url === '/api/closet?type=SET&size=12')
+        return page([set(7, { top: clothes(112, '셔츠') })])
+      return undefined
+    })
+    renderEntry()
+    const panel = within(screen.getByRole('complementary', { name: '내 코디 엮기' }))
+    fireEvent.click(await screen.findByRole('tab', { name: '세트' }))
+    fireEvent.click(await screen.findByRole('button', { name: '세트 7 코디에 담기' }))
+    expect(panel.getByText('셔츠')).toBeTruthy()
+    expect(panel.queryByRole('button', { name: /제거$/ })).toBeNull()
+    fireEvent.click(screen.getByRole('tab', { name: '단벌' }))
+    fireEvent.click(await screen.findByRole('button', { name: '바지 코디에 담기' }))
+    expect(panel.queryByText('바지')).toBeNull()
+    expect(panel.getByText('셔츠')).toBeTruthy()
+    fireEvent.click(screen.getByRole('tab', { name: '세트' }))
+    fireEvent.click(await screen.findByRole('button', { name: '세트 7 코디에 담기' }))
+    expect(panel.queryByText('셔츠')).toBeNull()
+  })
+
   it('세트를 그대로 담아 저장하면 유래(closetOutfitId)로 생성한다 (#76)', async () => {
     stubApi((url, init) => {
       if (url === '/api/outfits' && init?.method === 'POST')

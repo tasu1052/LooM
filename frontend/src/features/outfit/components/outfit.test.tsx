@@ -156,6 +156,46 @@ describe('코디 목록 · 상세', () => {
     expect(left.map((row) => row.getAttribute('href'))).toEqual(['/outfits/5'])
   })
 
+  it('상세의 [담기] 는 CLOSET-02 로 옷장에 넣고, 이미 있으면(409) 도 ✓ 담음 (S15P31A104-181)', async () => {
+    fetchMock
+      .mockResolvedValueOnce(Response.json({ data: outfit(5) }))
+      .mockResolvedValueOnce(Response.json({ data: { closetClothesId: 9 } }, { status: 201 }))
+    render(
+      <MemoryRouter>
+        <ToastProvider>
+          <OutfitDetail outfitId={5} />
+        </ToastProvider>
+      </MemoryRouter>,
+    )
+    const add = await screen.findByRole('button', { name: '셔츠 옷장에 담기' })
+    // 판매 종료 옷은 담기 없음
+    expect(screen.queryByRole('button', { name: '슬랙스 옷장에 담기' })).toBeNull()
+    fireEvent.click(add)
+    expect(await screen.findByText('옷장에 담았어요')).toBeTruthy()
+    expect(url(1)).toBe('/api/closet/clothes')
+    expect(body(1)).toEqual({ clothesId: 1 })
+    expect(add.textContent).toBe('✓ 담음')
+    expect((add as HTMLButtonElement).disabled).toBe(true)
+    cleanup()
+
+    fetchMock
+      .mockResolvedValueOnce(Response.json({ data: outfit(5) }))
+      .mockResolvedValueOnce(
+        Response.json({ error: { code: 'ALREADY_SAVED', message: '이미' } }, { status: 409 }),
+      )
+    render(
+      <MemoryRouter>
+        <ToastProvider>
+          <OutfitDetail outfitId={5} />
+        </ToastProvider>
+      </MemoryRouter>,
+    )
+    const again = await screen.findByRole('button', { name: '셔츠 옷장에 담기' })
+    fireEvent.click(again)
+    expect(await screen.findByText('이미 옷장에 있어요')).toBeTruthy()
+    expect(again.textContent).toBe('✓ 담음')
+  })
+
   it('상세에서 삭제를 확인하면 OUTFIT-05 를 부르고 목록으로 간다', async () => {
     fetchMock
       .mockResolvedValueOnce(Response.json({ data: outfit(5) }))

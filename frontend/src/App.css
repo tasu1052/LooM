@@ -309,3 +309,34 @@
     stroke-dashoffset: 0;
   }
 }
+/* 세트 추천 순서 정하기: 순서 · 프리셋 · 아우터 토글 때 실을 지웠다가 위에서부터 다시 그린다.
+   dash(pathLength) 로 그리면 preserveAspectRatio=none + non-scaling-stroke 에서 화면이 클수록 dash 가
+   실 길이보다 짧아져 아래가 비므로, 위→아래로 걷어 내는 clip-path 로 그린다. 끝나면 clip 이 없어진다(backwards).
+   음수 inset 은 굵기만큼 바깥으로 — 휘어진 끝의 실이 잘리지 않게 */
+.order-thread {
+  animation: order-thread-draw 0.7s cubic-bezier(0.6, 0, 0.2, 1) backwards;
+}
+@keyframes order-thread-draw {
+  from {
+    clip-path: inset(-10px -10px 100% -10px);
+  }
+  to {
+    clip-path: inset(-10px -10px -10px -10px);
+  }
+}
+/* 실이 닿는 순간 점(매듭)이 맺힌다 (지연은 인라인 style — 실이 그 높이에 닿는 시각) */
+.order-knot {
+  animation: order-knot-tie 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+}
+@keyframes order-knot-tie {
+  from {
+    opacity: 0;
+    scale: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .order-thread,
+  .order-knot {
+    animation: none;
+  }
+}
