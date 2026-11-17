@@ -15,7 +15,7 @@ import org.springframework.web.client.RestClientException;
 @Component
 public class DecartTokenClient {
     private static final int TOKEN_TTL_SECONDS = 30;
-    private static final int MAX_SESSION_SECONDS = 30;
+    private static final int MAX_SESSION_SECONDS = 60;
     private final RestClient client;
     private final String apiKey;
     private final Clock clock;
