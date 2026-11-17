@@ -17,7 +17,7 @@ class DecartTokenClientTest {
     @Test
     void requestsProviderLimitAndFailsClosedWhenNotConfirmed() throws Exception {
         var request = new AtomicReference<String>();
-        var limit = new AtomicReference<String>("30");
+        var limit = new AtomicReference<String>("60");
         var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext(
                 "/v1/client/tokens",
@@ -48,9 +48,9 @@ class DecartTokenClientTest {
             var json = new ObjectMapper().readTree(request.get());
             assertEquals(30, json.path("expiresIn").asInt());
             assertEquals(
-                    30,
+                    60,
                     json.path("constraints").path("realtime").path("maxSessionDuration").asInt());
-            limit.set("31");
+            limit.set("30");
             assertThrows(BusinessException.class, client::issue);
         } finally {
             server.stop(0);

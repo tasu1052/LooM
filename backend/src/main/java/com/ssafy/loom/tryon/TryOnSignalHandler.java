@@ -71,7 +71,7 @@ public class TryOnSignalHandler extends TextWebSocketHandler {
                 Executors.newScheduledThreadPool(2),
                 new ThreadPoolExecutor(4, 4, 0, TimeUnit.SECONDS, new ArrayBlockingQueue<>(64)),
                 wsUrl,
-                Duration.ofSeconds(30));
+                Duration.ofSeconds(60));
     }
 
     TryOnSignalHandler(
