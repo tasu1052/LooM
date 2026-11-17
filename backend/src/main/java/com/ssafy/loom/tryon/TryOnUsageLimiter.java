@@ -27,8 +27,8 @@ public class TryOnUsageLimiter {
     static final String ACTIVE_PREFIX = "tryon:active:";
     static final String DAILY_PREFIX = "tryon:daily:";
 
-    /** 세션 30초(#80) + 인증 대기 · 종료 여유. 정상 종료 때는 바로 지운다 */
-    static final Duration ACTIVE_TTL = Duration.ofSeconds(40);
+    /** 세션 60초(#80 · S15P31A104-187) + 인증 대기 · 종료 여유. 정상 종료 때는 바로 지운다 */
+    static final Duration ACTIVE_TTL = Duration.ofSeconds(70);
 
     private static final Duration DAILY_TTL = Duration.ofDays(2);
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
