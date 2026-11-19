@@ -318,7 +318,8 @@ describe('TryOnPage', () => {
         <TryOnPage />
       </MemoryRouter>,
     )
-    expect((await screen.findByText(/코디 #5/)).textContent).toContain('2 / 3')
+    // 목록 #7 · #5 · #3 중 #5 = 두 번째
+    expect(await screen.findByText('2 / 3')).toBeTruthy()
     expect((screen.getByRole('button', { name: '착장 시작' }) as HTMLButtonElement).disabled).toBe(
       false,
     )
@@ -352,34 +353,35 @@ describe('TryOnPage', () => {
         <TryOnPage />
       </MemoryRouter>,
     )
-    await screen.findByText(/코디 #5/)
+    await screen.findByText('1 / 2') // #5
     fireEvent.click(screen.getByRole('button', { name: '착장 시작' }))
     expect(
       await screen.findByText('코디 이미지를 불러오지 못했어요. 다른 코디를 골라주세요.'),
     ).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '다음 코디' }))
-    expect(screen.getByText(/코디 #3/)).toBeTruthy()
+    expect(screen.getByText('2 / 2')).toBeTruthy() // #3
     vi.unstubAllGlobals()
   })
 
-  it('‹ › 버튼과 ← → 키로 한 장씩 넘기고, 끝에서는 버튼이 꺼진다', async () => {
+  it('‹ › 버튼과 ← → 키로 한 장씩 넘기고, 끝에서는 처음으로 돈다', async () => {
     render(
       <MemoryRouter initialEntries={['/try-on?outfitId=5']}>
         <TryOnPage />
       </MemoryRouter>,
     )
-    await screen.findByText(/코디 #5/)
-    const next = screen.getByRole('button', { name: '다음 코디' }) as HTMLButtonElement
-    const prev = screen.getByRole('button', { name: '이전 코디' }) as HTMLButtonElement
+    await screen.findByText('2 / 3')
+    const next = screen.getByRole('button', { name: '다음 코디' })
+    const prev = screen.getByRole('button', { name: '이전 코디' })
 
     fireEvent.click(next)
-    expect(screen.getByText(/코디 #3/).textContent).toContain('3 / 3')
-    expect(next.disabled).toBe(true)
+    expect(screen.getByText('3 / 3')).toBeTruthy()
+    fireEvent.click(next) // 마지막 → 처음
+    expect(screen.getByText('1 / 3')).toBeTruthy()
 
-    fireEvent.keyDown(document, { key: 'ArrowLeft' })
-    fireEvent.keyDown(document, { key: 'ArrowLeft' })
-    expect(screen.getByText(/코디 #7/).textContent).toContain('1 / 3')
-    expect(prev.disabled).toBe(true)
+    fireEvent.keyDown(document, { key: 'ArrowLeft' }) // 처음 → 마지막
+    expect(screen.getByText('3 / 3')).toBeTruthy()
+    fireEvent.click(prev)
+    expect(screen.getByText('2 / 3')).toBeTruthy()
   })
 
   it('‹ › 는 미리보기만, [코디 입기] 를 눌러야 set_image 를 보낸다 (S15P31A104-153)', async () => {
@@ -395,8 +397,8 @@ describe('TryOnPage', () => {
         <TryOnPage />
       </MemoryRouter>,
     )
-    await screen.findByText(/코디 #5/)
-    const apply = screen.getByRole('button', { name: '코디 입기' }) as HTMLButtonElement
+    await screen.findByText('2 / 3') // #5
+    const apply = screen.getByRole('button', { name: '이 코디 입기' }) as HTMLButtonElement
     expect(apply.disabled).toBe(true) // 세션 전
 
     fireEvent.click(screen.getByRole('button', { name: '착장 시작' }))
@@ -411,7 +413,7 @@ describe('TryOnPage', () => {
     expect(apply.disabled).toBe(true) // 같은 코디
 
     fireEvent.click(screen.getByRole('button', { name: '다음 코디' }))
-    expect(screen.getByText(/코디 #3/)).toBeTruthy()
+    expect(screen.getByText('3 / 3')).toBeTruthy() // #3
     expect(apply.disabled).toBe(false)
     expect(sent()).toHaveLength(1) // 넘기기만으론 안 보냄
 
@@ -440,14 +442,14 @@ describe('TryOnPage', () => {
         <TryOnPage />
       </MemoryRouter>,
     )
-    await screen.findByText(/코디 #9/)
+    await screen.findByText('1 / 1')
     expect(screen.getByRole('alert').textContent).toContain('판매 종료된 옷이 있어')
     expect((screen.getByRole('button', { name: '착장 시작' }) as HTMLButtonElement).disabled).toBe(
       true,
     )
-    expect((screen.getByRole('button', { name: '코디 입기' }) as HTMLButtonElement).disabled).toBe(
-      true,
-    )
+    expect(
+      (screen.getByRole('button', { name: '이 코디 입기' }) as HTMLButtonElement).disabled,
+    ).toBe(true)
   })
 
   it('코디가 없으면 옷장으로 보낸다 (S15P31A104-164)', async () => {
