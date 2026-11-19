@@ -95,7 +95,7 @@ export function TryOnStage({ state, canStart, onStart, onStop }: Props) {
         )}
       </div>
       <p className="text-body-small text-fg-muted">
-        한 번에 최대 60초, 웹캠 영상은 저장하지 않아요. 끊기면 자동으로 다시 연결하지 않아요.
+        한 번에 최대 60초 동안 실시간 착장을 확인할 수 있어요.
       </p>
     </div>
   )
