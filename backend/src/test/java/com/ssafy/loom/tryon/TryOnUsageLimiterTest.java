@@ -43,7 +43,7 @@ class TryOnUsageLimiterTest {
 
         assertThat(limiter.admit(USER, "a")).isEqualTo(Admission.OK);
         assertThat(limiter.admit(USER, "b")).isEqualTo(Admission.ALREADY_ACTIVE);
-        assertThat(redis.getExpire(TryOnUsageLimiter.ACTIVE_PREFIX + USER)).isBetween(1L, 70L);
+        assertThat(redis.getExpire(TryOnUsageLimiter.ACTIVE_PREFIX + USER)).isBetween(1L, 130L);
 
         limiter.release(USER, "a");
         assertThat(limiter.admit(USER, "b")).isEqualTo(Admission.OK);

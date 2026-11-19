@@ -46,7 +46,7 @@ class TryOnSignalHandlerTest {
                                     timer,
                                     executor,
                                     "ws://example.com/v1/stream",
-                                    Duration.ofSeconds(60)));
+                                    Duration.ofSeconds(120)));
         } finally {
             timer.shutdownNow();
             executor.shutdownNow();
@@ -118,7 +118,7 @@ class TryOnSignalHandlerTest {
                         Executors.newScheduledThreadPool(1),
                         Executors.newSingleThreadExecutor(),
                         "ws://127.0.0.1:1234/v1/stream",
-                        Duration.ofSeconds(60));
+                        Duration.ofSeconds(120));
         try {
             handler.afterConnectionEstablished(socket);
             handler.handleTextMessage(
@@ -161,7 +161,7 @@ class TryOnSignalHandlerTest {
                         Executors.newScheduledThreadPool(1),
                         Executors.newSingleThreadExecutor(),
                         "ws://127.0.0.1:1234/v1/stream",
-                        Duration.ofSeconds(60));
+                        Duration.ofSeconds(120));
         try {
             handler.afterConnectionEstablished(socket);
             handler.handleTextMessage(
@@ -213,7 +213,7 @@ class TryOnSignalHandlerTest {
                         Executors.newScheduledThreadPool(1),
                         Executors.newSingleThreadExecutor(),
                         "ws://127.0.0.1:1234/v1/stream",
-                        Duration.ofSeconds(60));
+                        Duration.ofSeconds(120));
         try {
             handler.afterConnectionEstablished(socket);
             handler.handleTextMessage(
@@ -250,7 +250,7 @@ class TryOnSignalHandlerTest {
                         Executors.newScheduledThreadPool(1),
                         Executors.newSingleThreadExecutor(),
                         "ws://127.0.0.1:1234/v1/stream",
-                        Duration.ofSeconds(60));
+                        Duration.ofSeconds(120));
         try {
             handler.afterConnectionEstablished(socket);
             handler.handleTextMessage(
@@ -293,7 +293,7 @@ class TryOnSignalHandlerTest {
                 Executors.newScheduledThreadPool(1),
                 Executors.newSingleThreadExecutor(),
                 "ws://127.0.0.1:1234/v1/stream",
-                Duration.ofSeconds(60));
+                Duration.ofSeconds(120));
     }
 
     private WebSocketSession openSocket(TryOnSignalHandler handler, String id) throws Exception {

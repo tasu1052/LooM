@@ -5,7 +5,7 @@ import { Room, RoomEvent, Track } from 'livekit-client'
  * 연결 직후 livekit_join 을 보내며 끊기면 자동 재연결해서 BE 프록시 계약(authenticate 선행 · ready 전 침묵 · 재연결 금지 #77)과 맞지 않는다.
  *
  * 흐름: WS 열림 → authenticate → ready → livekit_join → livekit_room_info → LiveKit 룸 join + 웹캠 publish → set_image
- * BE 가 인증 후 60초에 WS 를 닫으면 룸 · 웹캠을 정리하고 끝난다. 재연결 없음.
+ * BE 가 인증 후 120초에 WS 를 닫으면 룸 · 웹캠을 정리하고 끝난다. 재연결 없음.
  */
 export type TryOnStatus = 'connecting' | 'waiting' | 'live' | 'ended' | 'error'
 

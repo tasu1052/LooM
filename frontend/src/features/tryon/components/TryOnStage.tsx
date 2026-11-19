@@ -95,7 +95,7 @@ export function TryOnStage({ state, canStart, onStart, onStop }: Props) {
         )}
       </div>
       <p className="text-body-small text-fg-muted">
-        한 번에 최대 60초 동안 실시간 착장을 확인할 수 있어요.
+        한 번에 최대 120초 동안 실시간 착장을 확인할 수 있어요.
       </p>
     </div>
   )
