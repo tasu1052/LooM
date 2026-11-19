@@ -36,7 +36,8 @@ export function TryOnStage({ state, canStart, onStart, onStop }: Props) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="relative aspect-video w-full overflow-hidden border border-line-strong bg-sunken">
+      {/* 화면 높이가 낮으면 버튼이 밀려나지 않게 높이 기준으로 너비를 제한 */}
+      <div className="relative mx-auto aspect-video w-full max-w-[calc((100dvh-16rem)*16/9)] overflow-hidden border border-line-strong bg-sunken">
         {/* 원격 영상은 원본 방향, 내 미리보기만 거울처럼 */}
         <video
           ref={videoRef}

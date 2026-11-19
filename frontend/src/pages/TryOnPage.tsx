@@ -41,8 +41,8 @@ export default function TryOnPage() {
   )
 
   return (
-    <PageFrame title="실시간 착장">
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
+    <PageFrame title="실시간 착장" wide>
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <TryOnStage
           state={state}
           canStart={outfit !== null && !unavailable}
