@@ -4,24 +4,20 @@ export const FIT_OPTIONS: {
   value: Fit
   label: string
   description: string
-  silhouette: string
 }[] = [
   {
     value: 'SLIM',
     label: '슬림핏',
-    description: '몸에 맞게 떨어지는',
-    silhouette: 'w-18',
+    description: '몸선에 붙는 · 여유 거의 없음',
   },
   {
     value: 'STANDARD',
     label: '정핏',
-    description: '적당히 여유 있는',
-    silhouette: 'w-24',
+    description: '주먹 하나 정도 여유',
   },
   {
     value: 'OVER',
     label: '오버핏',
-    description: '실루엣이 넉넉한',
-    silhouette: 'w-36',
+    description: '품이 넓고 어깨선이 내려옴',
   },
 ]
