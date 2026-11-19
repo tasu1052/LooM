@@ -10,6 +10,7 @@ import { OnboardingLayout } from './OnboardingLayout'
 import { LookSelection } from './LookSelection'
 import { MIN_LOOKS, saveOnboarding } from '../api'
 import { FIT_OPTIONS } from '../model/options'
+import { FitFigure } from './FitFigure'
 import {
   readOnboardingDraft,
   resetOnboardingDraft,
@@ -156,7 +157,7 @@ export function OnboardingEntry({ renderPersonalColorStep }: OnboardingEntryProp
           className="mt-12 flex flex-1 flex-col justify-between gap-10 lg:mt-14"
           onSubmit={handleContinue}
         >
-          <div className="flex flex-col gap-10">
+          <div className="flex flex-col gap-14">
             <section className="grid gap-3">
               <h2 className="flex items-center gap-3 text-ui-field-label text-fg">
                 키 · 몸무게{' '}
@@ -202,12 +203,9 @@ export function OnboardingEntry({ renderPersonalColorStep }: OnboardingEntryProp
                       onChange={() => updateDraft('fit', option.value)}
                       required
                     />
-                    <span className="flex h-full min-w-0 flex-col gap-2 border border-line bg-surface p-2 sm:gap-3 sm:p-3 transition-colors peer-checked:outline peer-checked:outline-2 peer-checked:outline-accent peer-checked:outline-offset-1 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-accent peer-focus-visible:outline-offset-1">
-                      <span className="flex h-28 items-end justify-center overflow-hidden bg-sunken pt-4">
-                        <span
-                          aria-hidden="true"
-                          className={`h-23 border-x border-t border-line-strong ${option.silhouette}`}
-                        />
+                    <span className="flex h-full min-w-0 flex-col gap-2 border border-line bg-surface p-4 sm:gap-3 sm:p-6 transition-colors peer-checked:outline peer-checked:outline-2 peer-checked:outline-accent peer-checked:outline-offset-1 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-accent peer-focus-visible:outline-offset-1">
+                      <span className="flex justify-center bg-sunken py-3">
+                        <FitFigure fit={option.value} />
                       </span>
                       <span className="flex flex-wrap items-center justify-between gap-x-2">
                         <span className="text-title-default text-fg">{option.label}</span>
