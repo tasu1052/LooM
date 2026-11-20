@@ -56,11 +56,6 @@ export function TryOnStage({ state, canStart, onStart, onStop }: Props) {
             {state.queue && ` 대기 ${state.queue.position}/${state.queue.size}`}
           </p>
         )}
-        {state.remaining !== null && (
-          <p className="absolute top-3 right-3 font-mono text-label-mono-small text-fg bg-surface/80 px-2 py-1">
-            {state.remaining}s
-          </p>
-        )}
         {phase === 'live' && (
           <p className="absolute top-3 left-3 font-mono text-label-mono-small text-fg bg-surface/80 px-2 py-1">
             LIVE {state.seconds}s

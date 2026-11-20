@@ -252,7 +252,6 @@ describe('TryOnStage', () => {
       : '연결이 끊겼어요.',
     queue: null,
     seconds: 0,
-    remaining: null,
     imageNotice: '',
     appliedId: null,
     applying: false,
