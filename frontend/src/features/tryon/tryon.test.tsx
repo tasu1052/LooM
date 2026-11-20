@@ -127,7 +127,7 @@ describe('TryOnSession (TRYON-01 시그널링)', () => {
     ])
   })
 
-  it('BE 가 60초에 닫으면 룸 · 웹캠을 정리하고 ended, 새 소켓을 만들지 않는다 (#77)', async () => {
+  it('BE 가 120초에 닫으면 룸 · 웹캠을 정리하고 ended, 새 소켓을 만들지 않는다 (#77)', async () => {
     const { events, room, media, socket } = startSession()
     socket.open()
     socket.push({ type: 'ready' })

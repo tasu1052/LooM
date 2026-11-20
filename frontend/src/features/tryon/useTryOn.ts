@@ -22,7 +22,7 @@ export type TryOnState = {
   message: string
   queue: { position: number; size: number } | null
   seconds: number
-  /** 인증(ready) 후 남은 초. BE 가 60초에 닫는다 (#80 · S15P31A104-187) */
+  /** 인증(ready) 후 남은 초. BE 가 120초에 닫는다 (#80 · #105) */
   remaining: number | null
   imageNotice: string
   /** 지금 세션에 적용된(set_image 보낸) 코디. 세션 끝나면 null */
@@ -35,7 +35,7 @@ export type TryOnState = {
   dailyLimited: boolean
 }
 
-const SESSION_SECONDS = 60
+const SESSION_SECONDS = 120
 const idle: TryOnState = {
   phase: 'idle',
   message: '',
@@ -80,7 +80,7 @@ export function useTryOn() {
   const handleEvent = useCallback((event: TryOnEvent) => {
     // 부수효과는 setState 업데이터 밖에서 (StrictMode 가 업데이터를 두 번 부른다)
     if (event.type === 'status' && event.status === 'waiting') {
-      // ready = 인증 완료. BE 의 60초는 인증 처리 시점부터라 Decart 연결 시간만큼 실제보다 늦게 표시된다. 안내용 추정치 (#80)
+      // ready = 인증 완료. BE 의 120초는 인증 처리 시점부터라 Decart 연결 시간만큼 실제보다 늦게 표시된다. 안내용 추정치 (#80)
       clearTimer()
       timerRef.current = setInterval(
         () =>
