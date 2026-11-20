@@ -10,7 +10,7 @@ import { PageFrame } from '../shared/ui/PageFrame'
 export default function TryOnPage() {
   const [params, setParams] = useSearchParams()
   const [outfit, setOutfit] = useState<OutfitResponse | null>(null)
-  const { state, start, stop, sendOutfit } = useTryOn()
+  const { state, openCamera, start, stop, sendOutfit } = useTryOn()
   const wanted = Number(params.get('outfitId'))
 
   // ‹ › 는 보는 코디만 바꾼다. 적용은 [코디 입기] (S15P31A104-153)
@@ -46,6 +46,7 @@ export default function TryOnPage() {
         <TryOnStage
           state={state}
           canStart={outfit !== null && !unavailable}
+          onOpenCamera={() => void openCamera()}
           onStart={() => void start(outfit)}
           onStop={stop}
         />

@@ -5,6 +5,9 @@ import type { TryOnState } from '../useTryOn'
 type Props = {
   state: TryOnState
   canStart: boolean
+  /** 웹캠만 켠다 (착장 서버 연결 없음) */
+  onOpenCamera: () => void
+  /** 착장 서버 연결 + 코디 입히기 */
   onStart: () => void
   onStop: () => void
 }
@@ -13,10 +16,11 @@ const STATUS_TEXT: Partial<Record<TryOnState['phase'], string>> = {
   camera: '카메라를 켜고 있어요…',
   connecting: '착장 서버에 연결하고 있어요…',
   waiting: '착장 영상을 준비하고 있어요…',
+  preview: '전신이 보이게 자리를 잡고 [착장 시작]을 눌러 주세요',
 }
 
 /** 왼쪽 무대: 원격 착장 영상(없으면 내 웹캠 미리보기) + 상태 · 남은 시간 · 시작/종료 */
-export function TryOnStage({ state, canStart, onStart, onStop }: Props) {
+export function TryOnStage({ state, canStart, onOpenCamera, onStart, onStop }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const { phase, remoteTrack, localStream } = state
 
@@ -33,6 +37,7 @@ export function TryOnStage({ state, canStart, onStart, onStop }: Props) {
     phase === 'camera' || phase === 'connecting' || phase === 'waiting' || phase === 'live'
   const finished = phase === 'ended' || phase === 'error'
   const blocked = phase === 'insecure' || phase === 'unsupported' || phase === 'camera-denied'
+  const preview = phase === 'preview'
 
   return (
     <div className="flex flex-col gap-4">
@@ -77,13 +82,19 @@ export function TryOnStage({ state, canStart, onStart, onStop }: Props) {
           {state.imageNotice}
         </p>
       )}
+      {/* 처음엔 [카메라 켜기] 로 위치만 잡고, [착장 시작] 부터 착장 서버에 연결한다 (S15P31A104-190) */}
       <div className="flex flex-wrap gap-3">
-        {!running && (
+        {!running && !preview && !finished && (
+          <Button size="lg" onClick={onOpenCamera} disabled={state.dailyLimited}>
+            카메라 켜기
+          </Button>
+        )}
+        {(preview || finished) && (
           <Button size="lg" onClick={onStart} disabled={!canStart || state.dailyLimited}>
             {finished ? '다시 시작' : '착장 시작'}
           </Button>
         )}
-        {running && (
+        {(running || preview) && (
           <Button size="lg" variant="secondary" onClick={onStop}>
             끝내기
           </Button>
