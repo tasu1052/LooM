@@ -134,7 +134,7 @@ Method/URI → Request/Response/ErrorCode 영향 확인 → 이 문서 · `docs/
 | OUTFIT-05 | 코디 삭제 (hard, 연쇄 없음) | `DELETE` | `/outfits/{outfitId}` | O | 진행 중 |
 | COLOR-01 | 진단 접수 (사진 업로드, 202) | `POST` | `/personal-color/diagnoses` | O | 진행 중 |
 | COLOR-02 | 진단 상태/결과 조회 (폴링) | `GET` | `/personal-color/diagnoses/{diagnosisId}` | O | 진행 중 |
-| TRYON-01 | 착장 시그널링 프록시, 인증 후 60초 종료 (#80 · #104) | `WS` | `/try-on/signal` | O | 진행 중 |
+| TRYON-01 | 착장 시그널링 프록시, 인증 후 120초 종료 (#80 · #105) | `WS` | `/try-on/signal` | O | 진행 중 |
 
 ### 제거·보류 (구 목록 대비)
 

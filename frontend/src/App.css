@@ -241,6 +241,9 @@
   max-width: 1120px;
   margin: auto;
 }
+.page-frame--wide {
+  max-width: 1440px;
+}
 .page-frame h1 {
   margin-bottom: 16px;
   font-size: 36px;
