@@ -22,8 +22,6 @@ export type TryOnState = {
   message: string
   queue: { position: number; size: number } | null
   seconds: number
-  /** 인증(ready) 후 남은 초. BE 가 120초에 닫는다 (#80 · #105) */
-  remaining: number | null
   imageNotice: string
   /** 지금 세션에 적용된(set_image 보낸) 코디. 세션 끝나면 null */
   appliedId: number | null
@@ -35,13 +33,11 @@ export type TryOnState = {
   dailyLimited: boolean
 }
 
-const SESSION_SECONDS = 120
 const idle: TryOnState = {
   phase: 'idle',
   message: '',
   queue: null,
   seconds: 0,
-  remaining: null,
   imageNotice: '',
   appliedId: null,
   applying: false,
@@ -65,42 +61,26 @@ function cameraMessage(error: unknown) {
 export function useTryOn() {
   const [state, setState] = useState<TryOnState>(idle)
   const sessionRef = useRef<TryOnSession | null>(null)
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const outfitRef = useRef<OutfitResponse | null>(null)
   /** 권한 프롬프트 대기 중 화면을 떠나거나 [끝내기] 를 누르면 세운다 */
   const cancelledRef = useRef(false)
   /** start() 가 최신 값을 보도록 state.dailyLimited 를 따라간다 */
   const dailyLimitedRef = useRef(false)
 
-  const clearTimer = () => {
-    if (timerRef.current) clearInterval(timerRef.current)
-    timerRef.current = null
-  }
-
   const handleEvent = useCallback((event: TryOnEvent) => {
     // 부수효과는 setState 업데이터 밖에서 (StrictMode 가 업데이터를 두 번 부른다)
     if (event.type === 'status' && event.status === 'waiting') {
-      // ready = 인증 완료. BE 의 120초는 인증 처리 시점부터라 Decart 연결 시간만큼 실제보다 늦게 표시된다. 안내용 추정치 (#80)
-      clearTimer()
-      timerRef.current = setInterval(
-        () =>
-          setState((s) =>
-            s.remaining === null || s.remaining <= 0 ? s : { ...s, remaining: s.remaining - 1 },
-          ),
-        1000,
-      )
-      setState((prev) => ({ ...prev, phase: 'waiting', remaining: SESSION_SECONDS, message: '' }))
+      // ready = 인증 완료. BE 가 인증 후 120초에 닫는다 (#80 · #105). 남은 시간은 표시하지 않는다
+      setState((prev) => ({ ...prev, phase: 'waiting', message: '' }))
       return
     }
     if (event.type === 'status' && (event.status === 'ended' || event.status === 'error')) {
       if (event.limit === 'daily-limit') dailyLimitedRef.current = true
-      clearTimer()
       sessionRef.current = null
       setState((prev) => ({
         ...prev,
         phase: event.status,
         message: event.detail ?? '',
-        remaining: null,
         appliedId: null,
         applying: false,
         localStream: null,
@@ -214,7 +194,6 @@ export function useTryOn() {
   useEffect(
     () => () => {
       cancelledRef.current = true
-      clearTimer()
       sessionRef.current?.stop()
     },
     [],
