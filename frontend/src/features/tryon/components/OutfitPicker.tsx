@@ -146,7 +146,8 @@ export function OutfitPicker({
                     </span>
                     <span
                       className={cn(
-                        'line-clamp-2 text-base font-semibold break-keep',
+                        // 2줄까지, 띄어쓰기 없는 긴 이름도 칸 안에서 끊는다
+                        'line-clamp-2 text-base font-semibold break-keep wrap-anywhere',
                         item.available ? 'text-fg' : 'text-fg-disabled',
                       )}
                     >
