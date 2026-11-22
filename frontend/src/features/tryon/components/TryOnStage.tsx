@@ -44,6 +44,8 @@ export function TryOnStage({ state, canStart, onCameraOn, onCameraOff, onStart, 
     camera === 'starting'
       ? '카메라를 켜고 있어요…'
       : (STATUS_TEXT[phase] ?? (camera === 'on' ? 'Camera ready' : 'Camera off'))
+  // 상태 점: 카메라가 켜져 있을 때만 빨강(녹화 표시처럼), 꺼져 있으면 회색
+  const dot = camera === 'on' ? 'bg-danger' : 'bg-fg-muted'
 
   return (
     <div className="flex w-full min-w-0 flex-col">
@@ -63,7 +65,7 @@ export function TryOnStage({ state, canStart, onCameraOn, onCameraOff, onStart, 
           role="status"
           className="absolute top-6 left-6 m-0 flex items-center gap-2 font-mono text-[11px] tracking-[0.14em] text-[#BDBDBD] uppercase"
         >
-          <span aria-hidden className="size-2 shrink-0 rounded-full bg-accent-on-dark" />
+          <span aria-hidden className={cn('size-2 shrink-0 rounded-full', dot)} />
           {status}
           {state.queue && ` 대기 ${state.queue.position}/${state.queue.size}`}
         </p>
