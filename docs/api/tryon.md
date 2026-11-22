@@ -36,7 +36,8 @@
 - 흐름: WS 열림 → `authenticate` → `ready` → `livekit_join` → `livekit_room_info{livekit_url, token}` → `livekit-client`(~2.20, `reconnectPolicy` 재시도 없음) 로 룸 join · 웹캠 publish · 원격 비디오 표시 → `set_image{image_data, prompt, enhance_prompt:false}`.
 - 코디 → 참조 이미지: 상의 · 하의 · 아우터 이미지를 캔버스에 세로 합성한 JPEG 1장(base64). `set_image` 는 1장이 전체 상태라 [코디 입기] 로 적용하면 다시 보낸다 (‹ › 넘김은 미리보기, S15P31A104-153). 쇼핑몰 이미지는 `crossOrigin=anonymous` 로 읽어야 하며 CORS 가 막히면 안내만 하고 세션은 유지한다 (BE 이미지 프록시는 별도 티켓).
 - 착장 프롬프트 (S15P31A104-163, 프로토타입에서 시험 완료): `set_image` 에 `prompt` 를 같이 보내고 `enhance_prompt` 는 `false` 로 우리가 쓴 문장이 그대로 쓰이게 한다. 코디를 바꿀 때마다 이미지와 프롬프트를 항상 같이 다시 보낸다. 문장은 `Substitute the outfit with {상의}, {하의}, and {아우터}, with the outer layer worn open over the top.` (아우터 없으면 `Substitute the outfit with {상의} and {하의}.`), 아우터는 항상 열고 입는다. 목표 700자 이하, 절대 한도 949자(넘으면 Decart 가 `Prompt is too long` 으로 연결을 끊는다). 사진상 `dress` · `accessory` 는 착장 대상에서 뺀다. 모델은 `lucy-vton-latest` 그대로. 구현: `frontend/src/features/tryon/tryOnPrompt.ts`
-- WS 가 닫히면(BE 120초 · 오류 · 사용자 종료) 룸 연결 · 웹캠 트랙을 정리하고 종료 상태를 보인다. [다시 시작] 은 새 연결. 남은 시간 카운트다운은 표시하지 않는다.
+- 카메라와 착장은 따로 켠다. [카메라 켜기] 로 웹캠 미리보기를 먼저 띄우고, 카메라가 켜져 있을 때만 [착장 시작] 으로 연결한다. [카메라 끄기] 는 진행 중인 착장도 끝낸다. 페이지에 들어와도 카메라는 자동으로 켜지 않는다.
+- WS 가 닫히면(BE 120초 · 오류 · 사용자 종료) 룸 연결과 룸에 올린 웹캠 트랙 사본을 정리하고 종료 상태를 보인다. 카메라는 켜 둔 채 미리보기로 돌아가며, [다시 시작] 은 새 연결. 남은 시간 카운트다운은 표시하지 않는다.
 - 사용량 상한 종료 코드(S15P31A104-131): 4409 다른 창에서 진행 중 · 4429 오늘 횟수 소진 · 4503 이용자 많음 안내를 보인다. 4429 는 새로고침 전까지 [다시 시작] 을 끈다. 남은 횟수는 보여주지 않는다 (조회 API 없음).
 - 로컬 실연동은 `DECART_API_KEY` + `DECART_SESSION_LIMIT_VERIFIED=true` 가 있어야 하며 착장 e2e(-65) 에서 확인한다. `image_data` 가 raw base64 인지 data URL 인지는 SDK 소스로 확정하지 못해 raw base64 로 보낸다 — 실연동에서 확인.
 
