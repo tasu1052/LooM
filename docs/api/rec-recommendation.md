@@ -44,7 +44,7 @@ Content-Type: application/json
 |---|---|---|---|
 | `category` | `Category` + `ALL` | Y | 이번 단계 카테고리 |
 | `situation` | `Situation` | N | 있으면 온보딩 상황보다 우선 (#28) |
-| `season` | `Season` | N | 시즌 필터 |
+| `season` | `Season` | N | 점수 반영 + 따뜻한 계절이 아니면 반팔 · 반바지 제외 (자세히 [rec.md](rec.md)) |
 | `budget` | Decimal ≥ 0 | N | 예산 상한 (KRW) |
 | `selectedItems` | Long[] ≤ 5 | N | 앞 단계에서 고른 clothesId 누적 (#46) |
 
