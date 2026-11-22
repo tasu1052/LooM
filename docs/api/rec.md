@@ -49,7 +49,7 @@ Method: `POST` · URI: `{AI_BASE_URL}/recommend` · Progress: `구현` · Timeou
 | `category` | `Category` + `ALL` | Y | `ALL` 은 main_category 필터 없음. TOP · BOTTOM · OUTER (신발 · 모자는 없음, #103) |
 | `selectedItems` | Long[] | N | 앞 단계에서 고른 clothesId 누적 (#46). 결과에서 제외 + 조합 점수 |
 | `situation` | `Situation` | N | 있으면 `user.situations` 보다 우선 (#28). 그 상황의 적합도가 0.5 미만인 옷은 제외 (#99) |
-| `season` | `Season` | N | 하드 필터 (season 이 NULL 인 의류는 통과) |
+| `season` | `Season` | N | 점수에 반영 (#98). 따뜻한 계절(`SUMMER`)이 아니면 반팔 · 민소매 상의와 반바지를 제외 (#106) |
 | `budget` | Decimal ≥ 0 | N | `price >= budget` 제외 ("N원 미만", -20) |
 | `likes` · `dislikes` | Long[] | N | 피드백 clothesId. LIKE ×1.1 · DISLIKE ×0.5, 제외 아님 (#30) |
 
@@ -81,7 +81,8 @@ Method: `POST` · URI: `{AI_BASE_URL}/recommend` · Progress: `구현` · Timeou
 
 ### 산식 (rec-v0.4)
 
-- 하드 필터 (점수 전에 제외, 조건 완화 없음): ① 이미 고른 단품 ② 성별 — `clothes.gender` 가 `user.gender` 또는 `UNISEX` 가 아니면 제외 (`user.gender` 가 없으면 필터 없음) ③ 예산 `price >= budget` ④ 요청 `situation` 의 적합도 < 0.5 (점수가 없는 옷은 통과, #99) ⑤ 따뜻한 계절의 두꺼운 아우터 — `main_category = OUTER` 이고 `season.probabilities.WINTER` > 0.5 (#98)
+- 하드 필터 (점수 전에 제외, 조건 완화 없음): ① 이미 고른 단품 ② 성별 — `clothes.gender` 가 `user.gender` 또는 `UNISEX` 가 아니면 제외 (`user.gender` 가 없으면 필터 없음) ③ 예산 `price >= budget` ④ 요청 `situation` 의 적합도 < 0.5 (점수가 없는 옷은 통과, #99) ⑤ 따뜻한 계절의 두꺼운 아우터 — `main_category = OUTER` 이고 `season.probabilities.WINTER` > 0.5 (#98) ⑥ 사진 종류 불일치 (#106) — `visual_attrs.type` 이 `dress` · `accessory` 이거나 `top`→TOP · `bottom`→BOTTOM · `outerwear`→OUTER 매핑이 `main_category` 와 다르면 제외 (계절 무관) ⑦ 따뜻한 계절이 **아닐 때** 반팔 · 민소매 상의 (`main_category = TOP` 이고 `visual_attrs.sleeve` 가 `short` · `sleeveless`, 또는 이름에 반팔 · 반소매 · 민소매 · 슬리브리스) ⑧ 따뜻한 계절이 **아닐 때** 반바지 (`main_category = BOTTOM` 이고 `visual_attrs.length = shorts`, 또는 이름에 반바지 · 쇼츠 · 하프팬츠). 운동 상황이어도 예외 없음
+  - ⑥~⑧ 은 판정이 없는 옷(`visual_attrs` 가 NULL 이거나 해당 키가 없음, 이름에 키워드 없음)은 통과
   - 요청 `season` 과 의류 `season.choice` 가 달라도 **제외하지 않는다** (rec-v0.4, 계절은 점수로 반영)
 - 따뜻한 계절 = 요청 `season` 이 있으면 `SUMMER` 일 때만, 없으면 오늘(KST)이 5~9월 (#98)
 - 가중치 style 0.35 · fit 0.25 · situation 0.25 · personalColor 0.15 (-21 초기값) · combo 0.10 (selectedItems 있을 때만)
