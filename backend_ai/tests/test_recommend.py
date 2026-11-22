@@ -227,6 +227,48 @@ def test_filter_thick_outer_only_in_warm_season():
     assert ids(apply_filters(cs, Query(Profile(), today=date(2026, 11, 9)))) == [1, 2, 3, 4]
 
 
+def test_filter_short_sleeve_top_unless_warm_season():
+    attr = cand(1, main_category="TOP", visual_attrs={"type": "top", "sleeve": "short"})
+    sleeveless = cand(2, main_category="TOP", visual_attrs={"sleeve": "sleeveless"})
+    named = cand(3, main_category="TOP", name="오버핏 반팔 티셔츠")  # no photo verdict -> name keyword
+    long_ = cand(4, main_category="TOP", visual_attrs={"sleeve": "long"})
+    unknown = cand(5, main_category="TOP", name="무지 티셔츠")  # no verdict, no keyword -> pass
+    outer = cand(6, main_category="OUTER", visual_attrs={"sleeve": "short"})  # tops only
+    cs = [attr, sleeveless, named, long_, unknown, outer]
+    assert ids(apply_filters(cs, Query(Profile(), season="WINTER"))) == [4, 5, 6]
+    assert ids(apply_filters(cs, Query(Profile(), season="SPRING_AUTUMN"))) == [4, 5, 6]
+    assert ids(apply_filters(cs, Query(Profile(), season="SUMMER"))) == [1, 2, 3, 4, 5, 6]
+    assert ids(apply_filters(cs, Query(Profile(), today=date(2026, 11, 9)))) == [4, 5, 6]
+    assert ids(apply_filters(cs, Query(Profile(), today=date(2026, 7, 1)))) == [1, 2, 3, 4, 5, 6]
+
+
+def test_filter_shorts_unless_warm_season_even_for_workout():
+    attr = cand(1, main_category="BOTTOM", visual_attrs={"length": "shorts"})
+    named = cand(2, main_category="BOTTOM", name="코튼 반바지")
+    full = cand(3, main_category="BOTTOM", visual_attrs={"length": "full"})
+    unknown = cand(4, main_category="BOTTOM", name="와이드 팬츠")
+    sport = cand(5, main_category="BOTTOM", visual_attrs={"length": "shorts"}, situations={"EXERCISE": 1.0})
+    cs = [attr, named, full, unknown, sport]
+    assert ids(apply_filters(cs, Query(Profile(), season="WINTER"))) == [3, 4]
+    assert ids(apply_filters(cs, Query(Profile(), season="WINTER", situation="EXERCISE"))) == [3, 4]  # no exception
+    assert ids(apply_filters(cs, Query(Profile(), season="SUMMER"))) == [1, 2, 3, 4, 5]
+
+
+def test_filter_photo_type_mismatch_and_dress_accessory():
+    same = cand(1, main_category="TOP", visual_attrs={"type": "top"})
+    other = cand(2, main_category="TOP", visual_attrs={"type": "bottom"})
+    outer = cand(3, main_category="OUTER", visual_attrs={"type": "outerwear"})
+    outer_top = cand(4, main_category="OUTER", visual_attrs={"type": "top"})  # photo is a top
+    dress = cand(5, main_category="TOP", visual_attrs={"type": "dress"})
+    acc = cand(6, main_category="BOTTOM", visual_attrs={"type": "accessory"})
+    no_type = cand(7, main_category="TOP", visual_attrs={"sleeve": "long"})
+    none = cand(8, main_category="TOP")
+    cs = [same, other, outer, outer_top, dress, acc, no_type, none]
+    expected = [1, 3, 7, 8]
+    assert ids(apply_filters(cs, Query(Profile(), season="SUMMER"))) == expected  # all seasons
+    assert ids(apply_filters(cs, Query(Profile(), season="WINTER"))) == expected
+
+
 def test_recommend_returns_up_to_forty():
     assert TOP_N == 40
     cs = [cand(i, style_probs=vec(CASUAL_BASIC=1.0)) for i in range(1, 51)]

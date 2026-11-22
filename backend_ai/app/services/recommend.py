@@ -7,6 +7,7 @@ Only randomness: over TOP_N candidates the 40 are resampled per call (#102) — 
 
 import math
 import random
+import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
@@ -23,6 +24,12 @@ KST = timezone(timedelta(hours=9))  # Korea has no DST
 WARM_MONTHS = range(5, 10)  # May~Sep counts as warm when the request has no season (#98)
 SITUATION_MIN = 0.5  # DECISIONS #99: requested situation scoring below this is excluded
 THICK_OUTER_WINTER = 0.5  # warm season: OUTER with winter probability above this is excluded (#98)
+
+# visual_attrs hard filters (-141): photo-judged attributes + name keywords. No verdict -> pass.
+SHORT_SLEEVES = {"short", "sleeveless"}
+SLEEVE_NAME = re.compile(r"반팔|반소매|민소매|슬리브리스")
+SHORTS_NAME = re.compile(r"반바지|쇼츠|하프\s?팬츠")
+PHOTO_TYPE_CATEGORY = {"top": "TOP", "bottom": "BOTTOM", "outerwear": "OUTER"}  # dress/accessory: never a candidate
 
 # Initial weights (-21), not tuned. COMBO applies only when selectedItems given (#46).
 WEIGHTS = {"style": 0.35, "fit": 0.25, "situation": 0.25, "personalColor": 0.15}
@@ -63,6 +70,8 @@ class Candidate:
     gender: str | None = None  # MALE|FEMALE|UNISEX
     main_category: str | None = None  # TOP|BOTTOM|OUTER
     season_probs: dict[str, float] = field(default_factory=dict)  # Jev season probabilities
+    name: str = ""  # clothes_name, used for keyword fallbacks of the visual_attrs filters
+    visual_attrs: dict = field(default_factory=dict)  # photo-judged type/length/sleeve/logo/neck (V11); {} = not loaded
 
 
 @dataclass
@@ -95,6 +104,26 @@ def is_warm_season(season: str | None, today: date | None = None) -> bool:
     return (today or datetime.now(KST).date()).month in WARM_MONTHS
 
 
+def _photo_mismatch(c: Candidate) -> bool:
+    """Photo type is dress/accessory, or maps to a different main_category. Unknown type passes."""
+    photo = c.visual_attrs.get("type")
+    if not photo:
+        return False
+    return PHOTO_TYPE_CATEGORY.get(photo) != c.main_category
+
+
+def _is_short_sleeve_top(c: Candidate) -> bool:
+    if c.main_category != "TOP":
+        return False
+    return c.visual_attrs.get("sleeve") in SHORT_SLEEVES or bool(SLEEVE_NAME.search(c.name))
+
+
+def _is_shorts(c: Candidate) -> bool:
+    if c.main_category != "BOTTOM":
+        return False
+    return c.visual_attrs.get("length") == "shorts" or bool(SHORTS_NAME.search(c.name))
+
+
 def apply_filters(cands: list[Candidate], q: Query) -> list[Candidate]:
     """Hard constraints. Never relaxed silently (-20): fewer than TOP_N is a valid answer."""
     selected_ids = {c.clothes_id for c in q.selected}
@@ -113,6 +142,11 @@ def apply_filters(cands: list[Candidate], q: Query) -> list[Candidate]:
             if fit_score is not None and fit_score < SITUATION_MIN:
                 continue
         if warm and c.main_category == "OUTER" and c.season_probs.get("WINTER", 0.0) > THICK_OUTER_WINTER:
+            continue
+        if _photo_mismatch(c):
+            continue
+        # short sleeves / shorts only in a warm season (no exception for workout situations)
+        if not warm and (_is_short_sleeve_top(c) or _is_shorts(c)):
             continue
         out.append(c)
     return out
