@@ -42,14 +42,14 @@ export function TryOnStage({ state, canStart, onCameraOn, onCameraOff, onStart, 
     <div className="flex flex-col gap-4">
       {/* 화면 높이가 낮으면 버튼이 밀려나지 않게 높이 기준으로 너비를 제한 */}
       <div className="relative mx-auto aspect-video w-full max-w-[calc((100dvh-16rem)*16/9)] overflow-hidden border border-line-strong bg-sunken">
-        {/* 원격 영상은 원본 방향, 내 미리보기만 거울처럼 */}
+        {/* 미리보기도 착장 영상(Decart, 원본 방향)과 같은 방향 — 옷을 입힐 때 화면이 뒤집히지 않게 */}
         <video
           ref={videoRef}
           autoPlay
           playsInline
           muted
           aria-label={remoteTrack ? '착장 영상' : '웹캠 미리보기'}
-          className={remoteTrack ? 'size-full object-cover' : 'size-full -scale-x-100 object-cover'}
+          className="size-full object-cover"
         />
         {camera === 'off' && (
           <p className="absolute inset-0 m-0 flex items-center justify-center px-4 text-center text-body-small text-fg-muted">
