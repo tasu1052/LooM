@@ -343,3 +343,12 @@
     animation: none;
   }
 }
+
+/* 09 실시간 착장: 제목 영역 위 40px, 좌우는 공통 --main-gutter(56px). 폭은 옷장 · 단계별 추천과 같은 가운데 1328px */
+.app-main:has(> .tryon-page) {
+  padding-top: 40px;
+}
+.tryon-page {
+  max-width: 1328px;
+  margin-inline: auto;
+}
