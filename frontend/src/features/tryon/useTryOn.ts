@@ -5,11 +5,11 @@ import { composeOutfitImage } from './garmentImage'
 import { buildOutfitPrompt } from './tryOnPrompt'
 import { TryOnSession, type TryOnEvent } from './signaling'
 
+/** 착장 세션 단계. 카메라 상태는 `camera` 로 따로 본다 */
 export type TryOnPhase =
   | 'idle'
   | 'insecure'
   | 'unsupported'
-  | 'camera'
   | 'camera-denied'
   | 'connecting'
   | 'waiting'
@@ -17,8 +17,12 @@ export type TryOnPhase =
   | 'ended'
   | 'error'
 
+export type CameraStatus = 'off' | 'starting' | 'on'
+
 export type TryOnState = {
   phase: TryOnPhase
+  /** 카메라는 착장과 따로 켜고 끈다. 끄면 진행 중인 착장도 끝난다 */
+  camera: CameraStatus
   message: string
   queue: { position: number; size: number } | null
   seconds: number
@@ -35,6 +39,7 @@ export type TryOnState = {
 
 const idle: TryOnState = {
   phase: 'idle',
+  camera: 'off',
   message: '',
   queue: null,
   seconds: 0,
@@ -57,13 +62,17 @@ function cameraMessage(error: unknown) {
   return '카메라를 켜지 못했어요.'
 }
 
-/** 착장 세션 한 번 = 연결 하나. 끝나면 [다시 시작] 이 새 연결을 만든다. 자동 재연결 없음 (#77) */
+/**
+ * 카메라와 착장 세션을 따로 다룬다. 카메라를 먼저 켜서 위치를 잡고, 착장은 그 영상으로 시작한다.
+ * 착장 세션 한 번 = 연결 하나. 끝나도 카메라는 켜 둔 채 [다시 시작] 이 새 연결을 만든다. 자동 재연결 없음 (#77)
+ */
 export function useTryOn() {
   const [state, setState] = useState<TryOnState>(idle)
   const sessionRef = useRef<TryOnSession | null>(null)
+  const streamRef = useRef<MediaStream | null>(null)
   const outfitRef = useRef<OutfitResponse | null>(null)
-  /** 권한 프롬프트 대기 중 화면을 떠나거나 [끝내기] 를 누르면 세운다 */
-  const cancelledRef = useRef(false)
+  /** 카메라 요청 번호. 권한 대기 중 끄거나 화면을 떠나면 올려서 늦게 온 스트림을 버린다 */
+  const cameraRequestRef = useRef(0)
   /** start() 가 최신 값을 보도록 state.dailyLimited 를 따라간다 */
   const dailyLimitedRef = useRef(false)
 
@@ -77,13 +86,14 @@ export function useTryOn() {
     if (event.type === 'status' && (event.status === 'ended' || event.status === 'error')) {
       if (event.limit === 'daily-limit') dailyLimitedRef.current = true
       sessionRef.current = null
+      // 카메라는 그대로 둔다. 미리보기로 돌아가 바로 다시 시작할 수 있다
       setState((prev) => ({
         ...prev,
         phase: event.status,
         message: event.detail ?? '',
+        queue: null,
         appliedId: null,
         applying: false,
-        localStream: null,
         remoteTrack: null,
         dailyLimited: prev.dailyLimited || event.limit === 'daily-limit',
       }))
@@ -132,72 +142,107 @@ export function useTryOn() {
     }
   }, [])
 
+  const cameraOn = useCallback(async () => {
+    if (streamRef.current) return
+    if (!window.isSecureContext) {
+      setState((prev) => ({
+        ...prev,
+        phase: 'insecure',
+        message: 'https 주소에서만 웹캠 착장을 쓸 수 있어요.',
+      }))
+      return
+    }
+    const media = navigator.mediaDevices
+    if (typeof media?.getUserMedia !== 'function') {
+      setState((prev) => ({
+        ...prev,
+        phase: 'unsupported',
+        message: '이 브라우저에서는 웹캠을 쓸 수 없어요.',
+      }))
+      return
+    }
+    const request = ++cameraRequestRef.current
+    setState((prev) => ({
+      ...prev,
+      camera: 'starting',
+      phase: prev.phase === 'camera-denied' ? 'idle' : prev.phase,
+      message: prev.phase === 'camera-denied' ? '' : prev.message,
+    }))
+    let stream: MediaStream
+    try {
+      stream = await media.getUserMedia({
+        video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false,
+      })
+    } catch (error) {
+      if (request === cameraRequestRef.current)
+        setState((prev) => ({
+          ...prev,
+          camera: 'off',
+          phase: 'camera-denied',
+          message: cameraMessage(error),
+        }))
+      return
+    }
+    if (request !== cameraRequestRef.current) {
+      // 권한 대기 중 껐거나 화면을 떠났다
+      stream.getTracks().forEach((t) => t.stop())
+      return
+    }
+    streamRef.current = stream
+    setState((prev) => ({ ...prev, camera: 'on', localStream: stream }))
+  }, [])
+
+  const cameraOff = useCallback(() => {
+    cameraRequestRef.current += 1
+    // 영상이 없으면 착장도 의미가 없다 — 진행 중인 세션을 같이 끝낸다
+    sessionRef.current?.stop()
+    streamRef.current?.getTracks().forEach((t) => t.stop())
+    streamRef.current = null
+    setState((prev) => ({ ...prev, camera: 'off', localStream: null }))
+  }, [])
+
   const start = useCallback(
-    async (outfit: OutfitResponse | null) => {
-      if (sessionRef.current || dailyLimitedRef.current) return
-      if (!window.isSecureContext) {
-        setState({
-          ...idle,
-          phase: 'insecure',
-          message: 'https 주소에서만 웹캠 착장을 쓸 수 있어요.',
-        })
-        return
-      }
-      const media = navigator.mediaDevices
-      if (typeof media?.getUserMedia !== 'function') {
-        setState({
-          ...idle,
-          phase: 'unsupported',
-          message: '이 브라우저에서는 웹캠을 쓸 수 없어요.',
-        })
-        return
-      }
+    (outfit: OutfitResponse | null) => {
+      const stream = streamRef.current
+      if (!stream || sessionRef.current || dailyLimitedRef.current) return
       const accessToken = session.getSnapshot().accessToken
       if (!accessToken) {
-        setState({ ...idle, phase: 'error', message: '다시 로그인해주세요.' })
-        return
-      }
-      cancelledRef.current = false
-      setState({ ...idle, phase: 'camera' })
-      let stream: MediaStream
-      try {
-        stream = await media.getUserMedia({
-          video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
-          audio: false,
-        })
-      } catch (error) {
-        if (!cancelledRef.current)
-          setState({ ...idle, phase: 'camera-denied', message: cameraMessage(error) })
-        return
-      }
-      if (cancelledRef.current) {
-        // 권한 대기 중 떠났다. 웹캠 끄고 연결 안 함 (Decart 세션은 유료)
-        stream.getTracks().forEach((t) => t.stop())
+        setState((prev) => ({ ...prev, phase: 'error', message: '다시 로그인해주세요.' }))
         return
       }
       const tryOn = new TryOnSession({ accessToken, stream, onEvent: handleEvent })
       sessionRef.current = tryOn
-      setState((prev) => ({ ...prev, localStream: stream }))
+      setState((prev) => ({
+        ...prev,
+        message: '',
+        queue: null,
+        seconds: 0,
+        imageNotice: '',
+        appliedId: null,
+        remoteTrack: null,
+      }))
       tryOn.start()
       if (outfit) void sendOutfit(outfit)
     },
     [handleEvent, sendOutfit],
   )
 
+  /** 착장만 끝낸다. 카메라는 켜 둔다 */
   const stop = useCallback(() => {
-    cancelledRef.current = true
-    if (sessionRef.current) sessionRef.current.stop()
-    else setState(idle)
+    sessionRef.current?.stop()
   }, [])
 
   // 화면을 떠나면 연결 · 웹캠 정리
   useEffect(
     () => () => {
-      cancelledRef.current = true
+      cameraRequestRef.current += 1
       sessionRef.current?.stop()
+      streamRef.current?.getTracks().forEach((t) => t.stop())
+      streamRef.current = null
     },
     [],
   )
 
-  return { state, start, stop, sendOutfit }
+  return { state, cameraOn, cameraOff, start, stop, sendOutfit }
 }
