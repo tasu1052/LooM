@@ -57,15 +57,12 @@ const fakeRoom = () => {
 }
 
 const stream = () => {
-  // 시그널링은 룸에 사본(clone)을 올리고 끝날 때 사본만 멈춘다
-  const copy = { kind: 'video', stop: vi.fn() } as unknown as MediaStreamTrack
-  const track = { kind: 'video', stop: vi.fn(), clone: () => copy } as unknown as MediaStreamTrack
+  const track = { kind: 'video', stop: vi.fn() } as unknown as MediaStreamTrack
   return {
     getVideoTracks: () => [track],
     getTracks: () => [track],
     track,
-    copy,
-  } as unknown as MediaStream & { track: MediaStreamTrack; copy: MediaStreamTrack }
+  } as unknown as MediaStream & { track: MediaStreamTrack }
 }
 
 describe('TryOnSession (TRYON-01 시그널링)', () => {
@@ -109,7 +106,7 @@ describe('TryOnSession (TRYON-01 시그널링)', () => {
       room_name: 'r',
     })
     await vi.waitFor(() => expect(room.connect).toHaveBeenCalledWith('wss://lk', 'lk-token'))
-    expect(room.localParticipant.publishTrack).toHaveBeenCalledWith(media.copy, expect.anything())
+    expect(room.localParticipant.publishTrack).toHaveBeenCalledWith(media.track, expect.anything())
 
     socket.push({ type: 'generation_started' })
     socket.push({ type: 'generation_tick', seconds: 3 })
@@ -130,7 +127,7 @@ describe('TryOnSession (TRYON-01 시그널링)', () => {
     ])
   })
 
-  it('BE 가 120초에 닫으면 룸 · 올린 사본을 정리하고 ended, 카메라 원본은 두고 새 소켓을 만들지 않는다 (#77)', async () => {
+  it('BE 가 120초에 닫으면 룸 · 웹캠을 정리하고 ended, 새 소켓을 만들지 않는다 (#77)', async () => {
     const { events, room, media, socket } = startSession()
     socket.open()
     socket.push({ type: 'ready' })
@@ -139,8 +136,7 @@ describe('TryOnSession (TRYON-01 시그널링)', () => {
 
     socket.serverClose(1000)
     expect(room.disconnect).toHaveBeenCalled()
-    expect(media.copy.stop).toHaveBeenCalled()
-    expect(media.track.stop).not.toHaveBeenCalled()
+    expect(media.track.stop).toHaveBeenCalled()
     expect(events.at(-1)).toMatchObject({ type: 'status', status: 'ended' })
     expect(FakeSocket.instances).toHaveLength(1)
   })
@@ -158,22 +154,22 @@ describe('TryOnSession (TRYON-01 시그널링)', () => {
     [4409, 'already-active', '다른 창에서 착장이 진행 중이에요'],
     [4429, 'daily-limit', '오늘 착장 횟수를 모두 사용했어요'],
     [4503, 'busy', '지금 이용자가 많아요'],
-  ])('사용량 상한 %i 로 닫히면 %s 안내, 재연결하지 않는다', (code, limit, text) => {
+  ])('사용량 상한 %i 로 닫히면 %s 안내, 웹캠을 멈추고 재연결하지 않는다', (code, limit, text) => {
     const { events, media, socket } = startSession()
     socket.open()
     socket.serverClose(code)
     expect(events.at(-1)).toMatchObject({ type: 'status', status: 'error', limit })
     expect((events.at(-1) as { detail: string }).detail).toContain(text)
-    expect(media.track.stop).not.toHaveBeenCalled() // 카메라는 useTryOn 이 끈다
+    expect(media.track.stop).toHaveBeenCalled()
     expect(FakeSocket.instances).toHaveLength(1)
   })
 
-  it('사용자가 끝내면 소켓을 1000 으로 닫고 카메라 원본은 그대로 둔다', () => {
+  it('사용자가 끝내면 소켓을 1000 으로 닫고 웹캠을 멈춘다', () => {
     const { tryOn, media, socket, events } = startSession()
     socket.open()
     tryOn.stop()
     expect(socket.closedWith).toBe(1000)
-    expect(media.track.stop).not.toHaveBeenCalled()
+    expect(media.track.stop).toHaveBeenCalled()
     expect(events.at(-1)).toMatchObject({ type: 'status', status: 'ended' })
   })
 })
@@ -187,7 +183,7 @@ describe('useTryOn', () => {
   it.each([
     ['NotAllowedError', '카메라 권한이 꺼져 있어요.'],
     ['NotReadableError', '카메라를 켜지 못했어요.'],
-  ])('카메라 %s 오류를 안내한다', async (name, message) => {
+  ])('카메라 %s 오류를 안내하고 연결하지 않는다', async (name, message) => {
     vi.stubGlobal('isSecureContext', true)
     vi.stubGlobal('WebSocket', FakeSocket)
     vi.stubGlobal('navigator', {
@@ -200,15 +196,13 @@ describe('useTryOn', () => {
     session.signIn({ accessToken: 'jwt', expiresIn: 1800, onboardingCompleted: true })
     FakeSocket.instances = []
     const { result } = renderHook(() => useTryOn())
-    await act(() => result.current.cameraOn())
+    await act(() => result.current.start(null))
     expect(result.current.state.phase).toBe('camera-denied')
-    expect(result.current.state.camera).toBe('off')
     expect(result.current.state.message).toContain(message)
-    act(() => result.current.start(null))
     expect(FakeSocket.instances).toHaveLength(0)
   })
 
-  it('카메라 권한 대기 중 화면을 떠나면 늦게 온 웹캠을 끈다', async () => {
+  it('카메라 권한 대기 중 화면을 떠나면 웹캠을 끄고 연결하지 않는다', async () => {
     let grant!: (s: MediaStream) => void
     vi.stubGlobal('isSecureContext', true)
     vi.stubGlobal('WebSocket', FakeSocket)
@@ -219,8 +213,8 @@ describe('useTryOn', () => {
     FakeSocket.instances = []
 
     const { result, unmount } = renderHook(() => useTryOn())
-    act(() => void result.current.cameraOn())
-    expect(result.current.state.camera).toBe('starting')
+    act(() => void result.current.start(null))
+    expect(result.current.state.phase).toBe('camera')
     unmount()
 
     const media = stream()
@@ -237,80 +231,22 @@ describe('useTryOn', () => {
     FakeSocket.instances = []
 
     const { result } = renderHook(() => useTryOn())
-    await act(() => result.current.cameraOn())
-    act(() => result.current.start(null))
+    await act(() => result.current.start(null))
     act(() => FakeSocket.instances[0].serverClose(4429))
 
     expect(result.current.state.dailyLimited).toBe(true)
     expect(result.current.state.message).toContain('오늘 착장 횟수')
-    act(() => result.current.start(null))
+    await act(() => result.current.start(null))
     expect(FakeSocket.instances).toHaveLength(1)
     expect(result.current.state.phase).toBe('error')
-  })
-
-  function cameraReady() {
-    const media = stream()
-    vi.stubGlobal('isSecureContext', true)
-    vi.stubGlobal('WebSocket', FakeSocket)
-    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: async () => media } })
-    session.signIn({ accessToken: 'jwt', expiresIn: 1800, onboardingCompleted: true })
-    FakeSocket.instances = []
-    return media
-  }
-
-  it('카메라가 꺼져 있으면 착장을 시작하지 않는다', () => {
-    cameraReady()
-    const { result } = renderHook(() => useTryOn())
-    act(() => result.current.start(null))
-    expect(FakeSocket.instances).toHaveLength(0)
-  })
-
-  it('착장을 끝내도 카메라는 켜져 있고 바로 다시 시작할 수 있다', async () => {
-    const media = cameraReady()
-    const { result } = renderHook(() => useTryOn())
-    await act(() => result.current.cameraOn())
-    expect(result.current.state.camera).toBe('on')
-    expect(result.current.state.localStream).toBe(media)
-
-    act(() => result.current.start(null))
-    act(() => FakeSocket.instances[0].open())
-    act(() => result.current.stop())
-    expect(FakeSocket.instances[0].closedWith).toBe(1000)
-    expect(result.current.state.phase).toBe('ended')
-    expect(result.current.state.camera).toBe('on')
-    expect(media.track.stop).not.toHaveBeenCalled()
-
-    act(() => result.current.start(null))
-    expect(FakeSocket.instances).toHaveLength(2)
-  })
-
-  it('착장 중 카메라를 끄면 착장도 끝나고 웹캠을 멈춘다', async () => {
-    const media = cameraReady()
-    const { result } = renderHook(() => useTryOn())
-    await act(() => result.current.cameraOn())
-    act(() => result.current.start(null))
-    act(() => FakeSocket.instances[0].open())
-    act(() => result.current.cameraOff())
-    expect(FakeSocket.instances[0].closedWith).toBe(1000)
-    expect(result.current.state.phase).toBe('ended')
-    expect(result.current.state.camera).toBe('off')
-    expect(result.current.state.localStream).toBeNull()
-    expect(media.track.stop).toHaveBeenCalled()
   })
 })
 
 describe('TryOnStage', () => {
   afterEach(cleanup)
-  const handlers = {
-    onCameraOn: vi.fn(),
-    onCameraOff: vi.fn(),
-    onStart: vi.fn(),
-    onStop: vi.fn(),
-  }
 
   const finished = (dailyLimited: boolean): TryOnState => ({
     phase: 'error',
-    camera: 'on',
     message: dailyLimited
       ? '오늘 착장 횟수를 모두 사용했어요. 내일 다시 이용해주세요.'
       : '연결이 끊겼어요.',
@@ -325,30 +261,15 @@ describe('TryOnStage', () => {
   })
 
   it('4429 로 끝나면 안내를 보이고 다시 시작 버튼을 끈다', () => {
-    render(<TryOnStage state={finished(true)} canStart {...handlers} />)
+    render(<TryOnStage state={finished(true)} canStart onStart={vi.fn()} onStop={vi.fn()} />)
     expect(screen.getByRole('alert').textContent).toContain('오늘 착장 횟수')
     expect((screen.getByRole('button', { name: '다시 시작' }) as HTMLButtonElement).disabled).toBe(
       true,
     )
   })
 
-  it('카메라가 꺼져 있으면 착장 시작을 막고 카메라 켜기를 보여준다', () => {
-    render(
-      <TryOnStage
-        state={{ ...finished(false), phase: 'idle', camera: 'off', message: '' }}
-        canStart
-        {...handlers}
-      />,
-    )
-    expect((screen.getByRole('button', { name: '착장 시작' }) as HTMLButtonElement).disabled).toBe(
-      true,
-    )
-    fireEvent.click(screen.getByRole('button', { name: '카메라 켜기' }))
-    expect(handlers.onCameraOn).toHaveBeenCalled()
-  })
-
   it('다른 이유로 끝나면 다시 시작할 수 있다', () => {
-    render(<TryOnStage state={finished(false)} canStart {...handlers} />)
+    render(<TryOnStage state={finished(false)} canStart onStart={vi.fn()} onStop={vi.fn()} />)
     expect((screen.getByRole('button', { name: '다시 시작' }) as HTMLButtonElement).disabled).toBe(
       false,
     )
@@ -390,22 +311,18 @@ describe('TryOnPage', () => {
     session.signOut()
   })
 
-  it('코디 목록을 불러와 ?outfitId 코디를 첫 장으로 보여주고, 카메라를 켜면 시작 버튼을 켠다', async () => {
-    vi.stubGlobal('isSecureContext', true)
-    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: async () => stream() } })
+  it('코디 목록을 불러와 ?outfitId 코디를 첫 장으로 보여주고 시작 버튼을 켠다', async () => {
     render(
       <MemoryRouter initialEntries={['/try-on?outfitId=5']}>
         <TryOnPage />
       </MemoryRouter>,
     )
-    expect(await screen.findByText('2 / 3')).toBeTruthy() // 목록 #7 · #5 · #3 중 #5
-    const startButton = screen.getByRole('button', { name: '착장 시작' }) as HTMLButtonElement
-    expect(startButton.disabled).toBe(true) // 카메라 전
-    fireEvent.click(screen.getByRole('button', { name: '카메라 켜기' }))
-    await screen.findByRole('button', { name: '카메라 끄기' })
-    expect(startButton.disabled).toBe(false)
+    // 목록 #7 · #5 · #3 중 #5 = 두 번째
+    expect(await screen.findByText('2 / 3')).toBeTruthy()
+    expect((screen.getByRole('button', { name: '착장 시작' }) as HTMLButtonElement).disabled).toBe(
+      false,
+    )
     expect(String(fetchMock.mock.calls[0][0])).toContain('/outfits?page=0&size=100')
-    vi.unstubAllGlobals()
   })
 
   it('이미지를 합칠 수 없는 코디는 다른 코디를 고르도록 안내한다', async () => {
@@ -436,8 +353,6 @@ describe('TryOnPage', () => {
       </MemoryRouter>,
     )
     await screen.findByText('1 / 2') // #5
-    fireEvent.click(screen.getByRole('button', { name: '카메라 켜기' }))
-    await screen.findByRole('button', { name: '카메라 끄기' })
     fireEvent.click(screen.getByRole('button', { name: '착장 시작' }))
     expect(
       await screen.findByText('코디 이미지를 불러오지 못했어요. 다른 코디를 골라주세요.'),
@@ -485,8 +400,6 @@ describe('TryOnPage', () => {
     const apply = screen.getByRole('button', { name: '이 코디 입기' }) as HTMLButtonElement
     expect(apply.disabled).toBe(true) // 세션 전
 
-    fireEvent.click(screen.getByRole('button', { name: '카메라 켜기' }))
-    await screen.findByRole('button', { name: '카메라 끄기' })
     fireEvent.click(screen.getByRole('button', { name: '착장 시작' }))
     await vi.waitFor(() => expect(FakeSocket.instances).toHaveLength(1))
     const socket = FakeSocket.instances[0]
@@ -530,16 +443,12 @@ describe('TryOnPage', () => {
     )
     await screen.findByText('1 / 1')
     expect(screen.getByRole('alert').textContent).toContain('판매 종료된 옷이 있어')
+    expect((screen.getByRole('button', { name: '착장 시작' }) as HTMLButtonElement).disabled).toBe(
+      true,
+    )
     expect(
       (screen.getByRole('button', { name: '이 코디 입기' }) as HTMLButtonElement).disabled,
     ).toBe(true)
-    // 카메라는 켤 수 있지만 착장 시작은 막힌다
-    vi.stubGlobal('isSecureContext', true)
-    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: async () => stream() } })
-    fireEvent.click(screen.getByRole('button', { name: '카메라 켜기' }))
-    const start = (await screen.findByRole('button', { name: '착장 시작' })) as HTMLButtonElement
-    expect(start.disabled).toBe(true)
-    vi.unstubAllGlobals()
   })
 
   it('코디가 없으면 옷장으로 보낸다 (S15P31A104-164)', async () => {

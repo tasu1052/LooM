@@ -6,13 +6,12 @@ import type { TryOnState } from '../useTryOn'
 type Props = {
   state: TryOnState
   canStart: boolean
-  onCameraOn: () => void
-  onCameraOff: () => void
   onStart: () => void
   onStop: () => void
 }
 
 const STATUS_TEXT: Partial<Record<TryOnState['phase'], string>> = {
+  camera: '카메라를 켜고 있어요…',
   connecting: '착장 서버에 연결하고 있어요…',
   waiting: '착장 영상을 준비하고 있어요…',
   live: 'Live',
@@ -21,12 +20,12 @@ const STATUS_TEXT: Partial<Record<TryOnState['phase'], string>> = {
 }
 
 /**
- * 09 실시간 착장 왼쪽 (S15P31A104-189): 16:10 카메라(원격 착장 영상, 없으면 내 웹캠 미리보기). 카메라가 꺼져 있으면 화면 안에 주의사항.
- * 카메라 켜기/끄기와 착장 시작/종료는 안내 아래 버튼으로 따로 누른다. 카메라를 끄면 착장도 끝난다 (S15P31A104-187)
+ * 09 실시간 착장 왼쪽 (S15P31A104-189): 16:10 카메라(원격 착장 영상, 없으면 내 웹캠 미리보기).
+ * [착장 시작] 한 번에 카메라 켜기 → 착장 서버 연결 → 보는 코디 입히기. [끝내기] 는 연결과 카메라를 같이 끈다
  */
-export function TryOnStage({ state, canStart, onCameraOn, onCameraOff, onStart, onStop }: Props) {
+export function TryOnStage({ state, canStart, onStart, onStop }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null)
-  const { phase, camera, remoteTrack, localStream } = state
+  const { phase, remoteTrack, localStream } = state
 
   useEffect(() => {
     const video = videoRef.current
@@ -37,15 +36,14 @@ export function TryOnStage({ state, canStart, onCameraOn, onCameraOff, onStart, 
     }
   }, [remoteTrack, localStream])
 
-  const running = phase === 'connecting' || phase === 'waiting' || phase === 'live'
+  const running =
+    phase === 'camera' || phase === 'connecting' || phase === 'waiting' || phase === 'live'
   const finished = phase === 'ended' || phase === 'error'
   const blocked = phase === 'insecure' || phase === 'unsupported' || phase === 'camera-denied'
-  const status =
-    camera === 'starting'
-      ? '카메라를 켜고 있어요…'
-      : (STATUS_TEXT[phase] ?? (camera === 'on' ? 'Camera ready' : 'Camera off'))
+  const hasVideo = Boolean(remoteTrack || localStream)
+  const status = STATUS_TEXT[phase] ?? (hasVideo ? 'Camera ready' : 'Camera off')
   // 상태 점: 카메라가 켜져 있을 때만 빨강(녹화 표시처럼), 꺼져 있으면 회색
-  const dot = camera === 'on' ? 'bg-danger' : 'bg-fg-muted'
+  const dot = hasVideo ? 'bg-danger' : 'bg-fg-muted'
 
   return (
     <div className="flex w-full min-w-0 flex-col">
@@ -57,7 +55,7 @@ export function TryOnStage({ state, canStart, onCameraOn, onCameraOff, onStart, 
           playsInline
           muted
           aria-label={remoteTrack ? '착장 영상' : '웹캠 미리보기'}
-          className={cn('size-full object-cover', camera === 'off' && !remoteTrack && 'invisible')}
+          className={cn('size-full object-cover', !hasVideo && 'invisible')}
         />
 
         {/* 좌상단: 상태 점 + 상태 */}
@@ -70,8 +68,8 @@ export function TryOnStage({ state, canStart, onCameraOn, onCameraOff, onStart, 
           {state.queue && ` 대기 ${state.queue.position}/${state.queue.size}`}
         </p>
 
-        {/* 카메라가 꺼져 있으면 가운데에 안내 + 주의사항 */}
-        {camera !== 'on' && !remoteTrack && (
+        {/* 카메라가 꺼져 있으면 가운데에 확인사항 */}
+        {!hasVideo && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center break-keep">
             <p className="m-0 text-base text-[#BDBDBD]">착장 전 확인해 주세요</p>
             <p className="m-0 text-sm leading-[1.6] text-[#8A8A8A]">
@@ -98,32 +96,13 @@ export function TryOnStage({ state, canStart, onCameraOn, onCameraOff, onStart, 
         </div>
       )}
 
-      {/* 카메라 켜기/끄기 · 착장 시작/종료 (S15P31A104-187) */}
       <div className="mt-4 flex flex-wrap gap-3">
-        {camera === 'on' ? (
-          <Button size="lg" variant="secondary" onClick={onCameraOff}>
-            카메라 끄기
-          </Button>
-        ) : (
-          <Button
-            size="lg"
-            variant="secondary"
-            onClick={onCameraOn}
-            disabled={camera === 'starting'}
-          >
-            카메라 켜기
-          </Button>
-        )}
         {running ? (
           <Button size="lg" variant="secondary" onClick={onStop}>
-            착장 종료
+            끝내기
           </Button>
         ) : (
-          <Button
-            size="lg"
-            onClick={onStart}
-            disabled={camera !== 'on' || !canStart || state.dailyLimited}
-          >
+          <Button size="lg" onClick={onStart} disabled={!canStart || state.dailyLimited}>
             {finished ? '다시 시작' : '착장 시작'}
           </Button>
         )}
