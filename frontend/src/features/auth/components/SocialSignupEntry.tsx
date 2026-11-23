@@ -20,6 +20,9 @@ type SocialSignupEntryProps = {
   initialUsername?: string
 }
 
+/** 회원가입 한시 중단. true 면 [가입 완료] 를 눌러도 아무 일도 일어나지 않는다 (소셜 로그인 버튼은 그대로) */
+const SIGNUP_PAUSED = true
+
 export function SocialSignupEntry({
   onComplete,
   email,
@@ -42,7 +45,7 @@ export function SocialSignupEntry({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy) return
+    if (SIGNUP_PAUSED || busy) return
     if (
       !profile.username.trim() ||
       !profile.gender ||
