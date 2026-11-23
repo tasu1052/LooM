@@ -8,6 +8,20 @@ import { TryOnStage } from './components/TryOnStage'
 import { useTryOn, type TryOnState } from './useTryOn'
 import * as garmentImage from './garmentImage'
 
+// 화면 테스트는 실제 LiveKit 룸 대신 바로 연결 · publish 되는 룸을 쓴다 (set_image 는 publish 뒤에 나간다)
+vi.mock('livekit-client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('livekit-client')>()
+  class Room {
+    localParticipant = { publishTrack: async () => undefined }
+    on() {
+      return this
+    }
+    async connect() {}
+    async disconnect() {}
+  }
+  return { ...actual, Room }
+})
+
 /** BE 프록시 흉내: 보낸 메시지를 모으고 서버 메시지를 밀어 넣는다 */
 class FakeSocket {
   static instances: FakeSocket[] = []
@@ -90,16 +104,14 @@ describe('TryOnSession (TRYON-01 시그널링)', () => {
     return { tryOn, events, room, media, socket: FakeSocket.instances[0] }
   }
 
-  it('authenticate → ready → livekit_join → 룸 join · 웹캠 publish, ready 전엔 set_image 를 보내지 않는다', async () => {
+  it('authenticate → ready → livekit_join → 룸 join · 웹캠 publish → set_image. 웹캠을 올리기 전엔 이미지를 보내지 않는다', async () => {
     const { events, room, media, socket } = startSession('AAAA')
     socket.open()
     expect(socket.sent).toEqual([{ type: 'authenticate', token: 'jwt' }])
 
+    // 이미지가 미리 준비돼 있어도 ready 때는 보내지 않는다 — 다시 시작 때 옷이 안 입혀지던 원인
     socket.push({ type: 'ready' })
-    expect(socket.sent.slice(1)).toEqual([
-      { type: 'livekit_join' },
-      { type: 'set_image', image_data: 'AAAA', prompt: 'PROMPT-A', enhance_prompt: false },
-    ])
+    expect(socket.sent.slice(1)).toEqual([{ type: 'livekit_join' }])
     expect(events).toContainEqual({ type: 'status', status: 'waiting' })
 
     socket.push({
@@ -110,6 +122,12 @@ describe('TryOnSession (TRYON-01 시그널링)', () => {
     })
     await vi.waitFor(() => expect(room.connect).toHaveBeenCalledWith('wss://lk', 'lk-token'))
     expect(room.localParticipant.publishTrack).toHaveBeenCalledWith(media.copy, expect.anything())
+    // 웹캠을 올린 뒤에 이미지가 나간다
+    await vi.waitFor(() =>
+      expect(socket.sent.slice(2)).toEqual([
+        { type: 'set_image', image_data: 'AAAA', prompt: 'PROMPT-A', enhance_prompt: false },
+      ]),
+    )
 
     socket.push({ type: 'generation_started' })
     socket.push({ type: 'generation_tick', seconds: 3 })
@@ -117,10 +135,13 @@ describe('TryOnSession (TRYON-01 시그널링)', () => {
     expect(events).toContainEqual({ type: 'tick', seconds: 3 })
   })
 
-  it('코디를 바꾸면 set_image 를 다시 보낸다', () => {
-    const { tryOn, socket } = startSession()
+  it('코디를 바꾸면 set_image 를 다시 보낸다', async () => {
+    const { tryOn, room, socket } = startSession()
     socket.open()
     socket.push({ type: 'ready' })
+    socket.push({ type: 'livekit_room_info', livekit_url: 'wss://lk', token: 't' })
+    await vi.waitFor(() => expect(room.localParticipant.publishTrack).toHaveBeenCalled())
+    await Promise.resolve() // publish 이후 처리까지
     tryOn.setImage('BBBB', 'PROMPT-B')
     tryOn.setImage('CCCC', 'PROMPT-C')
     // 코디를 바꿀 때마다 이미지와 프롬프트가 같은 메시지로 같이 나간다
@@ -493,6 +514,7 @@ describe('TryOnPage', () => {
     await act(async () => {
       socket.open()
       socket.push({ type: 'ready' })
+      socket.push({ type: 'livekit_room_info', livekit_url: 'wss://lk', token: 't' })
     })
     const sent = () => socket.sent.filter((m) => m.type === 'set_image')
     await vi.waitFor(() => expect(sent()).toHaveLength(1)) // 시작 = 보는 코디 적용

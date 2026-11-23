@@ -63,7 +63,11 @@ function defaultRoom() {
 export class TryOnSession {
   private socket: WebSocket | null = null
   private room: Room | null = null
-  private ready = false
+  /**
+   * 룸에 웹캠을 다 올렸다. 이때부터 set_image 를 보낸다. ready 직후에 보내면 Decart 가 생성을 시작하며
+   * 이미지를 놓쳐 옷이 안 입혀질 때가 있다 (다시 시작 · 이미지 캐시로 합성이 빨리 끝날 때)
+   */
+  private publishing = false
   private closed = false
   private pendingImage: { image: string; prompt: string } | null = null
   /** 룸에 올린 웹캠 트랙 사본. LiveKit 은 disconnect 때 올린 트랙을 멈추므로 원본 대신 사본을 준다 */
@@ -100,13 +104,13 @@ export class TryOnSession {
   }
 
   /**
-   * 코디 참조 이미지(base64 JPEG, data: 접두사 없음)와 착장 프롬프트. ready 전이면 보관했다가 보낸다.
+   * 코디 참조 이미지(base64 JPEG, data: 접두사 없음)와 착장 프롬프트. 룸에 웹캠을 올리기 전이면 보관했다가 보낸다.
    * 세션 중 교체 가능 — 둘은 항상 한 메시지로 같이 보낸다 (S15P31A104-163). enhance_prompt 는 끄고
    * 우리가 쓴 문장이 그대로 쓰이게 한다.
    */
   setImage(base64: string, prompt: string) {
     this.pendingImage = { image: base64, prompt }
-    if (this.ready) this.flushImage()
+    if (this.publishing) this.flushImage()
   }
 
   stop() {
@@ -122,9 +126,8 @@ export class TryOnSession {
     }
     switch (message.type) {
       case 'ready':
-        this.ready = true
+        // 이미지는 아직 보내지 않는다 — 룸에 웹캠을 올린 뒤 (joinRoom)
         this.send({ type: 'livekit_join' })
-        this.flushImage()
         this.emit({ type: 'status', status: 'waiting' })
         break
       case 'livekit_room_info':
@@ -176,6 +179,10 @@ export class TryOnSession {
         this.published.push(copy)
         await room.localParticipant.publishTrack(copy, { source: Track.Source.Camera })
       }
+      if (this.closed) return
+      // 웹캠이 올라간 뒤에야 코디 이미지를 보낸다. 그 전에 준비된 이미지는 여기서 나간다
+      this.publishing = true
+      this.flushImage()
     } catch {
       this.finish('error', '영상 연결에 실패했어요.')
     }
