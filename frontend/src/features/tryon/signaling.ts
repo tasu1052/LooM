@@ -167,6 +167,8 @@ export class TryOnSession {
     const room = (this.options.createRoom ?? defaultRoom)()
     this.room = room
     room.on(RoomEvent.TrackSubscribed, (track) => {
+      // 끝난 세션의 방이 정리 도중 늦게 보낸 영상은 버린다 — 다시 시작한 새 세션 화면을 덮지 않게
+      if (this.closed) return
       if (track.kind === Track.Kind.Video)
         this.emit({ type: 'remote-track', track: track.mediaStreamTrack })
     })
