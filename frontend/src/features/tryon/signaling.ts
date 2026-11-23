@@ -5,8 +5,7 @@ import { Room, RoomEvent, Track } from 'livekit-client'
  * 연결 직후 livekit_join 을 보내며 끊기면 자동 재연결해서 BE 프록시 계약(authenticate 선행 · ready 전 침묵 · 재연결 금지 #77)과 맞지 않는다.
  *
  * 흐름: WS 열림 → authenticate → ready → livekit_join → livekit_room_info → LiveKit 룸 join + 웹캠 publish → set_image
- * BE 가 인증 후 120초에 WS 를 닫으면 룸을 정리하고 끝난다. 재연결 없음.
- * 웹캠 스트림은 호출한 쪽(useTryOn) 것이다. 룸에는 트랙 사본을 올리고 끝날 때 사본만 멈춰서 카메라는 켜 둔다.
+ * BE 가 인증 후 120초에 WS 를 닫으면 룸 · 웹캠을 정리하고 끝난다. 재연결 없음.
  */
 export type TryOnStatus = 'connecting' | 'waiting' | 'live' | 'ended' | 'error'
 
@@ -66,8 +65,6 @@ export class TryOnSession {
   private ready = false
   private closed = false
   private pendingImage: { image: string; prompt: string } | null = null
-  /** 룸에 올린 웹캠 트랙 사본. LiveKit 은 disconnect 때 올린 트랙을 멈추므로 원본 대신 사본을 준다 */
-  private published: MediaStreamTrack[] = []
   private readonly options: TryOnSessionOptions
 
   constructor(options: TryOnSessionOptions) {
@@ -171,10 +168,7 @@ export class TryOnSession {
     try {
       await room.connect(url, token)
       for (const track of this.options.stream.getVideoTracks()) {
-        if (this.closed) return
-        const copy = track.clone()
-        this.published.push(copy)
-        await room.localParticipant.publishTrack(copy, { source: Track.Source.Camera })
+        await room.localParticipant.publishTrack(track, { source: Track.Source.Camera })
       }
     } catch {
       this.finish('error', '영상 연결에 실패했어요.')
@@ -210,8 +204,7 @@ export class TryOnSession {
     }
     void this.room?.disconnect()
     this.room = null
-    this.published.forEach((track) => track.stop())
-    this.published = []
+    this.options.stream.getTracks().forEach((track) => track.stop())
     this.emit({ type: 'status', status, detail, ...(limit && { limit }) })
   }
 
