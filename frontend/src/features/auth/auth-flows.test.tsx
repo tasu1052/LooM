@@ -39,8 +39,7 @@ afterEach(() => {
 })
 
 describe('인증 화면 API 흐름', () => {
-  // 회원가입 한시 중단 (SignupEntry SIGNUP_PAUSED). 다시 열 때 skip 을 푼다
-  it.skip('가입 후 자동 로그인 없이 새 로그인으로 온보딩에 진입한다', async () => {
+  it('가입 후 자동 로그인 없이 새 로그인으로 온보딩에 진입한다', async () => {
     fetchMock
       .mockResolvedValueOnce(response({ expiresIn: 300 }, 202))
       .mockResolvedValueOnce(response({ verificationToken: 'signup-verification', expiresIn: 600 }))

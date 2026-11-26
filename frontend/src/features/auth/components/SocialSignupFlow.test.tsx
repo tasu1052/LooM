@@ -53,8 +53,7 @@ describe('SocialSignupFlow', () => {
     session.signOut()
   })
 
-  // 회원가입 한시 중단 (SocialSignupEntry SIGNUP_PAUSED). 다시 열 때 skip 을 푼다
-  it.skip('가입하면 로그인하고 온보딩으로 간다', async () => {
+  it('가입하면 로그인하고 온보딩으로 간다', async () => {
     fetchMock.mockResolvedValue(
       Response.json(
         { data: { accessToken: 't', expiresIn: 1800, onboardingCompleted: false } },
@@ -82,8 +81,7 @@ describe('SocialSignupFlow', () => {
     expect(session.getSnapshot().accessToken).toBe('t')
   })
 
-  // 회원가입 한시 중단 (SocialSignupEntry SIGNUP_PAUSED). 다시 열 때 skip 을 푼다
-  it.skip('로그인 유지를 선택했으면 AUTH-09 에 전달한다', async () => {
+  it('로그인 유지를 선택했으면 AUTH-09 에 전달한다', async () => {
     fetchMock.mockResolvedValue(
       Response.json(
         { data: { accessToken: 't', expiresIn: 1800, onboardingCompleted: false } },
@@ -114,8 +112,7 @@ describe('SocialSignupFlow', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  // 회원가입 한시 중단 (SocialSignupEntry SIGNUP_PAUSED). 다시 열 때 skip 을 푼다
-  it.skip('번호표가 만료되면 안내와 함께 로그인 화면으로 보낸다', async () => {
+  it('번호표가 만료되면 안내와 함께 로그인 화면으로 보낸다', async () => {
     fetchMock.mockResolvedValue(
       Response.json(
         { error: { code: 'OAUTH_SIGNUP_TOKEN_INVALID', message: 'x' } },
@@ -131,8 +128,7 @@ describe('SocialSignupFlow', () => {
     )
   })
 
-  // 회원가입 한시 중단 (SocialSignupEntry SIGNUP_PAUSED). 다시 열 때 skip 을 푼다
-  it.skip('이미 가입된 이메일이면 폼에 오류를 보여주고 남는다', async () => {
+  it('이미 가입된 이메일이면 폼에 오류를 보여주고 남는다', async () => {
     fetchMock.mockResolvedValue(
       Response.json(
         { error: { code: 'EMAIL_ALREADY_EXISTS', message: '이미 가입된 이메일입니다.' } },
