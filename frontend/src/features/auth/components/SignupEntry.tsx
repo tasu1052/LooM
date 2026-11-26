@@ -10,9 +10,6 @@ import { getErrorMessage } from '../../../shared/api/errorMessages'
 import { formatCountdown, useEmailVerification } from '../useEmailVerification'
 import { isValidPassword, PASSWORD_REQUIREMENTS } from '../../../shared/utils/password'
 
-/** 회원가입 한시 중단. true 면 [가입하고 취향 엮기 시작] 을 눌러도 아무 일도 일어나지 않는다 */
-const SIGNUP_PAUSED = true
-
 export function SignupEntry() {
   const navigate = useNavigate()
   const verification = useEmailVerification('SIGNUP')
@@ -40,7 +37,7 @@ export function SignupEntry() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (SIGNUP_PAUSED || busy) return
+    if (busy) return
     if (
       !verification.isVerified ||
       !verification.verificationToken ||

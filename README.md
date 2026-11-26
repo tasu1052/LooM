@@ -5,58 +5,87 @@
 > **Your taste, woven together.**
 취향을 엮어, 하나의 스타일로.
 
-온보딩 정보 기반 의상 추천 + AI 실시간 가상 착장 서비스
+**온보딩 정보 기반 의상 추천 + AI 실시간 가상 착장 서비스**
 
 https://loom.ai.kr
 
+🖼️ 발표 자료 : <a href="https://docs.google.com/presentation/d/1DG0gygxJItcXre1KVpFcCgpb2FnNm7hO/edit?usp=sharing&ouid=102716335914935016360&rtpof=true&sd=true">PPT</a> / <a href="https://drive.google.com/file/d/1yJEOq9u8sgTQAHkMOzFuRT__NOKv22IJ/view?usp=sharing">PDF</a> | 📹 영상 포트폴리오 : <a href="https://drive.google.com/file/d/1o5GE9O8DpdHvwDI_-SLr6vCBzYycg-kd/view?usp=sharing">MP4</a> | 📹 시연 영상 : <a href="https://drive.google.com/file/d/12bXhkzp0xK6RQt93jdTWP_sKk440wDLS/view?usp=sharing">MP4</a>
 </div>
 
 ## 목차
 
-1. [팀원](#팀원)
-2. [서비스 소개](#서비스-소개)
-3. [주요 기능](#주요-기능)
-4. [기술 스택](#기술-스택)
-5. [시스템 아키텍처](#시스템-아키텍처)
-6. [폴더 구조](#폴더-구조)
-7. [로컬 실행](#로컬-실행)
-8. [문서](#문서)
+1. [👥 팀원](#팀원)
+2. [🧵 서비스 소개](#서비스-소개)
+3. [🎯 주요 기능](#주요-기능)
+4. [🛠️ 기술 스택](#기술-스택)
+5. [🏗️ 시스템 아키텍처](#시스템-아키텍처)
+6. [📁 폴더 구조](#폴더-구조)
+7. [🚀 로컬 실행](#로컬-실행)
+8. [📚 문서](#문서)
 
-## 팀원
+<a id="팀원"></a>
 
-| 이름 | 역할 | 
-|---|---|
-| 김태수 | AI · Frontend | 
-| 이영주 | Backend | 
-| 김상현 | Infra · Backend | 
-| 송민우 | Full Stack | 
-| 김인송 | Full Stack | 
-| 채원찬 | Full Stack |
+## 👥 팀원
 
-## 서비스 소개
+| 이름 | 김태수 👑 | 이영주 | 김상현 | 송민우 | 김인송 | 채원찬 |
+|---|---|---|---|---|---|---|
+| 역할 | AI · Frontend | Backend | Infra | Full Stack | Full Stack | Full Stack |
 
-스타일 사진 몇 장과 체형, 얼굴 사진만으로 내 취향과 퍼스널 컬러를 읽고,
+<a id="서비스-소개"></a>
+
+## 🧵 서비스 소개
+
+스타일 사진 몇 장과 체형, 얼굴 사진만으로 내 **취향**과 **퍼스널 컬러**를 읽고,
 
 
-추천부터 옷장 · 코디 · 실시간 착장까지 하나의 흐름으로 이어지는 **AI 퍼스널 스타일리스트** 서비스입니다.
+**추천**부터 **옷장 · 코디 · 실시간 착장**까지 하나의 흐름으로 이어지는 **AI 퍼스널 스타일리스트** 서비스입니다.
 
-![랜딩](exec/images/사진1.png)
+<!-- ![랜딩](exec/images/사진1.png)
+![랜딩](exec/images/사진13.png) -->
+<div align="center">
+    <img src="exec/images/사진1.png" alt="기본 정보" width="70%">
+    <img src="exec/images/사진13.png" alt="기본 정보" width="70%">
 
 | 01 취향 수집 | 02 AI 추천 | 03 옷장 · 코디 | 04 실시간 착장 |
 |---|---|---|---|
 | 스타일 · 체형 · 퍼스널 컬러 | 단벌, 또는 한 세트 | 담은 옷으로 바로 조합 | 카메라로 입어보기 |
 
-## 주요 기능
+</div>
 
-### 1. 온보딩 · 퍼스널 컬러 진단
+
+<a id="주요-기능"></a>
+
+<br>
+
+## 🎯 주요 기능
+
+### 1. 온보딩 / 퍼스널 컬러 진단
 
 키 · 몸무게 · 선호 핏을 입력하고 마음에 드는 코디를 3장 이상 고르면 취향이 됩니다.
 
 웹캠으로 얼굴을 찍으면 AI가 12톤 중 어울리는 퍼스널 컬러를 진단합니다.
 
-| 취향 선택 | 퍼스널 컬러 결과 |
-|---|---|
-| ![취향 선택](exec/images/사진7.png) | ![진단 결과](exec/images/사진11.png) |
+<table>
+  <tr>
+    <th width="50%">기본 정보 (키 · 몸무게 · 선호 핏)</th>
+    <th width="50%">취향 선택</th>
+  </tr>
+  <tr>
+    <td><img src="exec/images/사진23-wide.png" alt="기본 정보" width="100%"></td>
+    <td><img src="exec/images/사진7.png" alt="취향 선택" width="100%"></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <th width="50%">퍼스널 컬러 진단</th>
+    <th width="50%">퍼스널 컬러 결과</th>
+  </tr>
+  <tr>
+    <td><img src="exec/images/사진24.png" alt="퍼스널 컬러 진단" width="100%"></td>
+    <td><img src="exec/images/사진11.png" alt="진단 결과" width="100%"></td>
+  </tr>
+</table>
 
 ### 2. AI 의상 추천
 
@@ -82,11 +111,15 @@ https://loom.ai.kr
 
 **Decart API(Lucy)** 를 통해 웹캠 영상에 앞서 조합한 내 코디를 실시간으로 입혀 볼 수 있습니다. 
 - 코디별 전환하며 바로 비교할 수 있고,
-- 과잉 과금 보호를 위해 1회 최대 120초 시간을 제공합니다.
+- 과잉 과금 방지를 위해 1회 최대 120초 시간을 제공합니다.
 
-![실시간 착장](exec/images/사진22.png)
+![실시간 착장](exec/images/사진25.png)
 
-## 기술 스택
+<a id="기술-스택"></a>
+
+<br>
+
+## 🛠️ 기술 스택
 
 | 영역 | 기술 |
 | --- | --- |
@@ -103,7 +136,9 @@ https://loom.ai.kr
 | **Monitoring** | ![Prometheus 3](https://img.shields.io/badge/Prometheus-3-E6522C?style=flat-square&logo=prometheus&logoColor=white) ![Grafana 13](https://img.shields.io/badge/Grafana-13-F46800?style=flat-square&logo=grafana&logoColor=white) ![node-exporter](https://img.shields.io/badge/node--exporter-E6522C?style=flat-square&logo=prometheus&logoColor=white) ![cAdvisor](https://img.shields.io/badge/cAdvisor-4285F4?style=flat-square) ![redis-exporter](https://img.shields.io/badge/redis--exporter-FF4438?style=flat-square&logo=redis&logoColor=white) |
 | **Collaboration** | ![GitLab](https://img.shields.io/badge/GitLab-FC6D26?style=flat-square&logo=gitlab&logoColor=white) ![Jira](https://img.shields.io/badge/Jira-0052CC?style=flat-square&logo=jira&logoColor=white) ![Notion](https://img.shields.io/badge/Notion-000000?style=flat-square&logo=notion&logoColor=white) ![Mattermost](https://img.shields.io/badge/Mattermost-0058CC?style=flat-square&logo=mattermost&logoColor=white) |
 
-## 시스템 아키텍처
+<a id="시스템-아키텍처"></a>
+
+## 🏗️ 시스템 아키텍처
 
 ![시스템 아키텍처](docs/architecture.png)
 
@@ -112,7 +147,11 @@ https://loom.ai.kr
 - 의류 이미지는 GCS에서, 착장 영상은 Decart와 브라우저가 직접(WebRTC) 주고받습니다.
 - `BE-main` · `FE-main` 머지 시 Jenkins가 바뀐 서비스만 빌드 · 배포합니다.
 
-## 폴더 구조
+<a id="폴더-구조"></a>
+
+<br>
+
+## 📁 폴더 구조
 
 ```
 .
@@ -126,7 +165,11 @@ https://loom.ai.kr
 └── scripts/       Git 훅 검사 · Mattermost 알림
 ```
 
-## 로컬 실행
+<a id="로컬-실행"></a>
+
+<br>
+
+## 🚀 로컬 실행
 
 > Docker Desktop, JDK 21, Node.js 22, Python 3.12가 필요합니다. 환경변수는 각 폴더의 `.env.example`을 복사해 채웁니다.
 
@@ -145,7 +188,11 @@ cd frontend && npm ci && npm run dev
 
 배포 환경 구성은 [포팅 매뉴얼](exec/포팅매뉴얼.md)을 확인하세요.
 
-## 문서
+<a id="문서"></a>
+
+<br>
+
+## 📚 문서
 
 | 문서 | 내용 |
 |---|---|
