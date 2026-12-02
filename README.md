@@ -204,3 +204,14 @@ cd frontend && npm ci && npm run dev
 | [infra/README.md](infra/README.md) | 인프라 설계와 구성 |
 | [.gitlab/CONTRIBUTING.md](.gitlab/CONTRIBUTING.md) | 브랜치 · 커밋 · MR 규칙 |
 
+
+## AI 모델 가중치
+
+GitHub 용량 제한(파일당 100MB)으로 `ai-models/` 폴더는 이 저장소에서 제외했습니다.
+가중치는 [Releases의 model-weights](https://github.com/tasu1052/LooM/releases/tag/model-weights)에서 받아 아래 경로에 배치하면 됩니다.
+
+| 릴리스 파일 | 배치 경로 |
+|---|---|
+| `face_parsing.farl.lapa.main_ema_136500_jit191.pt` | `ai-models/facer/` |
+| `convnext_base_20261105_v2__best_model.pth` | `ai-models/convnext_base_20261105_v2/best_model.pth` |
+| `convnext_base_20261028_v1__best_model.pth` | `ai-models/convnext_base_20261028_v1/best_model.pth` |
